@@ -17,20 +17,7 @@ public class Robot {
     Team myTeam;
     Team oppTeam;
     int roundSpawned;
-    
-    /**
-     * Array containing all the possible movement directions.
-     */
-    static final Direction[] directions = {
-            Direction.NORTH,
-            Direction.NORTHEAST,
-            Direction.EAST,
-            Direction.SOUTHEAST,
-            Direction.SOUTH,
-            Direction.SOUTHWEST,
-            Direction.WEST,
-            Direction.NORTHWEST,
-    };
+
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
@@ -50,10 +37,5 @@ public class Robot {
     public void run() throws GameActionException {
         indicatorString = "";
         myLoc = rc.getLocation();
-    }
-
-    public void sharedEndFunction() throws GameActionException {
-        // this function is available to all robots, if they'd like to run it at the end
-        // of their turn
     }
 }

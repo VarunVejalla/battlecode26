@@ -7,4 +7,14 @@ public class Krat extends Robot{
         super(rc);
     }
 
+    public void run() throws GameActionException {
+        for(Direction dir : Constants.directions){
+            MapLocation buildLoc = myLoc.add(dir);
+            if(rc.canBuildRat(buildLoc)){
+                rc.buildRat(buildLoc);
+            }
+        }
+    }
+
+
 }
