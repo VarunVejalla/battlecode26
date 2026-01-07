@@ -288,7 +288,7 @@ public class Util {
 // //        if(true){
 //             return;
 //         }
-//         System.out.println(str);
+        System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
