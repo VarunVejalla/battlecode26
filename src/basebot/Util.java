@@ -188,6 +188,344 @@ public class Util {
         return -1;
     }
 
+    public static int getMapInfoIndexBR(Direction dir, int deltaX, int deltaY) {
+        switch(dir) {
+            case Direction.NORTH:
+                switch(deltaX) {
+                    case -3:
+                        switch(deltaY) {
+                            case 3: return 0;
+                        }
+                    case -2:
+                        switch(deltaY) {
+                            case 2: return 1;
+                            case 3: return 2;
+                            case 4: return 3;
+                        }
+                    case -1:
+                        switch(deltaY) {
+                            case 1: return 4;
+                            case 2: return 5;
+                            case 3: return 6;
+                            case 4: return 7;
+                        }
+                    case 0:
+                        switch(deltaY) {
+                            case 0: return 8;
+                            case 1: return 9;
+                            case 2: return 10;
+                            case 3: return 11;
+                            case 4: return 12;
+                        }
+                    case 1:
+                        switch(deltaY) {
+                            case 1: return 13;
+                            case 2: return 14;
+                            case 3: return 15;
+                            case 4: return 16;
+                        }
+                    case 2:
+                        switch(deltaY) {
+                            case 2: return 17;
+                            case 3: return 18;
+                            case 4: return 19;
+                        }
+                    case 3:
+                        switch(deltaY) {
+                            case 3: return 20;
+                        }
+                }
+            case Direction.SOUTH:
+                switch(deltaX) {
+                    case -3:
+                        switch(deltaY) {
+                            case -3: return 0;
+                        }
+                    case -2:
+                        switch(deltaY) {
+                            case -4: return 1;
+                            case -3: return 2;
+                            case -2: return 3;
+                        }
+                    case -1:
+                        switch(deltaY) {
+                            case -4: return 4;
+                            case -3: return 5;
+                            case -2: return 6;
+                            case -1: return 7;
+                        }
+                    case 0:
+                        switch(deltaY) {
+                            case -4: return 8;
+                            case -3: return 9;
+                            case -2: return 10;
+                            case -1: return 11;
+                            case 0: return 12;
+                        }
+                    case 1:
+                        switch(deltaY) {
+                            case -4: return 13;
+                            case -3: return 14;
+                            case -2: return 15;
+                            case -1: return 16;
+                        }
+                    case 2:
+                        switch(deltaY) {
+                            case -4: return 17;
+                            case -3: return 18;
+                            case -2: return 19;
+                        }
+                    case 3:
+                        switch(deltaY) {
+                            case -3: return 20;
+                        }
+                }
+            case Direction.EAST:
+                switch(deltaX) {
+                    case 0:
+                        switch(deltaY) {
+                            case 0: return 0;
+                        }
+                    case 1:
+                        switch(deltaY) {
+                            case -1: return 1;
+                            case 0: return 2;
+                            case 1: return 3;
+                        }
+                    case 2:
+                        switch(deltaY) {
+                            case -2: return 4;
+                            case -1: return 5;
+                            case 0: return 6;
+                            case 1: return 7;
+                            case 2: return 8;
+                        }
+                    case 3:
+                        switch(deltaY) {
+                            case -3: return 9;
+                            case -2: return 10;
+                            case -1: return 11;
+                            case 0: return 12;
+                            case 1: return 13;
+                            case 2: return 14;
+                            case 3: return 15;
+                        }
+                    case 4:
+                        switch(deltaY) {
+                            case -2: return 16;
+                            case -1: return 17;
+                            case 0: return 18;
+                            case 1: return 19;
+                            case 2: return 20;
+                        }
+                }
+            case Direction.WEST:
+                switch(deltaX) {
+                    case -4:
+                        switch(deltaY) {
+                            case -2: return 0;
+                            case -1: return 1;
+                            case 0: return 2;
+                            case 1: return 3;
+                            case 2: return 4;
+                        }
+                    case -3:
+                        switch(deltaY) {
+                            case -3: return 5;
+                            case -2: return 6;
+                            case -1: return 7;
+                            case 0: return 8;
+                            case 1: return 9;
+                            case 2: return 10;
+                            case 3: return 11;
+                        }
+                    case -2:
+                        switch(deltaY) {
+                            case -2: return 12;
+                            case -1: return 13;
+                            case 0: return 14;
+                            case 1: return 15;
+                            case 2: return 16;
+                        }
+                    case -1:
+                        switch(deltaY) {
+                            case -1: return 17;
+                            case 0: return 18;
+                            case 1: return 19;
+                        }
+                    case 0:
+                        switch(deltaY) {
+                            case 0: return 20;
+                        }
+                }
+            case Direction.SOUTHEAST:
+                switch(deltaX) {
+                    case 0:
+                        switch(deltaY) {
+                            case 0: return 0;
+                            case 1: return 1;
+                            case 2: return 2;
+                            case 3: return 3;
+                            case 4: return 4;
+                        }
+                    case 1:
+                        switch(deltaY) {
+                            case 0: return 5;
+                            case 1: return 6;
+                            case 2: return 7;
+                            case 3: return 8;
+                            case 4: return 9;
+                        }
+                    case 2:
+                        switch(deltaY) {
+                            case 0: return 10;
+                            case 1: return 11;
+                            case 2: return 12;
+                            case 3: return 13;
+                            case 4: return 14;
+                        }
+                    case 3:
+                        switch(deltaY) {
+                            case 0: return 15;
+                            case 1: return 16;
+                            case 2: return 17;
+                            case 3: return 18;
+                        }
+                    case 4:
+                        switch(deltaY) {
+                            case 0: return 19;
+                            case 1: return 20;
+                            case 2: return 21;
+                        }
+                }
+            
+            case Direction.NORTHEAST:
+                switch(deltaX) {
+                    case 0:
+                        switch(deltaY) {
+                            case -4: return 0;
+                            case -3: return 1;
+                            case -2: return 2;
+                            case -1: return 3;
+                            case 0: return 4;
+                        }
+                    case 1:
+                        switch(deltaY) {
+                            case -4: return 5;
+                            case -3: return 6;
+                            case -2: return 7;
+                            case -1: return 8;
+                            case 0: return 9;
+                        }
+                    case 2:
+                        switch(deltaY) {
+                            case -4: return 10;
+                            case -3: return 11;
+                            case -2: return 12;
+                            case -1: return 13;
+                            case 0: return 14;
+                        }
+                    case 3:
+                        switch(deltaY) {
+                            case -3: return 15;
+                            case -2: return 16;
+                            case -1: return 17;
+                            case 0: return 18;
+                        }
+                    case 4:
+                        switch(deltaY) {
+                            case -2: return 19;
+                            case -1: return 20;
+                            case 0: return 21;
+                        }
+                }
+            
+            case Direction.NORTHWEST:
+                switch(deltaX) {
+                    case -4:
+                        switch(deltaY) {
+                            case -2: return 0;
+                            case -1: return 1;
+                            case 0: return 2;
+                        }
+                    case -3:
+                        switch(deltaY) {
+                            case -3: return 3;
+                            case -2: return 4;
+                            case -1: return 5;
+                            case 0: return 6;
+                        }
+                    case -2:
+                        switch(deltaY) {
+                            case -4: return 7;
+                            case -3: return 8;
+                            case -2: return 9;
+                            case -1: return 10;
+                            case 0: return 11;
+                        }
+                    case -1:
+                        switch(deltaY) {
+                            case -4: return 12;
+                            case -3: return 13;
+                            case -2: return 14;
+                            case -1: return 15;
+                            case 0: return 16;
+                        }
+                    case 0:
+                        switch(deltaY) {
+                            case -4: return 17;
+                            case -3: return 18;
+                            case -2: return 19;
+                            case -1: return 20;
+                            case 0: return 21;
+                        }
+                }
+            case Direction.SOUTHWEST:
+                switch(deltaX) {
+                    case -4:
+                        switch(deltaY) {
+                            case 0: return 0;
+                            case 1: return 1;
+                            case 2: return 2;
+                        }
+                    case -3:
+                        switch(deltaY) {
+                            case 0: return 3;
+                            case 1: return 4;
+                            case 2: return 5;
+                            case 3: return 6;
+                        }
+                    case -2:
+                        switch(deltaY) {
+                            case 0: return 7;
+                            case 1: return 8;
+                            case 2: return 9;
+                            case 3: return 10;
+                            case 4: return 11;
+                        }
+                    case -1:
+                        switch(deltaY) {
+                            case 0: return 12;
+                            case 1: return 13;
+                            case 2: return 14;
+                            case 3: return 15;
+                            case 4: return 16;
+                        }
+                    case 0:
+                        switch(deltaY) {
+                            case 0: return 17;
+                            case 1: return 18;
+                            case 2: return 19;
+                            case 3: return 20;
+                            case 4: return 21;
+                        }
+                }
+
+        }
+
+        return -1;
+    }
+
     public static void move(Direction dir) throws GameActionException{
         rc.move(dir);
         robot.myLoc = rc.getLocation();
