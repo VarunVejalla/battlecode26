@@ -49,13 +49,14 @@ public class Util {
         return new MapLocation(rc.getMapWidth()-1-current.x, current.y);
     }
 
-    public static MapInfo[] getFilledInMapInfo(MapInfo[] nearbyMapInfo) {
+    public static MapInfo[] getFilledInMapInfoRK(MapInfo[] nearbyMapInfo) {
         // assuming that we are the center of the nearbyMapInfo, and we are still at the center
-        if (nearbyMapInfo.length == 69) {
+        int expectedLength = 81;
+        if (nearbyMapInfo.length == expectedLength) {
             return nearbyMapInfo;
         }
 
-        MapInfo[] filledInMapInfo = new MapInfo[69];
+        MapInfo[] filledInMapInfo = new MapInfo[expectedLength];
         MapLocation location;
         int intendedIndex;
         for (MapInfo mapInfo : nearbyMapInfo) {
@@ -63,7 +64,37 @@ public class Util {
             // figure out what index of filledInMapInfo it should go in
             location = mapInfo.getMapLocation();
             // need reverse lookup given Shifts.dx and Shifts.dy
-            intendedIndex = getMapInfoIndex(location.x - robot.myLoc.x, location.y - robot.myLoc.y);
+            intendedIndex = getMapInfoIndexRK(location.x - robot.myLoc.x, location.y - robot.myLoc.y);
+            filledInMapInfo[intendedIndex] = mapInfo;
+        }
+        return filledInMapInfo;
+    }
+
+    public static MapInfo[] getFilledInMapInfoBR(Direction dir, MapInfo[] nearbyMapInfo) {
+        // assuming that we are the center of the nearbyMapInfo, and we are still at the center
+        int expectedLength;
+        if ((dir.dx == 0 || dir.dy == 0)) {
+            expectedLength = 21;
+            if (nearbyMapInfo.length == expectedLength) {
+                return nearbyMapInfo;
+            }
+        }
+        else {
+            expectedLength = 22;
+            if (nearbyMapInfo.length == expectedLength) {
+                return nearbyMapInfo;
+            }
+        }
+
+        MapInfo[] filledInMapInfo = new MapInfo[expectedLength];
+        MapLocation location;
+        int intendedIndex;
+        for (MapInfo mapInfo : nearbyMapInfo) {
+            // get location of nearbyMapInfo[i]
+            // figure out what index of filledInMapInfo it should go in
+            location = mapInfo.getMapLocation();
+            // need reverse lookup given Shifts.dx and Shifts.dy
+            intendedIndex = getMapInfoIndexBR(dir, location.x - robot.myLoc.x, location.y - robot.myLoc.y);
             filledInMapInfo[intendedIndex] = mapInfo;
         }
         return filledInMapInfo;
@@ -532,54 +563,54 @@ public class Util {
         robot.myLocInfo = rc.senseMapInfo(robot.myLoc);
     }
 
-    public static int[] getNewVisionIndicesAfterMove(Direction direction){
-        int[] dx = null;
-        int[] dy = null;
-        switch(direction) {
-            case null:
-                return new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68};
-            case Direction.EAST:
-                dx = new int[]{2, 2, 3, 3, 4, 4, 4, 4, 4};
-                dy = new int[]{-4, 4, -3, 3, -2, -1, 0, 1, 2};
-                break;
-            case Direction.WEST:
-                dx = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2};
-                dy = new int[]{-2, -1, 0, 1, 2, -3, 3, -4, 4};
-                break;
-            case Direction.NORTH:
-                dx = new int[]{-4, -3, -2, -1, 0, 1, 2, 3, 4};
-                dy = new int[]{2, 3, 4, 4, 4, 4, 4, 3, 2};
-                break;
-            case Direction.SOUTH:
-                dx = new int[]{-4, -3, -2, -1, 0, 1, 2, 3, 4};
-                dy = new int[]{-2, -3, -4, -4, -4, -4, -4, -3, -2};
-                break;
-            case Direction.NORTHEAST:
-                dx = new int[]{-2, -1, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
-                dy = new int[]{4, 4, 4, 4, 3, 4, 2, 3, -2, -1, 0, 1, 2};
-                break;
-            case Direction.NORTHWEST:
-                dx = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2, -1, 0, 1, 2};
-                dy = new int[]{-2, -1, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
-                break;
-            case Direction.SOUTHEAST:
-                dx = new int[]{-2, -1, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
-                dy = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2, -1, 0, 1, 2};
-                break;
-            case Direction.SOUTHWEST:
-                dx = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2, -1, 0, 1, 2};
-                dy = new int[]{-2, -1, 0, 1, 2, -3, -2, -4, -3, -4, -4, -4, -4};
-                break;
-            case Direction.CENTER:
-                // No movement.
-                return new int[]{};
-        }
-        int[] indices = new int[dx.length];
-        for(int i = 0; i < indices.length; i++){
-            indices[i] = getMapInfoIndex(dx[i], dy[i]);
-        }
-        return indices;
-    }
+    // public static int[] getNewVisionIndicesAfterMove(Direction direction){
+    //     int[] dx = null;
+    //     int[] dy = null;
+    //     switch(direction) {
+    //         case null:
+    //             return new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68};
+    //         case Direction.EAST:
+    //             dx = new int[]{2, 2, 3, 3, 4, 4, 4, 4, 4};
+    //             dy = new int[]{-4, 4, -3, 3, -2, -1, 0, 1, 2};
+    //             break;
+    //         case Direction.WEST:
+    //             dx = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2};
+    //             dy = new int[]{-2, -1, 0, 1, 2, -3, 3, -4, 4};
+    //             break;
+    //         case Direction.NORTH:
+    //             dx = new int[]{-4, -3, -2, -1, 0, 1, 2, 3, 4};
+    //             dy = new int[]{2, 3, 4, 4, 4, 4, 4, 3, 2};
+    //             break;
+    //         case Direction.SOUTH:
+    //             dx = new int[]{-4, -3, -2, -1, 0, 1, 2, 3, 4};
+    //             dy = new int[]{-2, -3, -4, -4, -4, -4, -4, -3, -2};
+    //             break;
+    //         case Direction.NORTHEAST:
+    //             dx = new int[]{-2, -1, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
+    //             dy = new int[]{4, 4, 4, 4, 3, 4, 2, 3, -2, -1, 0, 1, 2};
+    //             break;
+    //         case Direction.NORTHWEST:
+    //             dx = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2, -1, 0, 1, 2};
+    //             dy = new int[]{-2, -1, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
+    //             break;
+    //         case Direction.SOUTHEAST:
+    //             dx = new int[]{-2, -1, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
+    //             dy = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2, -1, 0, 1, 2};
+    //             break;
+    //         case Direction.SOUTHWEST:
+    //             dx = new int[]{-4, -4, -4, -4, -4, -3, -3, -2, -2, -1, 0, 1, 2};
+    //             dy = new int[]{-2, -1, 0, 1, 2, -3, -2, -4, -3, -4, -4, -4, -4};
+    //             break;
+    //         case Direction.CENTER:
+    //             // No movement.
+    //             return new int[]{};
+    //     }
+    //     int[] indices = new int[dx.length];
+    //     for(int i = 0; i < indices.length; i++){
+    //         indices[i] = getMapInfoIndex(dx[i], dy[i]);
+    //     }
+    //     return indices;
+    // }
 
     public static void addToIndicatorString(String str) {
         robot.indicatorString += str + ";";
