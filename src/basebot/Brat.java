@@ -19,12 +19,9 @@ enum SymmetryType {
 public class Brat extends Robot {
 
     MapInfo[][] mapInfos;
-
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
 
-    Navigation navigation;
     MapLocation targetLocation;
-
     Mode mode;
 
     MapLocation targetCheeseMine = null;
@@ -37,7 +34,6 @@ public class Brat extends Robot {
         super(rc);
         mode = Mode.EXPLORING;
         mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
-        navigation = new Navigation(rc, this);
         for (RobotInfo ri : rc.senseNearbyRobots(2)) {
             if (ri.type == UnitType.RAT_KING && ri.team == myTeam) {
                 spawnerLoc = ri.location;
@@ -104,7 +100,7 @@ public class Brat extends Robot {
         }
         if (mode == Mode.DEPOSITING) {
             targetLocation = spawnerLoc;
-            navigation.goTo(targetLocation, 0, false);
+            this.nav.goTo(targetLocation, 0, false);
             if (rc.canTransferCheese(spawnerLoc, rc.getRawCheese())) {
                 rc.transferCheese(spawnerLoc, rc.getRawCheese());
                 mode = Mode.EXPLORING;
@@ -165,7 +161,7 @@ public class Brat extends Robot {
                     yLeftRange + ((id / numHorizontalRats) * (yRightRange - yLeftRange)) / numVerticalRats);
         }
 
-        navigation.goTo(targetLocation, 3, true);
+        this.nav.goTo(targetLocation, 3, true);
 
     }
 }
