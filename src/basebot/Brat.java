@@ -42,7 +42,7 @@ public class Brat extends Robot {
     }
 
     public void testSymmetries(MapInfo[] nearLocInfos) {
-        System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+        // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
         for (int i = 0; i < possibleSymmetries.length; i++) {
             SymmetryType sym = possibleSymmetries[i];
             if (sym == null) continue;
@@ -61,7 +61,7 @@ public class Brat extends Robot {
                 }
             }
         }
-        System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
+        // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
     public void run() throws GameActionException {
@@ -95,7 +95,7 @@ public class Brat extends Robot {
                 mode = Mode.DEPOSITING;
             }
             else {
-                nav.circle(targetCheeseMine, 2,4);
+                this.nav.circle(targetCheeseMine, 2,4);
             }
         }
         if (mode == Mode.DEPOSITING) {
@@ -112,6 +112,7 @@ public class Brat extends Robot {
 
         if (targetLocation == null) {
             targetLocation = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+
             // int numRats = 8;
 
             // int xLeftRange, xRightRange, yLeftRange, yRightRange;
@@ -162,6 +163,6 @@ public class Brat extends Robot {
         }
 
         this.nav.goTo(targetLocation, 3, true);
-
+        rc.setIndicatorString("" + targetLocation);
     }
 }

@@ -120,6 +120,8 @@ public class Navigation {
                         if (rc.canSenseLocation(newLoc) && rc.senseRobotAtLocation(newLoc) == null) {
                             lastWallFollowed = newLoc;
                         }
+                    } else {
+                        bugFollowRight = !bugFollowRight;
                     }
                 }
             }
@@ -130,9 +132,14 @@ public class Navigation {
             }
         }
 
+        Util.addToIndicatorString("BFR: " + bugFollowRight);
+        Util.addToIndicatorString("WD: " + wallDir);
+
+        System.out.println("closest " + closestDir);
+
         if (closestDir != null) {
-    //            Direction bestDir = closestDir;
-    //            int bestHeuristic = heuristic(closestDir);
+            //            Direction bestDir = closestDir;
+            //            int bestHeuristic = heuristic(closestDir);
             return closestDir;
         }
         return wallDir;
@@ -221,6 +228,7 @@ public class Navigation {
             if(toGo == Direction.CENTER){
                 return true;
             }
+            System.out.println("trying to go to " + target + ", mode " + mode + ", direction " + toGo);
             Util.tryMove(toGo); // Should always return true since fuzzyNav checks if rc.canMove(dir)
             if (robot.myLoc.distanceSquaredTo(target) <= minDistToSatisfy) {
                 return true;
@@ -229,7 +237,7 @@ public class Navigation {
         return true;
     }
 
-        public boolean circle(MapLocation center, int minDist, int maxDist) throws GameActionException {
+    public boolean circle(MapLocation center, int minDist, int maxDist) throws GameActionException {
         Util.log("Tryna circle CCW");
         if(circle(center, minDist, maxDist, true)){
             return true;
