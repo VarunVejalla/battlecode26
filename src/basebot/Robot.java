@@ -30,6 +30,8 @@ public class Robot {
         rng = new Random(this.ID); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
         this.myLoc = rc.getLocation();
+        mapWidth = rc.getMapWidth();
+        mapHeight = rc.getMapHeight();
     }
 
     public void run() throws GameActionException {
