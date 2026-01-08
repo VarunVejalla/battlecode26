@@ -92,7 +92,7 @@ public class Brat extends Robot {
         }
 
         if (mode == Mode.MINING) {
-            if (rc.canPickUpCheese(bestCheese)) {
+            if (bestCheese != null && rc.canPickUpCheese(bestCheese)) {
                 rc.pickUpCheese(bestCheese);
             }
             if (rc.getRawCheese() > 50) {
