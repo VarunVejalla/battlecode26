@@ -20,6 +20,26 @@ public class Util {
         return false;
     }
 
+    public static int mapInfo2int(MapInfo mi) { //just a helper for symmetry checking for now
+        if (mi.hasCheeseMine()) return 1;
+        else if (mi.isWall()) return 2;
+        return 0;
+    }
+
+    public static MapLocation applySymmetry(MapLocation loc, SymmetryType type) {
+        int width = rc.getMapWidth();
+        int height = rc.getMapHeight();
+        switch (type) {
+            case HORIZONTAL:
+                return new MapLocation(width - loc.x - 1, loc.y);
+            case VERTICAL:
+                return new MapLocation(loc.x, height - loc.y - 1);
+            case ROTATIONAL:
+                return new MapLocation(width - loc.x - 1, height - loc.y - 1);
+        }
+        return null;
+    }
+
     public static MapLocation getRotationalReflection(MapLocation location) {
         double vx = rc.getMapWidth()/2.0 - location.x;
         double vy = rc.getMapHeight()/2.0 - location.y;

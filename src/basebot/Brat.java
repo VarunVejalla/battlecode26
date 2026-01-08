@@ -11,9 +11,25 @@ enum Mode {
 
 }
 
+enum Mode {
+    EXPLORING,
+    MINING,
+    ATTACKING_CAT,
+    ATTACKING_RAT,
+    DEPOSITING
+
+}
+
+enum SymmetryType {
+    HORIZONTAL,
+    VERTICAL,
+    ROTATIONAL
+}
 public class Brat extends Robot {
 
-    MapInfo[][] seenMap;
+    MapInfo[][] mapInfos;
+
+    SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
 
     Navigation navigation;
     MapLocation targetLocation;
@@ -29,13 +45,59 @@ public class Brat extends Robot {
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
         mode = Mode.EXPLORING;
-        seenMap = new MapInfo[this.mapWidth][this.mapHeight];
+        mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
         navigation = new Navigation(rc, this);
         for (RobotInfo ri : rc.senseNearbyRobots(2)) {
             if (ri.type == UnitType.RAT_KING && ri.team == myTeam) {
                 spawnerLoc = ri.location;
             }
         }
+    }
+
+    public void testSymmetries(MapInfo[] nearLocInfos) {
+        System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+        for (int i = 0; i < possibleSymmetries.length; i++) {
+            SymmetryType sym = possibleSymmetries[i];
+            if (sym == null) continue;
+
+            for (MapInfo mapInfo : nearLocInfos) { //3*22*
+                int feature = Util.mapInfo2int(mapInfo);
+                MapLocation loc = mapInfo.getMapLocation();
+                MapLocation symLoc = Util.applySymmetry(loc, sym);
+                MapInfo symMapInfo = mapInfos[symLoc.x][symLoc.y];
+                if (symMapInfo == null) continue;
+                int symFeature = Util.mapInfo2int(symMapInfo);
+
+                if (feature != symFeature) {
+                    possibleSymmetries[i] = null;
+                    break;
+                }
+            }
+        }
+        System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
+    }
+
+    public void testSymmetries(MapInfo[] nearLocInfos) {
+        System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+        for (int i = 0; i < possibleSymmetries.length; i++) {
+            SymmetryType sym = possibleSymmetries[i];
+            if (sym == null) continue;
+
+            for (MapInfo mapInfo : nearLocInfos) { //3*22*
+                int feature = Util.mapInfo2int(mapInfo);
+                MapLocation loc = mapInfo.getMapLocation();
+                MapLocation symLoc = Util.applySymmetry(loc, sym);
+                MapInfo symMapInfo = mapInfos[symLoc.x][symLoc.y];
+                if (symMapInfo == null) continue;
+                int symFeature = Util.mapInfo2int(symMapInfo);
+
+                if (feature != symFeature) {
+                    possibleSymmetries[i] = null;
+                    break;
+                }
+            }
+        }
+        System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
     public void run() throws GameActionException {
@@ -81,6 +143,8 @@ public class Brat extends Robot {
                 targetLocation = null; // should we set it back to the old cheese mine location?
             }
         }
+
+        // testSymmetries(nearLocInfos);
 
         if (targetLocation == null) {
 
@@ -135,13 +199,5 @@ public class Brat extends Robot {
 
         navigation.goTo(targetLocation, 3, true);
 
-        // if (dir != null && rc.canMove(dir)) {
-        //     rc.move(dir);
-        // }
-
-        // if (rc.canTurn()) {
-        // rc.turn(Constants.directions[roundSpawned%8]);
-        // }
-        // rc.squeak(67);
     }
 }

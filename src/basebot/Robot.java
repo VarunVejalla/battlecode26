@@ -26,8 +26,6 @@ public class Robot {
         this.ID = rc.getID();
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
-        this.mapWidth = rc.getMapWidth();
-        this.mapHeight = rc.getMapHeight();
         this.nav = new Navigation(rc, this);
         rng = new Random(this.ID); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
