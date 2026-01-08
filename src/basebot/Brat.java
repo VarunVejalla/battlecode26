@@ -2,6 +2,15 @@ package basebot;
 
 import battlecode.common.*;
 
+enum Mode {
+    EXPLORING,
+    MINING,
+    ATTACKING_CAT,
+    ATTACKING_RAT,
+    DEPOSITING
+
+}
+
 public class Brat extends Robot {
 
     MapInfo[][] seenMap;
@@ -9,19 +18,68 @@ public class Brat extends Robot {
     Navigation navigation;
     MapLocation targetLocation;
 
+    Mode mode;
+
+    MapLocation targetCheeseMine = null;
+    MapLocation closestCheese;
+    MapLocation spawnerLoc;
+
+
+
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
-
+        mode = Mode.EXPLORING;
         seenMap = new MapInfo[this.mapWidth][this.mapHeight];
-
         navigation = new Navigation(rc, this);
+        for (RobotInfo ri : rc.senseNearbyRobots(2)) {
+            if (ri.type == UnitType.RAT_KING && ri.team == myTeam) {
+                spawnerLoc = ri.location;
+            }
+        }
     }
 
     public void run() throws GameActionException {
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+        MapLocation bestCheese = null;
+        int bestCheeseAmount = 0;
         for (MapInfo mi : nearLocInfos) {
             MapLocation mapLoc = mi.getMapLocation();
             seenMap[mapLoc.x][mapLoc.y] = mi;
+            
+            // also want to adjust cheese mine if we already see enough friendlies there
+            if (targetCheeseMine == null && mi.hasCheeseMine()) {
+
+                targetCheeseMine = mapLoc;
+                if (mode == Mode.EXPLORING) {
+                    mode = Mode.MINING;
+                    targetLocation = targetCheeseMine;
+                }
+            }
+            if ((mode == Mode.EXPLORING || mode == Mode.MINING) && myLoc.distanceSquaredTo(mapLoc) <= 2 && mi.getCheeseAmount() > bestCheeseAmount) {
+                bestCheese = mapLoc;
+                bestCheeseAmount = mi.getCheeseAmount();
+            }
+        }
+
+        if (mode == Mode.MINING) {
+            if (rc.canPickUpCheese(bestCheese)) {
+                rc.pickUpCheese(bestCheese);
+            }
+            if (rc.getRawCheese() > 50) {
+                mode = Mode.DEPOSITING;
+            }
+            else {
+                nav.circle(targetCheeseMine, 2,4);
+            }
+        }
+        if (mode == Mode.DEPOSITING) {
+            targetLocation = spawnerLoc;
+            navigation.goTo(targetLocation, 0, false);
+            if (rc.canTransferCheese(spawnerLoc, rc.getRawCheese())) {
+                rc.transferCheese(spawnerLoc, rc.getRawCheese());
+                mode = Mode.EXPLORING;
+                targetLocation = null; // should we set it back to the old cheese mine location?
+            }
         }
 
         if (targetLocation == null) {
@@ -75,11 +133,11 @@ public class Brat extends Robot {
                     yLeftRange + ((id / numHorizontalRats) * (yRightRange - yLeftRange)) / numVerticalRats);
         }
 
-        Direction dir = navigation.bugNav(targetLocation);
+        navigation.goTo(targetLocation, 3, true);
 
-        if (dir != null && rc.canMove(dir)) {
-            rc.move(dir);
-        }
+        // if (dir != null && rc.canMove(dir)) {
+        //     rc.move(dir);
+        // }
 
         // if (rc.canTurn()) {
         // rc.turn(Constants.directions[roundSpawned%8]);
