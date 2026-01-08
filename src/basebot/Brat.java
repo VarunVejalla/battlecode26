@@ -7,8 +7,8 @@ enum Mode {
     MINING,
     ATTACKING_CAT,
     ATTACKING_RAT,
-    DEPOSITING
-
+    DEPOSITING,
+    RETURNING_WITH_INFO
 }
 
 enum SymmetryType {
@@ -27,8 +27,7 @@ public class Brat extends Robot {
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
     MapLocation spawnerLoc;
-
-
+    boolean newSymmetryInfo = false;
 
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -42,8 +41,9 @@ public class Brat extends Robot {
     }
 
     // Update this to only test new info.
-    public void testSymmetries(MapInfo[] nearLocInfos, boolean[] newInfos) { // Uses 3k bytecode on spawn round, ~1k bytecode on average
-        System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+    // Uses 3k bytecode on spawn round, ~1k bytecode on average.
+    public void testSymmetries(MapInfo[] nearLocInfos, boolean[] newInfos) {
+        // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
         for (int i = 0; i < possibleSymmetries.length; i++) {
             SymmetryType sym = possibleSymmetries[i];
             if (sym == null) continue;
@@ -59,15 +59,19 @@ public class Brat extends Robot {
                 int symFeature = Util.mapInfo2int(symMapInfo);
 
                 if (feature != symFeature) {
+                    System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                     possibleSymmetries[i] = null;
+                    newSymmetryInfo = true;
+                    mode = Mode.RETURNING_WITH_INFO;
                     break;
                 }
             }
         }
-        System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
+        // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
     public void run() throws GameActionException {
+        super.run();
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         boolean[] newInfos = new boolean[nearLocInfos.length];
         MapLocation bestCheese = null;
@@ -82,7 +86,6 @@ public class Brat extends Robot {
             
             // also want to adjust cheese mine if we already see enough friendlies there
             if (targetCheeseMine == null && mi.hasCheeseMine()) {
-
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
@@ -94,6 +97,9 @@ public class Brat extends Robot {
                 bestCheeseAmount = mi.getCheeseAmount();
             }
         }
+
+        Util.addToIndicatorString(mode.toString());
+
 
         if (mode == Mode.MINING) {
             if (bestCheese != null && rc.canPickUpCheese(bestCheese)) {
@@ -107,7 +113,7 @@ public class Brat extends Robot {
             }
         }
         if (mode == Mode.DEPOSITING) {
-            targetLocation = spawnerLoc;
+            targetLocation = spawnerLoc; // Update this to be the closest Krat location.
             this.nav.goTo(targetLocation, 0, false);
             if (rc.canTransferCheese(spawnerLoc, rc.getRawCheese())) {
                 rc.transferCheese(spawnerLoc, rc.getRawCheese());
@@ -118,7 +124,18 @@ public class Brat extends Robot {
 
         testSymmetries(nearLocInfos, newInfos);
 
-        if (targetLocation == null) {
+        if(mode == Mode.RETURNING_WITH_INFO) {
+            targetLocation = spawnerLoc; // Update this to be the closest Krat location.
+            this.nav.goTo(targetLocation, 0, false);
+            if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+                comms.sendSymmetryInfo(possibleSymmetries);
+                mode = Mode.EXPLORING;
+                targetLocation = null; // should we set it back to the old cheese mine location?
+            }
+        }
+
+        // If we are exploring and either have no target or have reached our target, pick a new random target
+        if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
             targetLocation = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
 
             // int numRats = 8;
@@ -171,6 +188,6 @@ public class Brat extends Robot {
         }
 
         this.nav.goTo(targetLocation, 3, true);
-        rc.setIndicatorString("" + targetLocation);
+        Util.addToIndicatorString(targetLocation.toString());
     }
 }

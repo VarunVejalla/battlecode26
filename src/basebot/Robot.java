@@ -9,6 +9,7 @@ public class Robot {
     RobotController rc;
     final int ID;
     Navigation nav;
+    Comms comms;
     MapLocation myLoc; // current loc of robot
     MapInfo myLocInfo;
     int mapWidth, mapHeight;
@@ -27,6 +28,7 @@ public class Robot {
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         this.nav = new Navigation(rc, this);
+        this.comms = new Comms(rc, this);
         rng = new Random(this.ID); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
         this.myLoc = rc.getLocation();

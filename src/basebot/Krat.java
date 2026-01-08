@@ -33,7 +33,8 @@ public class Krat extends Robot{
     }
 
     public void run() throws GameActionException {
-        rc.setIndicatorString("Global Cheese Count: " + rc.getGlobalCheese());
+        super.run();
+        Util.addToIndicatorString("Global Cheese Count: " + rc.getGlobalCheese());
         MapLocation buildLoc;
 
         for(MapLocation relLoc : relativeBuildLocs){
