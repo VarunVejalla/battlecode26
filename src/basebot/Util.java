@@ -12,12 +12,26 @@ public class Util {
         return Math.max(Math.abs(dx), Math.abs(dy));
     }
 
+    // TODO: Update this if we want to use turning for sensing specifically and not movement.
     public static boolean tryMove(Direction dir) throws GameActionException {
-        if (rc.canMove(dir)) {
-            Util.move(dir);
-            return true;
+        boolean didSomething = false;
+        if(rc.getDirection() != dir){
+            if(rc.canTurn(dir)){
+                rc.turn(dir);
+                didSomething = true;
+            }
         }
-        return false;
+        if(rc.getDirection() == dir) {
+            if(rc.canMoveForward()){
+                rc.moveForward();
+                didSomething = true;
+            }
+        }
+        if(didSomething) {
+            robot.myLoc = rc.getLocation();
+            robot.myLocInfo = rc.senseMapInfo(robot.myLoc);
+        }
+        return didSomething;
     }
 
     public static int mapInfo2int(MapInfo mi) { //just a helper for symmetry checking for now
@@ -575,12 +589,6 @@ public class Util {
         }
 
         return -1;
-    }
-
-    public static void move(Direction dir) throws GameActionException{
-        rc.move(dir);
-        robot.myLoc = rc.getLocation();
-        robot.myLocInfo = rc.senseMapInfo(robot.myLoc);
     }
 
     // public static int[] getNewVisionIndicesAfterMove(Direction direction){

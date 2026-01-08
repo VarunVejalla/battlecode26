@@ -11,7 +11,8 @@ public class Navigation {
     RobotController rc;
     Robot robot;
 
-    NavigationMode mode = NavigationMode.BUGNAV;
+    NavigationMode mode = NavigationMode.FUZZYNAV;
+    Fuzzynav fuzzynav;
 
     // Bugnav variables
     int closestDistToTarget = Integer.MAX_VALUE;
@@ -29,6 +30,7 @@ public class Navigation {
     public Navigation(RobotController rc, Robot robot) {
         this.rc = rc;
         this.robot = robot;
+        fuzzynav = new Fuzzynav(rc, robot);
         locsToIgnore = new boolean[rc.getMapWidth()][rc.getMapHeight()];
     }
 
@@ -145,64 +147,6 @@ public class Navigation {
         return wallDir;
     }
 
-    public Direction fuzzyNav(MapLocation target, boolean center_allowed) throws GameActionException {
-        Util.addToIndicatorString("FZ" + target);
-        Direction toTarget = robot.myLoc.directionTo(target);
-        Direction[] moveOptions = {
-                toTarget,
-                toTarget.rotateLeft(),
-                toTarget.rotateRight(),
-                toTarget.rotateLeft().rotateLeft(),
-                toTarget.rotateRight().rotateRight(),
-                Direction.CENTER
-        };
-        if(!center_allowed) {
-            moveOptions = new Direction[]{
-                    toTarget,
-                    toTarget.rotateLeft(),
-                    toTarget.rotateRight(),
-                    toTarget.rotateLeft().rotateLeft(),
-                    toTarget.rotateRight().rotateRight(),
-                    Direction.CENTER
-            };
-        }
-
-        Direction bestDir = null;
-        int leastNumMoves = Integer.MAX_VALUE;
-        int leastHeuristic = Integer.MAX_VALUE;
-
-        for (int i = moveOptions.length; i-- > 0;) {
-            Direction dir = moveOptions[i];
-            MapLocation newLoc = robot.myLoc.add(dir);
-
-            if (dir != Direction.CENTER && (!rc.canSenseLocation(newLoc) || !rc.canMove(dir))) {
-                continue;
-            }
-
-            if (!rc.sensePassability(newLoc)) {
-                continue;
-            }
-
-            int numMoves = Util.minMovesToReach(newLoc, target);
-            int distanceSquared = newLoc.distanceSquaredTo(target);
-            int distance = (int)Math.sqrt(distanceSquared);
-            MapInfo info = rc.senseMapInfo(newLoc);
-
-            //TODO: choose which direction smart
-
-            int heuristic  = numMoves + distance;
-            if (numMoves < leastNumMoves || (numMoves == leastNumMoves && heuristic < leastHeuristic)) {
-                leastNumMoves = numMoves;
-                leastHeuristic = heuristic;
-                bestDir = dir;
-
-            }
-
-        }
-        
-        return bestDir;
-    }
-
     public boolean goTo(MapLocation target, int minDistToSatisfy, boolean center_allowed) throws GameActionException {
         // thy journey hath been completed
         if (robot.myLoc.distanceSquaredTo(target) <= minDistToSatisfy) {
@@ -217,7 +161,7 @@ public class Navigation {
             Direction toGo = null;
             switch (mode) {
                 case FUZZYNAV:
-                    toGo = fuzzyNav(target, center_allowed);
+                    toGo = fuzzynav.goTo(target);
                     break;
                 case BUGNAV:
                     toGo = bugNav(target);
@@ -229,9 +173,12 @@ public class Navigation {
                 return true;
             }
             System.out.println("trying to go to " + target + ", mode " + mode + ", direction " + toGo);
-            Util.tryMove(toGo); // Should always return true since fuzzyNav checks if rc.canMove(dir)
+            boolean didSomething = Util.tryMove(toGo); // Should always return true since fuzzyNav checks if rc.canMove(dir)
             if (robot.myLoc.distanceSquaredTo(target) <= minDistToSatisfy) {
                 return true;
+            }
+            if(!didSomething) {
+                break;
             }
         }
         return true;

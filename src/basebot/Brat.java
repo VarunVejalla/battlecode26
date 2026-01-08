@@ -100,7 +100,6 @@ public class Brat extends Robot {
 
         Util.addToIndicatorString(mode.toString());
 
-
         if (mode == Mode.MINING) {
             if (bestCheese != null && rc.canPickUpCheese(bestCheese)) {
                 rc.pickUpCheese(bestCheese);
@@ -112,6 +111,7 @@ public class Brat extends Robot {
                 this.nav.circle(targetCheeseMine, 2,4);
             }
         }
+
         if (mode == Mode.DEPOSITING) {
             targetLocation = spawnerLoc; // Update this to be the closest Krat location.
             this.nav.goTo(targetLocation, 0, false);
@@ -125,7 +125,9 @@ public class Brat extends Robot {
         testSymmetries(nearLocInfos, newInfos);
 
         if(mode == Mode.RETURNING_WITH_INFO) {
+            Util.addToIndicatorString("RET?");
             targetLocation = spawnerLoc; // Update this to be the closest Krat location.
+            Util.addToIndicatorString("TGT: " + targetLocation.toString());
             this.nav.goTo(targetLocation, 0, false);
             if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
                 comms.sendSymmetryInfo(possibleSymmetries);
