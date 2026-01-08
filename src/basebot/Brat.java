@@ -11,15 +11,6 @@ enum Mode {
 
 }
 
-enum Mode {
-    EXPLORING,
-    MINING,
-    ATTACKING_CAT,
-    ATTACKING_RAT,
-    DEPOSITING
-
-}
-
 enum SymmetryType {
     HORIZONTAL,
     VERTICAL,
@@ -77,36 +68,13 @@ public class Brat extends Robot {
         System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
-    public void testSymmetries(MapInfo[] nearLocInfos) {
-        System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
-        for (int i = 0; i < possibleSymmetries.length; i++) {
-            SymmetryType sym = possibleSymmetries[i];
-            if (sym == null) continue;
-
-            for (MapInfo mapInfo : nearLocInfos) { //3*22*
-                int feature = Util.mapInfo2int(mapInfo);
-                MapLocation loc = mapInfo.getMapLocation();
-                MapLocation symLoc = Util.applySymmetry(loc, sym);
-                MapInfo symMapInfo = mapInfos[symLoc.x][symLoc.y];
-                if (symMapInfo == null) continue;
-                int symFeature = Util.mapInfo2int(symMapInfo);
-
-                if (feature != symFeature) {
-                    possibleSymmetries[i] = null;
-                    break;
-                }
-            }
-        }
-        System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
-    }
-
     public void run() throws GameActionException {
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         MapLocation bestCheese = null;
         int bestCheeseAmount = 0;
         for (MapInfo mi : nearLocInfos) {
             MapLocation mapLoc = mi.getMapLocation();
-            seenMap[mapLoc.x][mapLoc.y] = mi;
+            mapInfos[mapLoc.x][mapLoc.y] = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
             if (targetCheeseMine == null && mi.hasCheeseMine()) {
