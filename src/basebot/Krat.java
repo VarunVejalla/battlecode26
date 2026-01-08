@@ -5,6 +5,10 @@ import battlecode.schema.RobotType;
 
 public class Krat extends Robot{
     final static MapLocation[] relativeBuildLocs = {
+            new MapLocation(-3, 0),
+            new MapLocation(3, 0),
+            new MapLocation(0, -3),
+            new MapLocation(0, 3),
             new MapLocation(-2, -2),
             new MapLocation(-2, -1),
             new MapLocation(-2, 0),
@@ -20,7 +24,7 @@ public class Krat extends Robot{
             new MapLocation(2, -2),
             new MapLocation(1, -2),
             new MapLocation(0, -2),
-            new MapLocation(-1, -2),
+            new MapLocation(-1, -2)
     };
 
 

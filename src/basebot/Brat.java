@@ -41,13 +41,16 @@ public class Brat extends Robot {
         }
     }
 
-    public void testSymmetries(MapInfo[] nearLocInfos) {
-        // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+    // Update this to only test new info.
+    public void testSymmetries(MapInfo[] nearLocInfos, boolean[] newInfos) { // Uses 3k bytecode on spawn round, ~1k bytecode on average
+        System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
         for (int i = 0; i < possibleSymmetries.length; i++) {
             SymmetryType sym = possibleSymmetries[i];
             if (sym == null) continue;
 
-            for (MapInfo mapInfo : nearLocInfos) { //3*22*
+            for (int j = 0; j < nearLocInfos.length; j++) { //3*22*
+                if (!newInfos[j]) continue;
+                MapInfo mapInfo = nearLocInfos[j];
                 int feature = Util.mapInfo2int(mapInfo);
                 MapLocation loc = mapInfo.getMapLocation();
                 MapLocation symLoc = Util.applySymmetry(loc, sym);
@@ -61,15 +64,20 @@ public class Brat extends Robot {
                 }
             }
         }
-        // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
+        System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
     public void run() throws GameActionException {
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+        boolean[] newInfos = new boolean[nearLocInfos.length];
         MapLocation bestCheese = null;
         int bestCheeseAmount = 0;
-        for (MapInfo mi : nearLocInfos) {
+        for (int i = 0; i < nearLocInfos.length; i++) {
+            MapInfo mi = nearLocInfos[i];
             MapLocation mapLoc = mi.getMapLocation();
+            if( mapInfos[mapLoc.x][mapLoc.y] == null) {
+                newInfos[i] = true;
+            }
             mapInfos[mapLoc.x][mapLoc.y] = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
@@ -108,7 +116,7 @@ public class Brat extends Robot {
             }
         }
 
-        // testSymmetries(nearLocInfos);
+        testSymmetries(nearLocInfos, newInfos);
 
         if (targetLocation == null) {
             targetLocation = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
