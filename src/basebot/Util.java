@@ -16,7 +16,7 @@ public class Util {
     public static boolean tryMove(Direction dir) throws GameActionException {
         boolean didSomething = false;
         if(rc.getDirection() != dir){
-            if(rc.canTurn(dir)){
+            if(rc.canTurn()){
                 rc.turn(dir);
                 didSomething = true;
             }

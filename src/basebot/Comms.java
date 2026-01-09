@@ -66,6 +66,12 @@ public class Comms {
         writeBits(startingBit, 12, loc2int(loc));
     }
 
+    public void updateTeamKratLocs() throws GameActionException {
+        for (int i=0; i < 6; i++) {
+            sharedArrayBuffer[i] = rc.readSharedArray(i);
+        }
+    }
+
     public void updateBuffer() throws GameActionException{
         for (int i=0; i< ARRAY_LENGTH; i++) {
             sharedArrayBuffer[i] = rc.readSharedArray(i);
@@ -97,9 +103,11 @@ public class Comms {
         int endingBitIdx = startingBitIdx + length - 1;
         int rv = 0;
         while (startingBitIdx <= endingBitIdx) {
-            int rightIdx = Math.min(startingBitIdx | 0xF, endingBitIdx);
-            int shift = BITS_PER_ENTRY-1 - rightIdx%BITS_PER_ENTRY;
-            rv = (rv << (rightIdx - startingBitIdx + 1)) + ((sharedArrayBuffer[startingBitIdx/BITS_PER_ENTRY] % (1 << (BITS_PER_ENTRY - startingBitIdx%BITS_PER_ENTRY))) >> shift);
+            int currentArrayIdx = startingBitIdx / BITS_PER_ENTRY;
+            int endOfCurrentEntry = (currentArrayIdx + 1) * BITS_PER_ENTRY - 1;
+            int rightIdx = Math.min(endOfCurrentEntry, endingBitIdx);
+            int shift = BITS_PER_ENTRY - 1 - rightIdx % BITS_PER_ENTRY;
+            rv = (rv << (rightIdx - startingBitIdx + 1)) + ((sharedArrayBuffer[currentArrayIdx] % (1 << (BITS_PER_ENTRY - startingBitIdx % BITS_PER_ENTRY))) >> shift);
             startingBitIdx = rightIdx + 1;
         }
         return rv;

@@ -33,11 +33,24 @@ public class Brat extends Robot {
         super(rc);
         mode = Mode.EXPLORING;
         mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
-        for (RobotInfo ri : rc.senseNearbyRobots(2)) {
-            if (ri.type == UnitType.RAT_KING && ri.team == myTeam) {
-                spawnerLoc = ri.location;
+        spawnerLoc = findNearestKrat();
+    }
+
+    public MapLocation findNearestKrat() throws GameActionException {
+        comms.updateTeamKratLocs();
+        int minDist = 61;
+        MapLocation bestLoc = null;
+        for (int i=0; i<5; i++) {
+            MapLocation kratLoc = comms.getTeamKratLoc(i);
+            if (kratLoc == null) continue;
+            int dist = Util.minMovesToReach(rc.getLocation(), kratLoc);
+            if (dist < minDist) {
+                minDist = dist;
+                bestLoc = kratLoc;
             }
         }
+        if (bestLoc == null) rc.resign(); //shouldn't happen
+        return bestLoc;
     }
 
     // Update this to only test new info.
@@ -72,6 +85,7 @@ public class Brat extends Robot {
 
     public void run() throws GameActionException {
         super.run();
+        Util.addToIndicatorString("spawnerLoc: " + spawnerLoc);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         boolean[] newInfos = new boolean[nearLocInfos.length];
         MapLocation bestCheese = null;
