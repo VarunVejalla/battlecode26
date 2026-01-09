@@ -5,6 +5,9 @@ import battlecode.common.*;
 public class Comms {
 
     /* COMMS Constants */
+    static final int ARRAY_LENGTH = 64;
+    static final int BITS_PER_ENTRY = 10;
+
     static final int SQUEAK_MESSAGE_TYPE_NUM_BYTES = 1;
     static final int SQUEAK_SYMMETRY_MESSAGE_TYPE = 0;
 
@@ -38,6 +41,84 @@ public class Comms {
         int message = constructMessage(symmetryData, new int[]{1, 1, 1});
         int finalMessage = shiftMessage(message, SQUEAK_MESSAGE_TYPE_NUM_BYTES);
         rc.squeak(finalMessage);
+    }
+
+    /* SHARED ARRAY FUNCTIONS (640 bits)
+        Our Krat locations: bits 0-59
+        Enemy Krat locations: bits 60-119
+        Sector information: bits 120-407, 2 bits for 144 sectors
+        Symmetry bits: 630-632, HORIZONTAL VERTICAL ROTATIONAL
+     */
+    private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
+
+    public void writeTeamKratLoc(MapLocation loc, int id) { //id from 0-4 depending on which rat king
+        int startingBit = id*12;
+        writeBits(startingBit, 12, loc2int(loc));
+    }
+    
+    public MapLocation getTeamKratLoc(int id) {
+        int startingBit = id*12;
+        return int2loc(readBits(startingBit, 12));
+    }
+
+    public void writeOppKratLoc(MapLocation loc, int id) {
+        int startingBit = id*12 + 60;
+        writeBits(startingBit, 12, loc2int(loc));
+    }
+
+    public void updateBuffer() throws GameActionException{
+        for (int i=0; i< ARRAY_LENGTH; i++) {
+            sharedArrayBuffer[i] = rc.readSharedArray(i);
+        }
+    }
+    public void commitWrite() throws GameActionException {
+        for (int i=0; i<ARRAY_LENGTH; i++) {
+            rc.writeSharedArray(i, sharedArrayBuffer[i]);
+        }
+    }
+
+
+    //helpers for shared array
+    //stolen from gone fishing so probably works
+    static MapLocation int2loc(int val) {
+        if (val == 0) { //lowk intelligence
+            return null;
+        }
+        return new MapLocation(val / 64 - 1, val % 64 - 1);
+    }
+
+    static int loc2int(MapLocation loc) {
+        if (loc == null)
+            return 0;
+        return ((loc.x + 1) * 64) + (loc.y + 1);
+    }
+
+    private int readBits(int startingBitIdx, int length) { 
+        int endingBitIdx = startingBitIdx + length - 1;
+        int rv = 0;
+        while (startingBitIdx <= endingBitIdx) {
+            int rightIdx = Math.min(startingBitIdx | 0xF, endingBitIdx);
+            int shift = BITS_PER_ENTRY-1 - rightIdx%BITS_PER_ENTRY;
+            rv = (rv << (rightIdx - startingBitIdx + 1)) + ((sharedArrayBuffer[startingBitIdx/BITS_PER_ENTRY] % (1 << (BITS_PER_ENTRY - startingBitIdx%BITS_PER_ENTRY))) >> shift);
+            startingBitIdx = rightIdx + 1;
+        }
+        return rv;
+    }
+
+    private void writeBits(int startingBitIdx, int length, int val) { 
+        assert val < (1 << length);
+        int curLength = length; //go from rightmost to left
+        while (curLength > 0){
+            int rightIdx = startingBitIdx + curLength - 1; //inclusive
+            int curEntryBits = Math.min(rightIdx%BITS_PER_ENTRY+1, curLength);
+            int leftIdx = rightIdx - curEntryBits + 1;
+            int shift = BITS_PER_ENTRY-1 - rightIdx % BITS_PER_ENTRY;
+            int oldVal = (sharedArrayBuffer[leftIdx/BITS_PER_ENTRY] % (1 << (BITS_PER_ENTRY - leftIdx%BITS_PER_ENTRY))) >> shift;
+            int newVal = val % (1 << curEntryBits);
+            val >>= curEntryBits;
+            sharedArrayBuffer[rightIdx / BITS_PER_ENTRY] ^= (newVal^oldVal) << shift;
+            curLength -= curEntryBits;
+        }
     }
 
 

@@ -30,6 +30,15 @@ public class Krat extends Robot{
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
+        int KratID;
+        for (int i=0; i<5; i++) {
+            if (comms.getTeamKratLoc(i) == null) {
+                comms.writeTeamKratLoc(this.myLoc, i);
+                comms.commitWrite();
+                KratID = i;
+                break;
+            }
+        }
     }
 
     public void run() throws GameActionException {
