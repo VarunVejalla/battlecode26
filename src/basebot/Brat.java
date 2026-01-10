@@ -11,15 +11,9 @@ enum Mode {
     RETURNING_WITH_INFO
 }
 
-enum SymmetryType {
-    HORIZONTAL,
-    VERTICAL,
-    ROTATIONAL
-}
 public class Brat extends Robot {
 
     MapInfo[][] mapInfos;
-    SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
 
     MapLocation targetLocation;
     Mode mode;

@@ -48,10 +48,19 @@ public class Krat extends Robot{
 
     public void run() throws GameActionException {
         super.run();
+
+        // Comms functions.
+        // TODO: Filter out squeaks from opposing team.
+        Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
+        for (Message msg : incomingSqueaks) {
+            comms.updateSymmetryInfo(msg.getBytes(), possibleSymmetries);
+        }
+
         comms.writeTeamKratLoc(this.myLoc, kratIndex);
         comms.commitWrite();
 
-        Util.addToIndicatorString("Global Cheese Count: " + rc.getGlobalCheese());
+        // Building functions.
+        Util.addToIndicatorString("GCC: " + rc.getGlobalCheese());
         MapLocation buildLoc;
 
         for(MapLocation relLoc : relativeBuildLocs){

@@ -4,6 +4,12 @@ import battlecode.common.*;
 
 import java.util.Random;
 
+enum SymmetryType {
+    HORIZONTAL,
+    VERTICAL,
+    ROTATIONAL
+}
+
 public class Robot {
 //    Constants constants = new Constants();
     RobotController rc;
@@ -18,6 +24,7 @@ public class Robot {
     Team myTeam;
     Team oppTeam;
     int roundSpawned;
+    SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
@@ -38,6 +45,20 @@ public class Robot {
     public void run() throws GameActionException {
         indicatorString = "";
         myLoc = rc.getLocation();
+        Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
+    }
+
+    public String getPossibleSymmetriesString() {
+        String sb = "";
+        for (SymmetryType sym : possibleSymmetries) {
+            if (sym != null) {
+                if(sb.length() > 0){ 
+                    sb += ", ";
+                }
+                sb += sym.toString();
+            }
+        }
+        return sb;
     }
 
 }

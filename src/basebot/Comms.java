@@ -4,14 +4,16 @@ import battlecode.common.*;
 
 public class Comms {
 
-    /* COMMS Constants */
-    static final int ARRAY_LENGTH = 64;
+    /* SQUEAKING CONSTANTS */
     static final int BITS_PER_ENTRY = 10;
 
     static final int SQUEAK_MESSAGE_TYPE_NUM_BYTES = 1;
     static final int SQUEAK_SYMMETRY_MESSAGE_TYPE = 0;
 
     static final int SQUEAK_SYMMETRY_MESSAGE = 0;
+
+    /* SHARED ARRAY CONSTANTS */
+    static final int ARRAY_LENGTH = 64;
 
 
     static RobotController rc;
@@ -21,6 +23,8 @@ public class Comms {
         this.rc = rc;
         this.robot = robot;
     }
+
+    /* SQUEAKING FUNCTIONS (10 bits) */
 
     public int constructMessage(int[] data, int[] bitcounts) {
         int message = 0;
@@ -41,6 +45,25 @@ public class Comms {
         int message = constructMessage(symmetryData, new int[]{1, 1, 1});
         int finalMessage = shiftMessage(message, SQUEAK_MESSAGE_TYPE_NUM_BYTES);
         rc.squeak(finalMessage);
+    }
+
+    public int extractMessage(int message, int startBit, int length) {
+        return (message >> startBit) & ((1 << length) - 1);
+    }
+
+    public void updateSymmetryInfo(int message, SymmetryType[] possibleSymmetries) {
+        if(extractMessage(message, 0, SQUEAK_MESSAGE_TYPE_NUM_BYTES) != SQUEAK_SYMMETRY_MESSAGE) {
+            return; // Not a symmetry message.
+        }
+        if(extractMessage(message, SQUEAK_MESSAGE_TYPE_NUM_BYTES, 1) == 0) {
+            possibleSymmetries[0] = null;
+        }
+        if(extractMessage(message, SQUEAK_MESSAGE_TYPE_NUM_BYTES + 1, 1) == 0) {
+            possibleSymmetries[1] = null;
+        }
+        if(extractMessage(message, SQUEAK_MESSAGE_TYPE_NUM_BYTES + 2, 1) == 0) {
+            possibleSymmetries[2] = null;
+        }
     }
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
