@@ -9,7 +9,6 @@ public class Robot {
     RobotController rc;
     final int ID;
     Navigation nav;
-    Bugnav bugnav;
     Comms comms;
     MapLocation myLoc; // current loc of robot
     MapInfo myLocInfo;
@@ -20,7 +19,6 @@ public class Robot {
     Team oppTeam;
     int roundSpawned;
 
-
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
         Util.rc = rc;
@@ -29,7 +27,6 @@ public class Robot {
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         this.nav = new Navigation(rc, this);
-        this.bugnav = new Bugnav(rc, this);
         this.comms = new Comms(rc, this);
         rng = new Random(this.ID); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
@@ -42,4 +39,5 @@ public class Robot {
         indicatorString = "";
         myLoc = rc.getLocation();
     }
+
 }

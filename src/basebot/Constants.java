@@ -20,4 +20,6 @@ public class Constants {
             Direction.WEST,
             Direction.NORTHWEST,
     };
+
+    static final int MAX_POSSIBLE_KRATS = 5;
 }

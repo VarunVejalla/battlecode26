@@ -27,22 +27,30 @@ public class Krat extends Robot{
             new MapLocation(-1, -2)
     };
 
+    int kratIndex = -1;
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
-        int KratID;
         for (int i=0; i<5; i++) {
             if (comms.getTeamKratLoc(i) == null) {
                 comms.writeTeamKratLoc(this.myLoc, i);
                 comms.commitWrite();
-                KratID = i;
+                kratIndex = i;
                 break;
             }
+        }
+        if(kratIndex == -1){
+            System.out.println("No available krat index!");
+            Util.addToIndicatorString("NAKI");
+            rc.resign(); // should never happen
         }
     }
 
     public void run() throws GameActionException {
         super.run();
+        comms.writeTeamKratLoc(this.myLoc, kratIndex);
+        comms.commitWrite();
+
         Util.addToIndicatorString("Global Cheese Count: " + rc.getGlobalCheese());
         MapLocation buildLoc;
 

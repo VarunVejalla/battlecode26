@@ -66,19 +66,20 @@ public class Comms {
         writeBits(startingBit, 12, loc2int(loc));
     }
 
+    // Bits 0-59: our krat locs. That's the first 6 numbers in the shared array.
     public void updateTeamKratLocs() throws GameActionException {
-        for (int i=0; i < 6; i++) {
+        for (int i = 0; i < 6; i++) {
             sharedArrayBuffer[i] = rc.readSharedArray(i);
         }
     }
 
     public void updateBuffer() throws GameActionException{
-        for (int i=0; i< ARRAY_LENGTH; i++) {
+        for (int i = 0; i < ARRAY_LENGTH; i++) {
             sharedArrayBuffer[i] = rc.readSharedArray(i);
         }
     }
     public void commitWrite() throws GameActionException {
-        for (int i=0; i<ARRAY_LENGTH; i++) {
+        for (int i = 0; i < ARRAY_LENGTH; i++) {
             rc.writeSharedArray(i, sharedArrayBuffer[i]);
         }
     }

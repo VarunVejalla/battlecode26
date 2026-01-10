@@ -11,177 +11,37 @@ public class Navigation {
     RobotController rc;
     Robot robot;
 
-    NavigationMode mode = NavigationMode.FUZZYNAV;
-    Fuzzynav fuzzynav;
-
-    // Bugnav variables
-    int closestDistToTarget = Integer.MAX_VALUE;
-    MapLocation lastWallFollowed = null;
-    Direction lastDirectionMoved = null;
-    int roundsSinceClosestDistReset = 0;
-    MapLocation prevTarget = null;
-    boolean[][] locsToIgnore;
-    MapLocation[] recentlyVisited = new MapLocation[10];
-    int recentlyVisitedIdx = 0;
-    boolean bugFollowRight = true; // TODO: Figure out how to make this a smart decision.
-
-    final int ROUNDS_TO_RESET_BUG_CLOSEST = 15;
+    Fuzzynav fuzzynav; // Realistically shouldn't ever be used.
+    Bugnav bugnav;
 
     public Navigation(RobotController rc, Robot robot) {
         this.rc = rc;
         this.robot = robot;
         fuzzynav = new Fuzzynav(rc, robot);
-        locsToIgnore = new boolean[rc.getMapWidth()][rc.getMapHeight()];
-    }
-
-    public boolean goToBug(MapLocation target, int minDistToSatisfy) throws GameActionException {
-        if (mode != NavigationMode.BUGNAV) {
-            mode = NavigationMode.BUGNAV;
-            resetBugNav();
-        }
-        if (!target.equals(prevTarget)) {
-            resetBugNav();
-        }
-        prevTarget = target;
-        return goTo(target, minDistToSatisfy, false);
-    }
-
-    public boolean goToFuzzy(MapLocation target, int minDistToSatisfy) throws GameActionException {
-        return goToFuzzy(target, minDistToSatisfy, false);
-    }
-
-    public boolean goToFuzzy(MapLocation target, int minDistToSatisfy, boolean allow_center) throws GameActionException {
-        mode = NavigationMode.FUZZYNAV;
-        return goTo(target, minDistToSatisfy, allow_center);
+        bugnav = new Bugnav(rc, robot);
     }
 
     public void resetBugNav() {
-        closestDistToTarget = Integer.MAX_VALUE;
-        lastWallFollowed = null;
-        lastDirectionMoved = null;
-        roundsSinceClosestDistReset = 0;
+        bugnav.resetPathfinding();
     }
 
-    public Direction bugNav(MapLocation target) throws GameActionException {
-        // Util.log("Running bugnav");
-        // Every 20 turns reset the closest distance to target
-        if (roundsSinceClosestDistReset >= ROUNDS_TO_RESET_BUG_CLOSEST) {
-            closestDistToTarget = Integer.MAX_VALUE;
-            roundsSinceClosestDistReset = 0;
-        }
-        roundsSinceClosestDistReset++;
+    public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
+        int prevMovementCooldown = -1;
+        int prevTurningCooldown = -1;
 
-        Direction closestDir = null;
-        Direction wallDir = null;
-        Direction dir = null;
+        // If we did some action, try navigation again.
+        while(rc.getMovementCooldownTurns() != prevMovementCooldown ||
+              rc.getTurningCooldownTurns() != prevTurningCooldown) {
 
-        if (lastWallFollowed != null) {
-            // If the wall no longer exists there, so note that.
-            Direction toLastWallFollowed = robot.myLoc.directionTo(lastWallFollowed);
-            if (toLastWallFollowed == Direction.CENTER
-                    || (robot.myLoc.isAdjacentTo(lastWallFollowed) && rc.canMove(toLastWallFollowed))) {
-                lastWallFollowed = null;
+            prevMovementCooldown = rc.getMovementCooldownTurns();
+            prevTurningCooldown = rc.getTurningCooldownTurns();
+            if(mode == NavigationMode.FUZZYNAV){
+                fuzzynav.goTo(target);
             } else {
-                dir = robot.myLoc.directionTo(lastWallFollowed);
-            }
-        }
-        if (dir == null) {
-            dir = robot.myLoc.directionTo(target);
-        }
-
-        // This should never happen theoretically, but in case it does, just reset and
-        // continue.
-        if (dir == Direction.CENTER) {
-            // System.out.println("ID: " + rc.getID());
-            // rc.resign();
-            // return null;
-            resetBugNav();
-            return Direction.CENTER;
-        }
-
-        for (int i = 0; i < 8; i++) {
-            MapLocation newLoc = rc.adjacentLocation(dir);
-            if (rc.canSenseLocation(newLoc) && rc.canMove(dir)) {
-                // If we can get closer to the target than we've ever been before, do that.
-                int dist = newLoc.distanceSquaredTo(target);
-                if (dist < closestDistToTarget) {
-                    closestDistToTarget = dist;
-                    closestDir = dir;
-                    Util.addToIndicatorString("CLSR " + dist);
-                }
-
-                // Check if wall-following is viable
-                if (wallDir == null) {
-                    wallDir = dir;
-                }
-            } else {
-                if (wallDir == null) {
-                    // Hard check for if wall is outer boundary (don't count that as a wall).
-                    if (rc.onTheMap(newLoc)) {
-                        // Hard check for if wall is another robot (don't count that as a wall).
-                        if (rc.canSenseLocation(newLoc) && rc.senseRobotAtLocation(newLoc) == null) {
-                            lastWallFollowed = newLoc;
-                        }
-                    } else {
-                        bugFollowRight = !bugFollowRight;
-                    }
-                }
-            }
-            if (bugFollowRight) {
-                dir = dir.rotateRight();
-            } else {
-                dir = dir.rotateLeft();
+                bugnav.goTo(target);
             }
         }
 
-        Util.addToIndicatorString("BFR: " + bugFollowRight);
-        Util.addToIndicatorString("WD: " + wallDir);
-
-        System.out.println("closest " + closestDir);
-
-        if (closestDir != null) {
-            //            Direction bestDir = closestDir;
-            //            int bestHeuristic = heuristic(closestDir);
-            return closestDir;
-        }
-        return wallDir;
-    }
-
-    public boolean goTo(MapLocation target, int minDistToSatisfy, boolean center_allowed) throws GameActionException {
-        // thy journey hath been completed
-        if (robot.myLoc.distanceSquaredTo(target) <= minDistToSatisfy) {
-            return true;
-        }
-
-        if (!rc.isMovementReady()) {
-            return false;
-        }
-
-        while (rc.isMovementReady()) {
-            Direction toGo = null;
-            switch (mode) {
-                case FUZZYNAV:
-                    toGo = fuzzynav.goTo(target);
-                    break;
-                case BUGNAV:
-                    toGo = bugNav(target);
-                    break;
-            }
-            if (toGo == null)
-                return false;
-            if(toGo == Direction.CENTER){
-                return true;
-            }
-            System.out.println("trying to go to " + target + ", mode " + mode + ", direction " + toGo);
-            boolean didSomething = Util.tryMove(toGo); // Should always return true since fuzzyNav checks if rc.canMove(dir)
-            if (robot.myLoc.distanceSquaredTo(target) <= minDistToSatisfy) {
-                return true;
-            }
-            if(!didSomething) {
-                break;
-            }
-        }
-        return true;
     }
 
     public boolean circle(MapLocation center, int minDist, int maxDist) throws GameActionException {
@@ -193,27 +53,25 @@ public class Navigation {
 
     // from: https://github.com/srikarg89/Battlecode2022/blob/main/src/cracked4BuildOrder/Navigation.java
     public boolean circle(MapLocation center, int minDist, int maxDist, boolean ccw) throws GameActionException {
-        if(!rc.isMovementReady()){
-            return false;
-        }
         MapLocation myLoc = robot.myLoc;
+
+        // If too far, move closer.
         if(Util.minMovesToReach(myLoc, center) > maxDist){
-            return goTo(center, minDist, true);
+            goTo(center, NavigationMode.BUGNAV);
+            if(Util.minMovesToReach(myLoc, center) > maxDist){
+                return false;
+            }
         }
+
+        // If too close, move away.
         if(Util.minMovesToReach(myLoc, center) < minDist){
             Direction centerDir = myLoc.directionTo(center);
             MapLocation target = myLoc.subtract(centerDir).subtract(centerDir).subtract(centerDir).subtract(centerDir).subtract(centerDir);
-            boolean moved = goToBug(target, minDist);
-            if(moved){
-                return true;
-            }
-            moved = goToFuzzy(target, minDist);
-            if(moved) {
-                return true;
-            }
+            goTo(target, NavigationMode.BUGNAV);
             return false;
         }
 
+        // Go in a circle.
         int dx = myLoc.x - center.x;
         int dy = myLoc.y - center.y;
         double theta = Math.atan2(dy, dx);
@@ -233,17 +91,10 @@ public class Navigation {
                 continue;
             }
             MapLocation newLoc = myLoc.add(options[i]);
-            if(Util.checkIfItemInArray(newLoc, recentlyVisited)){
-                continue;
-            }
             int heuristic = i * 10;
-            heuristic += locsToIgnore[newLoc.x][newLoc.y] ? 1000 : 0;
             int centerDist = Util.minMovesToReach(center, newLoc);
             heuristic += Math.abs(centerDist - avgDist) * 15;
-            if(Util.minMovesToReach(center, newLoc) < minDist){
-                continue;
-            }
-            if(Util.minMovesToReach(center, newLoc) > maxDist){
+            if(Util.minMovesToReach(center, newLoc) < minDist || Util.minMovesToReach(center, newLoc) > maxDist){
                 continue;
             }
             if(heuristic < bestHeuristic){
@@ -252,9 +103,7 @@ public class Navigation {
             }
         }
         if(bestDirection != null){
-            rc.move(bestDirection);
-            recentlyVisited[recentlyVisitedIdx] = rc.getLocation();
-            recentlyVisitedIdx = (recentlyVisitedIdx + 1) % recentlyVisited.length;
+            Util.tryMove(bestDirection);
             return true;
         }
         return false;

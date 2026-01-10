@@ -26,23 +26,23 @@ public class Brat extends Robot {
 
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
-    MapLocation spawnerLoc;
     boolean newSymmetryInfo = false;
 
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
         mode = Mode.EXPLORING;
         mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
-        spawnerLoc = findNearestKrat();
     }
 
-    public MapLocation findNearestKrat() throws GameActionException {
+    // If queryLocation is a krat, returns it, otherwise finds nearest krat.
+    public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
         comms.updateTeamKratLocs();
         int minDist = 61;
         MapLocation bestLoc = null;
         for (int i=0; i<5; i++) {
             MapLocation kratLoc = comms.getTeamKratLoc(i);
             if (kratLoc == null) continue;
+            if(kratLoc.equals(queryLocation)) return kratLoc;
             int dist = Util.minMovesToReach(rc.getLocation(), kratLoc);
             if (dist < minDist) {
                 minDist = dist;
@@ -85,7 +85,7 @@ public class Brat extends Robot {
 
     public void run() throws GameActionException {
         super.run();
-        Util.addToIndicatorString("spawnerLoc: " + spawnerLoc);
+        Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         boolean[] newInfos = new boolean[nearLocInfos.length];
         MapLocation bestCheese = null;
@@ -120,6 +120,7 @@ public class Brat extends Robot {
             }
             if (rc.getRawCheese() > 50) {
                 mode = Mode.DEPOSITING;
+                targetLocation = null;
             }
             else {
                 this.nav.circle(targetCheeseMine, 2,4);
@@ -127,11 +128,10 @@ public class Brat extends Robot {
         }
 
         if (mode == Mode.DEPOSITING) {
-            targetLocation = findNearestKrat(); // Update this to be the closest Krat location.
-            // this.nav.goTo(targetLocation, 0, false);
-            this.bugnav.goTo(targetLocation);
-            if (rc.canTransferCheese(spawnerLoc, rc.getRawCheese())) {
-                rc.transferCheese(spawnerLoc, rc.getRawCheese());
+            targetLocation = findNearestKrat(targetLocation);
+            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+            if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
+                rc.transferCheese(targetLocation, rc.getRawCheese());
                 mode = Mode.EXPLORING;
                 targetLocation = null; // should we set it back to the old cheese mine location?
             }
@@ -141,10 +141,9 @@ public class Brat extends Robot {
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             Util.addToIndicatorString("RET?");
-            targetLocation = spawnerLoc; // Update this to be the closest Krat location.
+            targetLocation = findNearestKrat(targetLocation);
             Util.addToIndicatorString("TGT: " + targetLocation.toString());
-            // this.nav.goTo(targetLocation, 0, false);
-            this.bugnav.goTo(targetLocation);
+            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
                 comms.sendSymmetryInfo(possibleSymmetries);
                 mode = Mode.EXPLORING;
@@ -205,8 +204,7 @@ public class Brat extends Robot {
             //         yLeftRange + ((id / numHorizontalRats) * (yRightRange - yLeftRange)) / numVerticalRats);
         }
 
-        // this.nav.goTo(targetLocation, 3, true);
-        this.bugnav.goTo(targetLocation);
+        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
     }
 }
