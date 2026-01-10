@@ -99,7 +99,7 @@ public class Brat extends Robot {
             mapInfos[mapLoc.x][mapLoc.y] = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
-            if (targetCheeseMine == null && mi.hasCheeseMine()) {
+            if (mi.hasCheeseMine()) { //targetCheeseMine == null && 
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
@@ -127,8 +127,9 @@ public class Brat extends Robot {
         }
 
         if (mode == Mode.DEPOSITING) {
-            targetLocation = spawnerLoc; // Update this to be the closest Krat location.
-            this.nav.goTo(targetLocation, 0, false);
+            targetLocation = findNearestKrat(); // Update this to be the closest Krat location.
+            // this.nav.goTo(targetLocation, 0, false);
+            this.bugnav.goTo(targetLocation);
             if (rc.canTransferCheese(spawnerLoc, rc.getRawCheese())) {
                 rc.transferCheese(spawnerLoc, rc.getRawCheese());
                 mode = Mode.EXPLORING;
@@ -142,7 +143,8 @@ public class Brat extends Robot {
             Util.addToIndicatorString("RET?");
             targetLocation = spawnerLoc; // Update this to be the closest Krat location.
             Util.addToIndicatorString("TGT: " + targetLocation.toString());
-            this.nav.goTo(targetLocation, 0, false);
+            // this.nav.goTo(targetLocation, 0, false);
+            this.bugnav.goTo(targetLocation);
             if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
                 comms.sendSymmetryInfo(possibleSymmetries);
                 mode = Mode.EXPLORING;
@@ -203,7 +205,8 @@ public class Brat extends Robot {
             //         yLeftRange + ((id / numHorizontalRats) * (yRightRange - yLeftRange)) / numVerticalRats);
         }
 
-        this.nav.goTo(targetLocation, 3, true);
+        // this.nav.goTo(targetLocation, 3, true);
+        this.bugnav.goTo(targetLocation);
         Util.addToIndicatorString(targetLocation.toString());
     }
 }
