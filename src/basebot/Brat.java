@@ -30,17 +30,16 @@ public class Brat extends Robot {
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
     public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
-        comms.updateTeamKratLocs();
         int minDist = 61;
         MapLocation bestLoc = null;
-        for (int i=0; i<5; i++) {
-            MapLocation kratLoc = comms.getTeamKratLoc(i);
-            if (kratLoc == null) continue;
-            if(kratLoc.equals(queryLocation)) return kratLoc;
-            int dist = Util.minMovesToReach(rc.getLocation(), kratLoc);
+        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            AllyKratInfo kratInfo = comms.getAllyKratLoc(i);
+            if (kratInfo == null) continue;
+            if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
+            int dist = Util.minMovesToReach(rc.getLocation(), kratInfo.location);
             if (dist < minDist) {
                 minDist = dist;
-                bestLoc = kratLoc;
+                bestLoc = kratInfo.location;
             }
         }
         if (bestLoc == null) rc.resign(); //shouldn't happen

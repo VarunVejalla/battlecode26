@@ -2,6 +2,31 @@ package basebot;
 
 import battlecode.common.*;
 
+class AllyKratInfo {
+    public MapLocation location;
+    int aliveBit;
+
+    public AllyKratInfo(MapLocation location, int aliveBit) {
+        this.location = location;
+        this.aliveBit = aliveBit;
+    }
+
+    public int toInt() {
+        int locInt = Comms.loc2int(location);
+        return (locInt << 1) | (aliveBit & 1);
+    }
+
+    public static AllyKratInfo fromInt(int val) {
+        if(val == 0) {
+            return null;
+        }
+        int aliveBit = val & 1;
+        int locInt = val >> 1;
+        MapLocation location = Comms.int2loc(locInt);
+        return new AllyKratInfo(location, aliveBit);
+    }
+}
+
 public class Comms {
 
     /* SQUEAKING CONSTANTS */
@@ -11,9 +36,6 @@ public class Comms {
     static final int SQUEAK_SYMMETRY_MESSAGE_TYPE = 0;
 
     static final int SQUEAK_SYMMETRY_MESSAGE = 0;
-
-    /* SHARED ARRAY CONSTANTS */
-    static final int ARRAY_LENGTH = 64;
 
 
     static RobotController rc;
@@ -66,6 +88,13 @@ public class Comms {
         }
     }
 
+    /* SHARED ARRAY CONSTANTS */
+    static final int ARRAY_LENGTH = 64;
+    static final int ALLY_KRAT_INFO_OFFSET = 0;
+    static final int ALLY_KRAT_INFO_BITS = 13;
+    static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
+    static final int OPP_KRAT_INFO_BITS = 12;
+
     /* SHARED ARRAY FUNCTIONS (640 bits)
         Our Krat locations: bits 0-59
         Enemy Krat locations: bits 60-119
@@ -74,19 +103,32 @@ public class Comms {
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
 
-    public void writeTeamKratLoc(MapLocation loc, int id) { //id from 0-4 depending on which rat king
-        int startingBit = id*12;
-        writeBits(startingBit, 12, loc2int(loc));
+    int getKratInfoOffset(boolean ally, int id) {
+        if (ally) {
+            return id * ALLY_KRAT_INFO_BITS + ALLY_KRAT_INFO_OFFSET;
+        } else {
+            return id * OPP_KRAT_INFO_BITS + OPP_KRAT_INFO_OFFSET;
+        }
+    }
+
+    public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
+        writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
+    }
+
+    public void writeDeadAllyKrat(int id) {
+        writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, 0);
     }
     
-    public MapLocation getTeamKratLoc(int id) {
-        int startingBit = id*12;
-        return int2loc(readBits(startingBit, 12));
+    public AllyKratInfo getAllyKratLoc(int id) {
+        return AllyKratInfo.fromInt(readBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS));
     }
 
     public void writeOppKratLoc(MapLocation loc, int id) {
-        int startingBit = id*12 + 60;
-        writeBits(startingBit, 12, loc2int(loc));
+        writeBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS, loc2int(loc));
+    }
+
+    public MapLocation getOppKratLoc(int id) {
+        return int2loc(readBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS));
     }
 
     public void writeSymmetryInfoSharedArray(SymmetryType[] possibleSymmetries) {
@@ -95,20 +137,11 @@ public class Comms {
         writeBits(639, 1, possibleSymmetries[2] != null ? 0 : 1);
     }
 
-    // Bits 0-59: our krat locs. That's the first 6 numbers in the shared array.
-    public void updateTeamKratLocs() throws GameActionException {
-        for (int i = 0; i < 6; i++) {
-            sharedArrayBuffer[i] = rc.readSharedArray(i);
-        }
-    }
-
     public boolean getSymmetryPossible(int symmetryIdx) throws GameActionException {
-        sharedArrayBuffer[63] = rc.readSharedArray(63);
         return readBits(637 + symmetryIdx, 1) == 0;
     }
 
     public void updateSymmetryInfoSharedArray() throws GameActionException {
-        sharedArrayBuffer[63] = rc.readSharedArray(63);
         if(readBits(637, 1) == 1) {
             robot.possibleSymmetries[0] = null;
         }
@@ -133,7 +166,6 @@ public class Comms {
             rc.writeSharedArray(i, sharedArrayBuffer[i]);
         }
     }
-
 
     //helpers for shared array
     //stolen from gone fishing so probably works

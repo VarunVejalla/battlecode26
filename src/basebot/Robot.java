@@ -37,12 +37,13 @@ public class Robot {
         this.myLoc = rc.getLocation();
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
+        comms.updateBuffer();
     }
 
     public void run() throws GameActionException {
         indicatorString = "";
         myLoc = rc.getLocation();
-        comms.updateSymmetryInfoSharedArray();
+        comms.updateBuffer();
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 

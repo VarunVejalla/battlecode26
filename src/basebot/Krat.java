@@ -28,12 +28,14 @@ public class Krat extends Robot{
     };
 
     int kratIndex = -1;
+    int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
+    int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
-        for (int i = 0; i < 5; i++) {
-            if (comms.getTeamKratLoc(i) == null) {
-                comms.writeTeamKratLoc(this.myLoc, i);
+        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            if (comms.getAllyKratLoc(i) == null) {
+                comms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1), i);
                 comms.commitWrite();
                 kratIndex = i;
                 break;
@@ -49,15 +51,50 @@ public class Krat extends Robot{
     public void run() throws GameActionException {
         super.run();
 
-        // Comms functions.
+        ///// COMMS FUNCTIONS /////
+         
+        // Update symmetry info.
         // TODO: Filter out squeaks from opposing team.
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
             comms.updateSymmetryInfo(msg.getBytes(), possibleSymmetries);
         }
-
         comms.writeSymmetryInfoSharedArray(possibleSymmetries);
-        comms.writeTeamKratLoc(this.myLoc, kratIndex);
+
+        // Check for dead krats.
+        String otherKratLocations = "";
+        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            if(i == kratIndex) continue; // skip self
+            AllyKratInfo kratInfo = comms.getAllyKratLoc(i);
+            if(kratInfo == null) {
+                aliveIndices[i] = 0;
+                continue;
+            }
+            if(kratInfo.aliveBit == aliveIndices[i]) {
+                kratIndicatorRepetitions[i] += 1;
+            } else {
+                kratIndicatorRepetitions[i] = 0;
+                aliveIndices[i] = kratInfo.aliveBit;
+            }
+            otherKratLocations += "Krat " + i + ": " + kratInfo.location + " | ";
+        }
+
+        // If there's a krat that's been unresponsive for 5 rounds, mark it as dead.
+        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            if(kratIndicatorRepetitions[i] >= 5) {
+                System.out.println("Krat " + i + " is dead.");
+                aliveIndices[i] = 0;
+                kratIndicatorRepetitions[i] = 0;
+                comms.writeDeadAllyKrat(i);
+                otherKratLocations += "Krat " + i + ": DEAD | ";
+            }
+        }
+
+        Util.addToIndicatorString("AK: " + otherKratLocations);
+
+        // Update self info.
+        aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
+        comms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
         comms.commitWrite();
 
         // Building functions.
