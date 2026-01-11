@@ -8,7 +8,7 @@ enum Mode {
     ATTACKING_CAT,
     ATTACKING_RAT,
     DEPOSITING,
-    RETURNING_WITH_INFO
+    RETURNING_WITH_SYMMETRY_INFO
 }
 
 public class Brat extends Robot {
@@ -69,7 +69,7 @@ public class Brat extends Robot {
                     System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                     possibleSymmetries[i] = null;
                     newSymmetryInfo = true;
-                    mode = Mode.RETURNING_WITH_INFO;
+                    mode = Mode.RETURNING_WITH_SYMMETRY_INFO;
                     break;
                 }
             }
@@ -133,15 +133,23 @@ public class Brat extends Robot {
 
         testSymmetries(nearLocInfos, newInfos);
 
-        if(mode == Mode.RETURNING_WITH_INFO) {
-            Util.addToIndicatorString("RET?");
-            targetLocation = findNearestKrat(targetLocation);
-            Util.addToIndicatorString("TGT: " + targetLocation.toString());
-            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-            if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
-                comms.sendSymmetryInfo(possibleSymmetries);
+        if(mode == Mode.RETURNING_WITH_SYMMETRY_INFO) {
+            // If returning with symmetry info but that info is already known, switch back to exploring
+            if(((possibleSymmetries[0] != null) == comms.getSymmetryPossible(0)) && 
+               ((possibleSymmetries[1] != null) == comms.getSymmetryPossible(1)) && 
+               ((possibleSymmetries[2] != null) == comms.getSymmetryPossible(2))) {
                 mode = Mode.EXPLORING;
-                targetLocation = null; // should we set it back to the old cheese mine location?
+                targetLocation = null;
+                Util.addToIndicatorString("NO NEW SYM INFO");
+            } else {
+                targetLocation = findNearestKrat(targetLocation);
+                Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+                this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+                if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+                    comms.sendSymmetryInfo(possibleSymmetries);
+                    mode = Mode.EXPLORING;
+                    targetLocation = null; // should we set it back to the old cheese mine location?
+                }
             }
         }
 

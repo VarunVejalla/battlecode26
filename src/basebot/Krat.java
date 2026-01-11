@@ -31,7 +31,7 @@ public class Krat extends Robot{
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
-        for (int i=0; i<5; i++) {
+        for (int i = 0; i < 5; i++) {
             if (comms.getTeamKratLoc(i) == null) {
                 comms.writeTeamKratLoc(this.myLoc, i);
                 comms.commitWrite();
@@ -56,6 +56,7 @@ public class Krat extends Robot{
             comms.updateSymmetryInfo(msg.getBytes(), possibleSymmetries);
         }
 
+        comms.writeSymmetryInfoSharedArray(possibleSymmetries);
         comms.writeTeamKratLoc(this.myLoc, kratIndex);
         comms.commitWrite();
 

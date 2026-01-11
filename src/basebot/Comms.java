@@ -70,7 +70,7 @@ public class Comms {
         Our Krat locations: bits 0-59
         Enemy Krat locations: bits 60-119
         Sector information: bits 120-407, 2 bits for 144 sectors
-        Symmetry bits: 630-632, HORIZONTAL VERTICAL ROTATIONAL
+        Symmetry bits: 627-629, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
 
@@ -89,10 +89,36 @@ public class Comms {
         writeBits(startingBit, 12, loc2int(loc));
     }
 
+    public void writeSymmetryInfoSharedArray(SymmetryType[] possibleSymmetries) {
+        writeBits(637, 1, possibleSymmetries[0] != null ? 0 : 1);
+        writeBits(638, 1, possibleSymmetries[1] != null ? 0 : 1);
+        writeBits(639, 1, possibleSymmetries[2] != null ? 0 : 1);
+    }
+
     // Bits 0-59: our krat locs. That's the first 6 numbers in the shared array.
     public void updateTeamKratLocs() throws GameActionException {
         for (int i = 0; i < 6; i++) {
             sharedArrayBuffer[i] = rc.readSharedArray(i);
+        }
+    }
+
+    public boolean getSymmetryPossible(int symmetryIdx) throws GameActionException {
+        sharedArrayBuffer[63] = rc.readSharedArray(63);
+        return readBits(637 + symmetryIdx, 1) == 0;
+    }
+
+    public void updateSymmetryInfoSharedArray() throws GameActionException {
+        sharedArrayBuffer[63] = rc.readSharedArray(63);
+        if(readBits(637, 1) == 1) {
+            robot.possibleSymmetries[0] = null;
+        }
+
+        if(readBits(638, 1) == 1) {
+            robot.possibleSymmetries[1] = null;
+        }
+
+        if(readBits(639, 1) == 1) {
+            robot.possibleSymmetries[2] = null;
         }
     }
 
@@ -101,6 +127,7 @@ public class Comms {
             sharedArrayBuffer[i] = rc.readSharedArray(i);
         }
     }
+
     public void commitWrite() throws GameActionException {
         for (int i = 0; i < ARRAY_LENGTH; i++) {
             rc.writeSharedArray(i, sharedArrayBuffer[i]);

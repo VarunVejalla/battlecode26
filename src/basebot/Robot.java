@@ -11,9 +11,7 @@ enum SymmetryType {
 }
 
 public class Robot {
-//    Constants constants = new Constants();
     RobotController rc;
-    final int ID;
     Navigation nav;
     Comms comms;
     MapLocation myLoc; // current loc of robot
@@ -30,12 +28,11 @@ public class Robot {
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;
-        this.ID = rc.getID();
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         this.nav = new Navigation(rc, this);
         this.comms = new Comms(rc, this);
-        rng = new Random(this.ID); // seed the random number generator with the id of the bot
+        rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
         this.myLoc = rc.getLocation();
         mapWidth = rc.getMapWidth();
@@ -45,6 +42,7 @@ public class Robot {
     public void run() throws GameActionException {
         indicatorString = "";
         myLoc = rc.getLocation();
+        comms.updateSymmetryInfoSharedArray();
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 

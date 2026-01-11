@@ -20,7 +20,6 @@ public class Bugnav {
     int bugPathIndex = 0;
 
     Boolean rotateRight = null; //if I should rotate right or left
-    //Boolean rotateRightAux = null;
     MapLocation lastObstacleFound = null; //latest obstacle I've found in my way
 
     MapLocation lastCurrent = null;
@@ -28,7 +27,6 @@ public class Bugnav {
     MapLocation minLocationToTarget = null;
     MapLocation prevTarget = null; //previous target
     Direction[] dirs = Direction.values();
-    //HashSet<Integer> states = new HashSet<>();
 
     int[][] states;
 
@@ -47,20 +45,8 @@ public class Bugnav {
         round = rc.getRoundNum();
 
         for (Direction dir : Constants.directions){
-            if (rc.canMove(dir)) moveArray[dir.ordinal()] = PASSABLE;
-            else {
-                moveArray[dir.ordinal()] = IMPASSABLE;
-                // TODO: can add logic for other stuff here
-
-                // MapLocation newLoc = myLoc.add(dir); 
-                // if (!rc.onTheMap(newLoc)){
-                //     moveArray[dir.ordinal()] = IMPASSABLE;
-                //     continue;
-                // }
-                // RobotInfo r = rc.senseRobotAtLocation(newLoc);
-                // if (r == null) movementTypes[dir.ordinal()] = FILL_PASSABLE;
-                // else movementTypes[dir.ordinal()] = IMPASSABLE;
-            }
+            // TODO: Change this to also consider dirt.
+            moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
         }
         moveArray[Direction.CENTER.ordinal()] = PASSABLE;
     }
@@ -91,10 +77,22 @@ public class Bugnav {
         }
     }
 
+    //clear some of the previous data
+    void resetPathfinding(){
+        if (Constants.DEBUG_BUGPATH == 1) System.out.println("reset!");
+        lastObstacleFound = null;
+        minDistToTarget = Constants.INF;
+        ++bugPathIndex;
+        turnsMovingToObstacle = 0;
+    }
+
+    void softReset(MapLocation target){
+        if (Constants.DEBUG_BUGPATH == 1) System.out.println("soft reset!");
+        if (minLocationToTarget != null) minDistToTarget = minLocationToTarget.distanceSquaredTo(target);
+        else resetPathfinding();
+    }
+
     void goTo(MapLocation target){
-
-        // Robot.bytecodeDebug += "BC_BUG_BEGIN = " + Clock.getBytecodeNum() + " ";
-
         //No target? ==> bye!
         if (!rc.isMovementReady()) return;
         if (target == null) target = rc.getLocation();
@@ -102,59 +100,35 @@ public class Bugnav {
         //rc.setIndicatorLine(rc.getLocation(), target, 255, 0, 255);
 
         update();
-        //if (target == null) return;
 
-
-        //different target? ==> previous data does not help!
-        if (prevTarget == null){
-            if (Constants.DEBUG_BUGPATH == 1) System.out.println("Previous target is null! reset!");
+        // different target? ==> previous data does not help!
+        if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET){
+            if (Constants.DEBUG_BUGPATH == 1) System.out.println("Previous target is null or different! reset!");
             resetPathfinding();
             rotateRight = null;
-            //rotateRightAux = null;
+        } else if(prevTarget.distanceSquaredTo(target) > 0) {
+            if (Constants.DEBUG_BUGPATH == 1) System.out.println("Different target!! Soft Reset!");
+            softReset(target);
         }
 
-
-        else {
-            int distTargets = target.distanceSquaredTo(prevTarget);
-            if (distTargets > 0) {
-                if (Constants.DEBUG_BUGPATH == 1) System.out.println("Different target!! Reset!");
-                if (distTargets >= MIN_DIST_RESET){
-                    rotateRight = null;
-                    //rotateRightAux = null;
-                    resetPathfinding();
-                }
-                else{
-                    if (Constants.DEBUG_BUGPATH == 1) System.out.println("Different target!! Soft Reset!");
-                    softReset(target);
-                }
-            }
-        }
-
-        // Robot.bytecodeDebug += "BC_BUG_1 = " + Clock.getBytecodeNum() + " ";
-
-        //Update data
+        // Update data
         prevTarget = target;
-
         checkState();
-        myLoc = rc.getLocation();
 
-        // Robot.bytecodeDebug += "BC_BUG_12 = " + Clock.getBytecodeNum() + " ";
-
-
-        int d = myLoc.distanceSquaredTo(target);
-        if (d == 0){
+        int dist = myLoc.distanceSquaredTo(target);
+        if (dist == 0){
             return;
         }
 
-        //If I'm at a minimum distance to the target, I'm free!
-        if (d < minDistToTarget){
+        // If I'm at a minimum distance to the target, I'm free!
+        if (dist < minDistToTarget){
             if (Constants.DEBUG_BUGPATH == 1) System.out.println("resetting on d < mindist");
             resetPathfinding();
-            minDistToTarget = d;
+            minDistToTarget = dist;
             minLocationToTarget = myLoc;
         }
 
-        //If there's an obstacle I try to go around it [until I'm free] instead of going to the target directly
+        // If there's an obstacle I try to go around it [until I'm free] instead of going to the target directly
         Direction dir = myLoc.directionTo(target);
         if (lastObstacleFound == null){
             if (tryGreedyMove()){
@@ -169,15 +143,12 @@ public class Bugnav {
             //if (lastCurrent != null) rc.setIndicatorDot(lastCurrent, 255, 0, 0);
         }
 
-        // Robot.bytecodeDebug += "BC_BUG_2 = " + Clock.getBytecodeNum() + " ";
-
         try {
-
             if (canMove(dir)){
                 turnAndMove(dir);
                 if (lastObstacleFound != null) {
                     if (Constants.DEBUG_BUGPATH == 1) System.out.println("Could move to obstacle?!");
-                    ++turnsMovingToObstacle;
+                    turnsMovingToObstacle++;
                     lastObstacleFound = rc.getLocation().add(dir);
                     if (turnsMovingToObstacle >= MAX_TURNS_MOVING_TO_OBSTACLE){
                         if (Constants.DEBUG_BUGPATH == 1) System.out.println("obstacle reset!!");
@@ -196,12 +167,12 @@ public class Bugnav {
 
             // Robot.bytecodeDebug += "BC_BUG = " + Clock.getBytecodeNum() + " ";
 
-            //I rotate clockwise or counterclockwise (depends on 'rotateRight'). If I try to go out of the map I change the orientation
-            //Note that we have to try at most 16 times since we can switch orientation in the middle of the loop. (It can be done more efficiently)
+            // I rotate clockwise or counterclockwise (depends on 'rotateRight'). If I try to go out of the map I change the orientation
+            // Note that we have to try at most 16 times since we can switch orientation in the middle of the loop. (It can be done more efficiently)
             int i = 16;
             while (i-- > 0) {
                 if (canMove(dir)) {
-                    move(dir);
+                    turnAndMove(dir);
                     // Robot.bytecodeDebug += "BC_BUG_END = " + i + " " + Clock.getBytecodeNum() + " ";
                     return;
                 }
@@ -226,7 +197,6 @@ public class Bugnav {
 
     boolean tryGreedyMove(){
         try {
-            //if (rotateRightAux != null) return false;
             MapLocation myLoc = rc.getLocation();
             Direction dir = myLoc.directionTo(prevTarget);
             if (canMove(dir)) {
@@ -242,12 +212,10 @@ public class Bugnav {
             newLoc = myLoc.add(dir2);
             if (canMove(dir2)) dist2 = newLoc.distanceSquaredTo(prevTarget);
             if (dist1 < dist && dist1 < dist2) {
-                //rotateRightAux = true;
                 turnAndMove(dir1);
                 return true;
             }
             if (dist2 < dist && dist2 < dist1) {
-                ;//rotateRightAux = false;
                 turnAndMove(dir2);
                 return true;
             }
@@ -276,25 +244,6 @@ public class Bugnav {
         int distLeft = myLoc.add(dirLeft).distanceSquaredTo(prevTarget), distRight = myLoc.add(dirRight).distanceSquaredTo(prevTarget);
         if (distRight < distLeft) rotateRight = true;
         else rotateRight = false;
-    }
-
-    //clear some of the previous data
-    void resetPathfinding(){
-        if (Constants.DEBUG_BUGPATH == 1) System.out.println("reset!");
-        lastObstacleFound = null;
-        minDistToTarget = Constants.INF;
-        ++bugPathIndex;
-        turnsMovingToObstacle = 0;
-    }
-
-    void softReset(MapLocation target){
-        /*if (rc.getType() == RobotType.AMPLIFIER){
-            resetPathfinding();
-            return;
-        }*/
-        if (Constants.DEBUG_BUGPATH == 1) System.out.println("soft reset!");
-        if (minLocationToTarget != null) minDistToTarget = minLocationToTarget.distanceSquaredTo(target);
-        else resetPathfinding();
     }
 
     void checkState(){
