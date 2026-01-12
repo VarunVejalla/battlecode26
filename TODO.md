@@ -1,12 +1,13 @@
-- Spawn new krats when possible
-- Comm cheese mine locations
-- Split up rats equally among mines.
-- Place traps for opponent rats
-- Ratnap opponent rats into the traps
-- Attack opponent brats
 - Attack opponent krats
-- Avoid traps during navigation
-- Brats should avoid cats during navigation
+- Attack opponent brats 
+- Comm cheese mine locations
 - Krats should run away from cats
   - Build in the path of cats so its harder for them to get to you.
+- Brats should avoid cats during navigation
+- Avoid traps during navigation
+- Split up rats equally among mines.
+- Place traps for opponent rats
+- Time rushes towards enemy krat (or maybe a certain percentage of brats are meant for that and a certain percentage are miners).
+- Ratnap opponent rats into the traps
 - Telling baby rats what to do by squeaking at them.
+- Spawn new krats when possible
