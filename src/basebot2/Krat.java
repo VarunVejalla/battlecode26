@@ -107,6 +107,28 @@ public class Krat extends Robot{
                 rc.buildRat(buildLoc);
             }
         }
+
+        // Krat attack logic.
+        RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
+        Util.addToIndicatorString("NE: " + nearbyEnemies.length);
+        int lowestHealthEnemy = Integer.MAX_VALUE;
+        MapLocation bestTarget = null;
+        for(RobotInfo enemy : nearbyEnemies){
+            if(enemy.getHealth() < lowestHealthEnemy && rc.canAttack(enemy.getLocation())){
+                lowestHealthEnemy = enemy.getHealth();
+                bestTarget = enemy.getLocation();
+            }
+        }
+        if(bestTarget != null){
+            int extraCheeseToKill = (lowestHealthEnemy - GameConstants.RAT_BITE_DAMAGE) * (lowestHealthEnemy - GameConstants.RAT_BITE_DAMAGE);
+            if(extraCheeseToKill <= 25 && extraCheeseToKill >= rc.getAllCheese()) {
+                rc.attack(bestTarget, extraCheeseToKill);
+                Util.addToIndicatorString("ATKC: " + bestTarget + ", C: " + extraCheeseToKill);
+            } else {
+                rc.attack(bestTarget);
+                Util.addToIndicatorString("ATK: " + bestTarget);
+            }
+        }
     }
 
 }

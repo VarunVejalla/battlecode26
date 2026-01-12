@@ -6,7 +6,7 @@ enum Mode {
     EXPLORING,
     MINING,
     ATTACKING_CAT,
-    ATTACKING_RAT,
+    ATTACKING_KRAT,
     DEPOSITING,
     RETURNING_WITH_SYMMETRY_INFO
 }
@@ -78,6 +78,21 @@ public class Brat extends Robot {
 
     public void run() throws GameActionException {
         super.run();
+
+        RobotInfo[] nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), rc.getTeam().opponent());
+        Util.addToIndicatorString("NUM NEARBY: " + nearbyRobots.length);
+        for(RobotInfo info : nearbyRobots) {
+            if(info.getType() == UnitType.RAT_KING){
+                Util.addToIndicatorString("RK Loc: " + info.getLocation());
+                Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
+                if(rc.canAttack(attackLoc)){
+                    rc.attack(attackLoc);
+                }
+                return;
+            }
+        }
+
         Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         boolean[] newInfos = new boolean[nearLocInfos.length];

@@ -76,8 +76,72 @@ public class Brat extends Robot {
         // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
+    // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
+    // Returns true if attacking a rat king.
+    public boolean attackLogic() throws GameActionException {
+        RobotInfo[] nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), rc.getTeam().opponent());
+        // MapLocation bestBratToPickUp = null;
+        MapLocation bestBratToAttack = null;
+        int bestBratHealth = Integer.MAX_VALUE;
+        for(RobotInfo info : nearbyRobots) {
+            if(info.getType() == UnitType.RAT_KING){
+                Util.addToIndicatorString("Attack Mode: " + info.getLocation());
+                Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
+                if(rc.canAttack(attackLoc)){
+                    rc.attack(attackLoc);
+                }
+                return true;
+
+            } else if(info.getType() == UnitType.BABY_RAT){
+                if(info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
+                    bestBratHealth = info.getHealth();
+                    bestBratToAttack = info.getLocation();
+                }
+            }
+        }
+
+        // TODO: Run away (i.e. strafe backwards)?
+        if(!rc.isActionReady()) {
+            return false;
+        }
+
+        if(bestBratToAttack != null){
+            Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
+            if(rc.canAttack(bestBratToAttack)){
+                rc.attack(bestBratToAttack);
+            } else {
+                Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
+                rc.attack(bestBratToAttack);
+            }
+            return false;
+        }
+
+        nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
+        MapLocation bestCatToAttack = null;
+        int bestCatHealth = Integer.MAX_VALUE;
+        for(RobotInfo info : nearbyRobots) {
+            if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
+                bestCatHealth = info.getHealth();
+                bestCatToAttack = info.getLocation();
+            }
+        }
+
+        if(bestCatToAttack != null) {
+            rc.attack(bestCatToAttack);
+        }
+
+        return false;
+    }
+
     public void run() throws GameActionException {
         super.run();
+
+        boolean attackingKing = attackLogic();
+        if(attackingKing){
+            return;
+        }
+
         Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         boolean[] newInfos = new boolean[nearLocInfos.length];
@@ -107,6 +171,14 @@ public class Brat extends Robot {
 
         Util.addToIndicatorString(mode.toString());
 
+        if(!symmetryDetermined) {
+            testSymmetries(nearLocInfos, newInfos);
+        }
+
+        if(!rc.isMovementReady()){
+            return;
+        }
+
         if (mode == Mode.MINING) {
             if (bestCheese != null && rc.canPickUpCheese(bestCheese)) {
                 rc.pickUpCheese(bestCheese);
@@ -129,8 +201,6 @@ public class Brat extends Robot {
                 targetLocation = null; // should we set it back to the old cheese mine location?
             }
         }
-
-        testSymmetries(nearLocInfos, newInfos);
 
         if(mode == Mode.RETURNING_WITH_SYMMETRY_INFO) {
             // If returning with symmetry info but that info is already known, switch back to exploring
