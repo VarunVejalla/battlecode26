@@ -61,11 +61,6 @@ public class Bugnav {
         rc.move(dir);
     }
 
-    void move(Direction dir) throws GameActionException {
-        if (dir == Direction.CENTER) return;
-        rc.move(dir);
-    }
-
     void debugMovement(){
         try{
             for (Direction dir : dirs){

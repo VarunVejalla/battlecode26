@@ -110,11 +110,12 @@ public class Brat extends Robot {
             Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
             if(rc.canAttack(bestBratToAttack)){
                 rc.attack(bestBratToAttack);
+                return false;
             } else {
                 Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
                 rc.attack(bestBratToAttack);
+                return true;
             }
-            return false;
         }
 
         nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
@@ -134,11 +135,13 @@ public class Brat extends Robot {
         return false;
     }
 
+
     public void run() throws GameActionException {
         super.run();
 
-        boolean attackingKing = attackLogic();
-        if(attackingKing){
+        tryPickupAdjacentCheese();
+        boolean movedWhileAttacking = attackLogic();
+        if(movedWhileAttacking){
             return;
         }
 
@@ -146,7 +149,8 @@ public class Brat extends Robot {
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         boolean[] newInfos = new boolean[nearLocInfos.length];
         MapLocation bestCheese = null;
-        int bestCheeseAmount = 0;
+        int bestCheeseHeuristic = 0; // Cheese heuristic is cheese amount / moves to reach
+
         for (int i = 0; i < nearLocInfos.length; i++) {
             MapInfo mi = nearLocInfos[i];
             MapLocation mapLoc = mi.getMapLocation();
@@ -163,9 +167,13 @@ public class Brat extends Robot {
                     targetLocation = targetCheeseMine;
                 }
             }
-            if ((mode == Mode.EXPLORING || mode == Mode.MINING) && myLoc.distanceSquaredTo(mapLoc) <= 2 && mi.getCheeseAmount() > bestCheeseAmount) {
+            if(mi.getCheeseAmount() == 0){
+                continue;
+            }
+            int cheeseHeuristic = mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
+            if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
                 bestCheese = mapLoc;
-                bestCheeseAmount = mi.getCheeseAmount();
+                bestCheeseHeuristic = cheeseHeuristic;
             }
         }
 
@@ -180,12 +188,13 @@ public class Brat extends Robot {
         }
 
         if (mode == Mode.MINING) {
-            if (bestCheese != null && rc.canPickUpCheese(bestCheese)) {
-                rc.pickUpCheese(bestCheese);
-            }
+            // If you can pick up any cheese, do so.
             if (rc.getRawCheese() > 50) {
                 mode = Mode.DEPOSITING;
                 targetLocation = null;
+            }
+            else if (bestCheese != null) {
+                nav.goTo(bestCheese, NavigationMode.BUGNAV);
             }
             else {
                 this.nav.circle(targetCheeseMine, 1,2);
