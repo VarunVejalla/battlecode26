@@ -30,8 +30,6 @@ class AllyKratInfo {
 public class Comms {
 
     /* SQUEAKING CONSTANTS */
-    static final int BITS_PER_ENTRY = 10;
-
     static final int SQUEAK_MESSAGE_TYPE_NUM_BYTES = 1;
     static final int SQUEAK_SYMMETRY_MESSAGE_TYPE = 0;
 
@@ -90,15 +88,17 @@ public class Comms {
 
     /* SHARED ARRAY CONSTANTS */
     static final int ARRAY_LENGTH = 64;
+    static final int BITS_PER_ENTRY = 10;
+
     static final int ALLY_KRAT_INFO_OFFSET = 0;
     static final int ALLY_KRAT_INFO_BITS = 13;
     static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
     static final int OPP_KRAT_INFO_BITS = 12;
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
-        Our Krat locations: bits 0-59
-        Enemy Krat locations: bits 60-119
-        Sector information: bits 120-407, 2 bits for 144 sectors
+        Our Krat locations: bits 0-64
+        Enemy Krat locations: bits 65-124
+        Sector information: bits 125-412, 2 bits for 144 sectors
         Symmetry bits: 627-629, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];

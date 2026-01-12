@@ -1,0 +1,25 @@
+package basebot2;
+
+import battlecode.common.Direction;
+
+public class Constants {
+    
+    final static int INF = 1000000000;
+
+    final static int DEBUG_BUGPATH = 0;
+    /**
+     * Array containing all the possible movement directions.
+     */
+    static final Direction[] directions = {
+            Direction.NORTH,
+            Direction.NORTHEAST,
+            Direction.EAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTH,
+            Direction.SOUTHWEST,
+            Direction.WEST,
+            Direction.NORTHWEST,
+    };
+
+    static final int MAX_POSSIBLE_KRATS = 5;
+}

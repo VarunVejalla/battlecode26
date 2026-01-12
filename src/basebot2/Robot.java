@@ -1,0 +1,63 @@
+package basebot2;
+
+import battlecode.common.*;
+
+import java.util.Random;
+
+enum SymmetryType {
+    HORIZONTAL,
+    VERTICAL,
+    ROTATIONAL
+}
+
+public class Robot {
+    RobotController rc;
+    Navigation nav;
+    Comms comms;
+    MapLocation myLoc; // current loc of robot
+    MapInfo myLocInfo;
+    int mapWidth, mapHeight;
+    static Random rng;
+    String indicatorString = "";
+    Team myTeam;
+    Team oppTeam;
+    int roundSpawned;
+    SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
+
+    public Robot(RobotController rc) throws GameActionException {
+        this.rc = rc;
+        Util.rc = rc;
+        Util.robot = this;
+        myTeam = rc.getTeam();
+        oppTeam = rc.getTeam().opponent();
+        this.nav = new Navigation(rc, this);
+        this.comms = new Comms(rc, this);
+        rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
+        roundSpawned = rc.getRoundNum();
+        this.myLoc = rc.getLocation();
+        mapWidth = rc.getMapWidth();
+        mapHeight = rc.getMapHeight();
+        comms.updateBuffer();
+    }
+
+    public void run() throws GameActionException {
+        indicatorString = "";
+        myLoc = rc.getLocation();
+        comms.updateBuffer();
+        Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
+    }
+
+    public String getPossibleSymmetriesString() {
+        String sb = "";
+        for (SymmetryType sym : possibleSymmetries) {
+            if (sym != null) {
+                if(sb.length() > 0){ 
+                    sb += ", ";
+                }
+                sb += sym.toString();
+            }
+        }
+        return sb;
+    }
+
+}
