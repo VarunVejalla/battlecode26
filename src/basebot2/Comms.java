@@ -99,7 +99,7 @@ public class Comms {
         Our Krat locations: bits 0-64
         Enemy Krat locations: bits 65-124
         Sector information: bits 125-412, 2 bits for 144 sectors
-        Symmetry bits: 627-629, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
+        Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
 
