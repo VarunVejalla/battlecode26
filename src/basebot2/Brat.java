@@ -322,7 +322,7 @@ public class Brat extends Robot {
     }
 
     public boolean shouldGoCheeseMine(MapInfo cheesemine) throws GameActionException {
-        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine.getMapLocation(), 4, myTeam).length > 2) {
+        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine.getMapLocation(), 6, myTeam).length > 2) {
             return false;
         }
         return true;
