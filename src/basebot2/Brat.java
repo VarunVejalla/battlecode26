@@ -218,7 +218,7 @@ public class Brat extends Robot {
             mapInfos[mapLoc.x][mapLoc.y] = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
-            if (mi.hasCheeseMine() && shouldGoCheeseMine(mi)) { //targetCheeseMine == null && 
+            if (mi.hasCheeseMine() && (ignoringCheeseMines[mapLoc.x][mapLoc.y] == 0 || rc.getRoundNum() - ignoringCheeseMines[mapLoc.x][mapLoc.y] > 50) && shouldGoCheeseMine(mapLoc)) { //targetCheeseMine == null && 
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
@@ -321,10 +321,16 @@ public class Brat extends Robot {
         nearbyEnemies[enemies] = null;
     }
 
-    public boolean shouldGoCheeseMine(MapInfo cheesemine) throws GameActionException {
-        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine.getMapLocation(), 6, myTeam).length > 2) {
+    public boolean shouldGoCheeseMine(MapLocation cheesemine) throws GameActionException {
+        if (myLoc.distanceSquaredTo(cheesemine) <= 6) {
+            ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
+            return true;
+        }
+        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine, 6, myTeam).length > 2) {
+            ignoringCheeseMines[cheesemine.x][cheesemine.y] = rc.getRoundNum();
             return false;
         }
+        ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
         return true;
     }
 }
