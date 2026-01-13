@@ -25,6 +25,8 @@ public class Robot {
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
     boolean symmetryDetermined = false;
 
+    
+
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
         Util.rc = rc;
@@ -75,5 +77,8 @@ public class Robot {
         }
         return sb;
     }
+
+    
+    
 
 }

@@ -22,6 +22,8 @@ public class Brat extends Robot {
 
     MapInfo[][] mapInfos;
 
+    // MapLocation[] targetLocations;
+
     MapLocation targetLocation;
     Mode mode;
 
@@ -35,10 +37,21 @@ public class Brat extends Robot {
     MapLocation last_seen_cat_Location;
     
 
+    int[][] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
+
+    RobotInfo[] nearbyRobots;
+    RobotInfo[] nearbyFriendlies = new RobotInfo[23]; // 22 is maximum number of sensed infos
+    RobotInfo[] nearbyEnemies = new RobotInfo[23];
+    RobotInfo[] nearbyCats = new RobotInfo[23];
+
+    int friendlies, enemies, cats;
+
+
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
         mode = Mode.EXPLORING;
         mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
+        ignoringCheeseMines = new int[rc.getMapWidth()][rc.getMapHeight()];
     }
 
     // if it has been 10 rounds since you have last seen a cat, 
@@ -125,14 +138,16 @@ public class Brat extends Robot {
         }
 
 
-        RobotInfo[] nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), rc.getTeam().opponent());
+
         // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
         int worstBratHealth = 0;
         MapLocation bestBratToRatnap = null;
-        for(RobotInfo info : nearbyRobots) {
-            if(info.getType() == UnitType.RAT_KING){
+        for(RobotInfo info : nearbyEnemies) {
+            if (info == null) {
+                break;
+            } else if(info.getType() == UnitType.RAT_KING){
                 Util.addToIndicatorString("Attack Mode: " + info.getLocation());
                 Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
                 MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
@@ -175,11 +190,13 @@ public class Brat extends Robot {
             }
         }
 
-        nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
+        // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
         MapLocation bestCatToAttack = null;
         int bestCatHealth = Integer.MAX_VALUE;
-        for(RobotInfo info : nearbyRobots) {
-            if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
+        for(RobotInfo info : nearbyCats) {
+            if (info == null) {
+                break;
+            } else if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
                 bestCatHealth = info.getHealth();
                 bestCatToAttack = info.getLocation();
             }
@@ -197,6 +214,10 @@ public class Brat extends Robot {
         super.run();
 
         tryPickupAdjacentCheese();
+
+        updateNearbyRobots();
+
+
         boolean movedWhileAttacking = attackLogic();
         if(movedWhileAttacking){
             return;
@@ -217,7 +238,7 @@ public class Brat extends Robot {
             mapInfos[mapLoc.x][mapLoc.y] = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
-            if (mi.hasCheeseMine()) { //targetCheeseMine == null && 
+            if (mi.hasCheeseMine() && shouldGoCheeseMine(mi)) { //targetCheeseMine == null && 
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
@@ -310,5 +331,34 @@ public class Brat extends Robot {
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
+    }
+
+    public void updateNearbyRobots() {
+        nearbyRobots = rc.senseNearbyRobots();
+        friendlies = 0;
+        enemies = 0;
+        cats = 0;
+        for (RobotInfo ri : nearbyRobots) {
+            if (ri.getTeam() == Team.NEUTRAL) {
+                nearbyCats[cats] = ri;
+                cats += 1;
+            } else if (ri.getTeam() == myTeam) {
+                nearbyFriendlies[friendlies] = ri;
+                friendlies += 1;
+            } else {
+                nearbyEnemies[enemies] = ri;
+                enemies += 1;
+            }
+        }
+        nearbyCats[cats] = null;
+        nearbyFriendlies[friendlies] = null;
+        nearbyEnemies[enemies] = null;
+    }
+
+    public boolean shouldGoCheeseMine(MapInfo cheesemine) throws GameActionException {
+        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine.getMapLocation(), 6, myTeam).length > 2) {
+            return false;
+        }
+        return true;
     }
 }
