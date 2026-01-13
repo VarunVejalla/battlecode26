@@ -8,7 +8,8 @@ enum Mode {
     ATTACKING_CAT,
     ATTACKING_RAT,
     DEPOSITING,
-    RETURNING_WITH_SYMMETRY_INFO
+    RETURNING_WITH_SYMMETRY_INFO,
+    RUN_AWAY_FROM_CAT
 }
 
 enum Carrying {
@@ -30,12 +31,31 @@ public class Brat extends Robot {
 
     Carrying ratnapCarrying = Carrying.NONE;
     int ratnapStart; // the round that you picked up the currently ratnapped rat
+    int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
+    MapLocation last_seen_cat_Location;
+    
 
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
         mode = Mode.EXPLORING;
         mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
     }
+
+    // if it has been 10 rounds since you have last seen a cat, 
+    public void run_away_from_cat() throws GameActionException{   
+        Util.addToIndicatorString("hi my boi chicken");     
+        if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
+            // move away in opposite direction of the cat 
+            System.out.println(last_seen_cat_Location);
+            this.nav.moveAwayFrom(last_seen_cat_Location);
+            last_seen_cat += 1;
+        }
+        else if(last_seen_cat > Constants.TIME_RUNNING_AWAY_FROM_CATS){
+            last_seen_cat = -1;
+            mode = Mode.EXPLORING;
+        }
+    }
+
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
     public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
@@ -214,7 +234,14 @@ public class Brat extends Robot {
             }
 
         }
-
+        RobotInfo[] sensed_robots = rc.senseNearbyRobots();
+        for(RobotInfo currRobot: sensed_robots){
+            if(currRobot.getType() == UnitType.CAT){
+                mode = Mode.RUN_AWAY_FROM_CAT;
+                last_seen_cat_Location = currRobot.getLocation();
+                last_seen_cat = 0;
+            }
+        }
         Util.addToIndicatorString(mode.toString());
 
         if(!symmetryDetermined) {
@@ -269,6 +296,13 @@ public class Brat extends Robot {
             }
         }
 
+        if(mode == Mode.RUN_AWAY_FROM_CAT){
+            Util.addToIndicatorString(mode.toString());
+
+            run_away_from_cat();
+            // how to debug give me an example
+            Util.addToIndicatorString("wow i can addd using this nice function srikar made");
+        }
         // If we are exploring and either have no target or have reached our target, pick a new random target
         if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
             targetLocation = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));

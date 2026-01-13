@@ -23,4 +23,6 @@ public class Constants {
 
     static final int MAX_POSSIBLE_KRATS = 5;
     static final int BITE_RADIUS_SQUARED = 2;
+    static final int TIME_RUNNING_AWAY_FROM_CATS = 5;
+
 }
