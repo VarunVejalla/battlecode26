@@ -25,5 +25,6 @@
 - [ ] Brats should distract cats away from a Krat
 - [ ] Brats should inform Krats of nearby cats / rushes.
 - [ ] Ratnap and chuck opponent rats into walls (can even build a wall just to chuck them into).
-- [ ] Krats build rats in the path of cats so its harder for them to get to you.
+- [J] Krats build rats in the path of cats so its harder for them to get to you. 
+- [J] Krats move away from cats
 - [ ] Krats build dirt in the path of cats so its harder for them to get to you.
