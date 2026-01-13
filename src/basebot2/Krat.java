@@ -103,7 +103,7 @@ public class Krat extends Robot{
 
         for(MapLocation relLoc : relativeBuildLocs){
             buildLoc = myLoc.translate(relLoc.x, relLoc.y);
-            if(rc.canBuildRat(buildLoc) && rc.getCurrentRatCost() < 30){ // cheese economy is scarce
+            if(rc.canBuildRat(buildLoc) && rc.getCurrentRatCost() * 3 < rc.getGlobalCheese()){ // cheese economy is scarce
                 rc.buildRat(buildLoc);
             }
         }
