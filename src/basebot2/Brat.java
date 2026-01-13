@@ -11,6 +11,12 @@ enum Mode {
     RETURNING_WITH_SYMMETRY_INFO
 }
 
+enum Carrying {
+    NONE,
+    FRIENDLY, // if we ever decide to pick up our own rats lol
+    ENEMY
+}
+
 public class Brat extends Robot {
 
     MapInfo[][] mapInfos;
@@ -21,6 +27,9 @@ public class Brat extends Robot {
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
     boolean newSymmetryInfo = false;
+
+    Carrying ratnapCarrying = Carrying.NONE;
+    int ratnapStart; // the round that you picked up the currently ratnapped rat
 
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -79,10 +88,29 @@ public class Brat extends Robot {
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
     public boolean attackLogic() throws GameActionException {
+        
+        // TODO: Run away (i.e. strafe backwards)?
+        if(!rc.isActionReady()) {
+            return false;
+        }
+        if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
+            if(ratnapCarrying == Carrying.ENEMY) {
+                if (rc.getRoundNum() - ratnapStart == 9) {
+                    rc.throwRat();
+                    ratnapCarrying = Carrying.NONE;
+                }
+                // TODO: have more advanced logic for if we're near a wall and want to chuck it at the wall
+                // or even if we want to build a wall
+            }
+        }
+
+
         RobotInfo[] nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), rc.getTeam().opponent());
         // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
+        int worstBratHealth = 0;
+        MapLocation bestBratToRatnap = null;
         for(RobotInfo info : nearbyRobots) {
             if(info.getType() == UnitType.RAT_KING){
                 Util.addToIndicatorString("Attack Mode: " + info.getLocation());
@@ -98,12 +126,19 @@ public class Brat extends Robot {
                     bestBratHealth = info.getHealth();
                     bestBratToAttack = info.getLocation();
                 }
+                if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
+                    worstBratHealth = info.getHealth();
+                    bestBratToRatnap = info.getLocation();
+                }
             }
         }
 
-        // TODO: Run away (i.e. strafe backwards)?
-        if(!rc.isActionReady()) {
-            return false;
+        if (bestBratToRatnap != null) {
+            if (rc.canCarryRat(bestBratToRatnap)) {
+                rc.carryRat(bestBratToRatnap);
+                ratnapCarrying = Carrying.ENEMY;
+                ratnapStart = rc.getRoundNum();
+            }
         }
 
         if(bestBratToAttack != null){
@@ -112,7 +147,9 @@ public class Brat extends Robot {
                 rc.attack(bestBratToAttack);
             } else {
                 Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
-                rc.attack(bestBratToAttack);
+                if(rc.canAttack(bestBratToAttack)){
+                    rc.attack(bestBratToAttack);
+                }
             }
             return false;
         }
@@ -167,6 +204,7 @@ public class Brat extends Robot {
                 bestCheese = mapLoc;
                 bestCheeseAmount = mi.getCheeseAmount();
             }
+
         }
 
         Util.addToIndicatorString(mode.toString());
