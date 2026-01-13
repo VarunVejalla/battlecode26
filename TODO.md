@@ -4,7 +4,7 @@
 - [x] Bite opponent brats
 - [V] Ratnap opponent rats and throw them.
 - [ ] Baby rats attack cats from behind / follow them if you can.
-- [S] Better cheese collection logic (if you see a cheese, go towards it, otherwise circle close to the center of the cheese mine).
+- [x] Better cheese collection logic (if you see a cheese, go towards it, otherwise circle close to the center of the cheese mine).
 - [S] Comm explored / cheese mine locations
 - [ ] Telling baby rats where to explore by squeaking to them.
 - [ ] Telling baby rats where to mine by squeaking to them.
@@ -23,7 +23,6 @@
 **More advanced features that we should definitely add**
 - [ ] Krats should spawn a siege of brats when they are getting charged / attacked.
 - [ ] Brats should distract cats away from a Krat
-  - [ ] Can build a brat when a cat is nearby.
 - [ ] Brats should inform Krats of nearby cats / rushes.
 - [ ] Ratnap and chuck opponent rats into walls (can even build a wall just to chuck them into).
 - [ ] Krats build rats in the path of cats so its harder for them to get to you.
