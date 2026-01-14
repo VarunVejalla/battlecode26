@@ -24,8 +24,8 @@ public class Robot {
     int roundSpawned;
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
     boolean symmetryDetermined = false;
-
-    
+    MapInfo[][] mapInfos; 
+       
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;

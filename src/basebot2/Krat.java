@@ -101,10 +101,12 @@ public class Krat extends Robot{
         Util.addToIndicatorString("GCC: " + rc.getGlobalCheese());
         MapLocation buildLoc;
 
-        for(MapLocation relLoc : relativeBuildLocs){
-            buildLoc = myLoc.translate(relLoc.x, relLoc.y);
-            if(rc.canBuildRat(buildLoc) && rc.getCurrentRatCost() * 3 < rc.getGlobalCheese()){ // cheese economy is scarce
-                rc.buildRat(buildLoc);
+        if(rc.getCurrentRatCost() * 10 < rc.getGlobalCheese()){
+            for(MapLocation relLoc : relativeBuildLocs){
+                buildLoc = myLoc.translate(relLoc.x, relLoc.y);
+                if(rc.canBuildRat(buildLoc)){ // cheese economy is scarce
+                    rc.buildRat(buildLoc);
+                }
             }
         }
         // Krat attack logic.
