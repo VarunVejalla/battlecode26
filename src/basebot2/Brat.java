@@ -7,6 +7,7 @@ enum Mode {
     MINING,
     ATTACKING_CAT,
     ATTACKING_RAT,
+    CHASING_RAT,
     DEPOSITING,
     RETURNING_WITH_SYMMETRY_INFO,
     RUN_AWAY_FROM_CAT
@@ -34,6 +35,7 @@ public class Brat extends Robot {
     Carrying ratnapCarrying = Carrying.NONE;
     int ratnapStart; // the round that you picked up the currently ratnapped rat
     int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
+    MapLocation chasing_rat_location;
     MapLocation last_seen_cat_Location;
     
 
@@ -45,6 +47,20 @@ public class Brat extends Robot {
     RobotInfo[] nearbyCats = new RobotInfo[23];
 
     int friendlies, enemies, cats;
+    Mode prevNonCombatMode = Mode.EXPLORING;
+
+    boolean inCombatMode() {
+        return mode == Mode.ATTACKING_RAT || mode == Mode.ATTACKING_CAT;
+    }
+
+    static class AttackResult {
+        boolean sawTarget;   // any rat/cat/king worth fighting
+        boolean moved;       // we moved during attack handling
+        AttackResult(boolean sawTarget, boolean moved) {
+            this.sawTarget = sawTarget;
+            this.moved = moved;
+        }   
+    }
 
 
     public Brat(RobotController rc) throws GameActionException {
@@ -70,6 +86,9 @@ public class Brat extends Robot {
         }
     }
 
+    public void chasing_rat(MapLocation enemy_rat_Location) throws GameActionException{
+        this.nav.goTo(enemy_rat_Location, NavigationMode.BUGNAV);
+    }
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
     public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
@@ -121,94 +140,115 @@ public class Brat extends Robot {
 
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
-    public boolean attackLogic() throws GameActionException {
-        
-        // TODO: Run away (i.e. strafe backwards)?
-        if(!rc.isActionReady()) {
-            return false;
+    public AttackResult attackLogic() throws GameActionException {
+        boolean sawTarget = false;
+        boolean moved = false;
+
+        // If not action ready, we still might want to ratnap/throw? (you currently return early)
+        // Keeping YOUR behavior: no attack logic if not action ready.
+        if (!rc.isActionReady()) {
+            return new AttackResult(false, false);
         }
+
+        // Throw after 9 rounds of carrying
         if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
-            if(ratnapCarrying == Carrying.ENEMY) {
-                if (rc.getRoundNum() - ratnapStart == 9) {
-                    rc.throwRat();
-                    ratnapCarrying = Carrying.NONE;
-                }
-                // TODO: have more advanced logic for if we're near a wall and want to chuck it at the wall
-                // or even if we want to build a wall
+            if (rc.getRoundNum() - ratnapStart == 9) {
+                rc.throwRat();
+                ratnapCarrying = Carrying.NONE;
             }
         }
 
-
-
-        // MapLocation bestBratToPickUp = null;
+        // --- Find enemy rat targets ---
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
         int worstBratHealth = 0;
         MapLocation bestBratToRatnap = null;
-        for(RobotInfo info : nearbyEnemies) {
-            if (info == null) {
-                break;
-            } else if(info.getType() == UnitType.RAT_KING){
+
+        for (RobotInfo info : nearbyEnemies) {
+            if (info == null) break;
+
+            if (info.getType() == UnitType.RAT_KING) {
+                sawTarget = true;
+
                 Util.addToIndicatorString("Attack Mode: " + info.getLocation());
-                Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+
+                // Move toward king (uses move) -> sets moved=true if movement happened
+                boolean didMove = Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                moved |= didMove;
+
                 MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
-                if(rc.canAttack(attackLoc)){
+                if (rc.canAttack(attackLoc)) {
                     rc.attack(attackLoc);
                 }
-                return true;
 
-            } else if(info.getType() == UnitType.BABY_RAT){
-                if(info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
+                return new AttackResult(true, moved);
+            }
+
+            if (info.getType() == UnitType.BABY_RAT) {
+                sawTarget = true;
+
+                if (info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2) {
                     bestBratHealth = info.getHealth();
                     bestBratToAttack = info.getLocation();
                 }
-                if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
+
+                if (info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
                     worstBratHealth = info.getHealth();
                     bestBratToRatnap = info.getLocation();
                 }
             }
         }
 
-        if (bestBratToRatnap != null) {
-            if (rc.canCarryRat(bestBratToRatnap)) {
-                rc.carryRat(bestBratToRatnap);
-                ratnapCarrying = Carrying.ENEMY;
-                ratnapStart = rc.getRoundNum();
-            }
-        }
-
-        if(bestBratToAttack != null){
+        // Attack best brat
+        if (bestBratToAttack != null) {
             Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-            if(rc.canAttack(bestBratToAttack)){
+
+            if (rc.canAttack(bestBratToAttack)) {
                 rc.attack(bestBratToAttack);
-                return false;
+                return new AttackResult(true, false);
             } else {
-                Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
-                if(rc.canAttack(bestBratToAttack)){
+                boolean didMove = Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
+                moved |= didMove;
+
+                if (rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
                 }
-                return true;
+                return new AttackResult(true, moved);
             }
         }
 
-        // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
+        // Ratnap worst brat if possible
+        if (bestBratToRatnap != null && rc.canCarryRat(bestBratToRatnap)) {
+            rc.carryRat(bestBratToRatnap);
+            ratnapCarrying = Carrying.ENEMY;
+            ratnapStart = rc.getRoundNum();
+            sawTarget = true;
+        }
+
+        // --- Cat targeting (keep it, but fix null bug) ---
         MapLocation bestCatToAttack = null;
         int bestCatHealth = Integer.MAX_VALUE;
-        for(RobotInfo info : nearbyCats) {
-            if (info == null) {
-                break;
-            } else if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
+
+        for (RobotInfo info : nearbyCats) {
+            if (info == null) break;
+
+            // Pick lowest health cat (or whatever you want)
+            if (info.getHealth() < bestCatHealth) {
                 bestCatHealth = info.getHealth();
                 bestCatToAttack = info.getLocation();
             }
         }
 
-        if(bestCatToAttack != null) {
-            rc.attack(bestCatToAttack);
+        if (bestCatToAttack != null) {
+            sawTarget = true;
+            if (rc.canAttack(bestCatToAttack)) {
+                rc.attack(bestCatToAttack);
+            }
         }
 
-        return false;
+        return new AttackResult(sawTarget, moved);
     }
+
 
 
     public void run() throws GameActionException {
@@ -219,10 +259,22 @@ public class Brat extends Robot {
         updateNearbyRobots();
 
 
-        boolean movedWhileAttacking = attackLogic();
-        if(movedWhileAttacking){
-            return;
+        AttackResult ar = attackLogic();
+
+        // Enter/exit combat mode based on whether there were targets
+        if (ar.sawTarget) {
+            if (!inCombatMode()) prevNonCombatMode = mode;
+
+            // simple rule: if any enemies exist -> attacking rat, else attacking cat
+            if (enemies > 0) mode = Mode.ATTACKING_RAT;
+            else mode = Mode.ATTACKING_CAT;
+        } else {
+            if (inCombatMode()) mode = prevNonCombatMode;
         }
+
+        if (ar.moved) return;
+
+
 
         Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
@@ -262,6 +314,16 @@ public class Brat extends Robot {
                 mode = Mode.RUN_AWAY_FROM_CAT;
                 last_seen_cat_Location = currRobot.getLocation();
                 last_seen_cat = 0;
+            }
+            else if(currRobot.getType() == UnitType.BABY_RAT){
+                if(currRobot.getTeam() != rc.getTeam()){
+                    boolean check1 = Util.enemyFacingAway(rc.getLocation(), currRobot.getLocation(), currRobot.getDirection());
+                    boolean check2 = currRobot.getHealth() <= rc.getHealth();
+                    if(check1 || check2){
+                        mode = Mode.CHASING_RAT;
+                        chasing_rat_location = currRobot.getLocation();
+                    }
+                }   
             }
         }
         Util.addToIndicatorString(mode.toString());
@@ -318,6 +380,9 @@ public class Brat extends Robot {
             }
         }
 
+        if(mode == Mode.CHASING_RAT){
+            chasing_rat(chasing_rat_location);
+        }
         if(mode == Mode.RUN_AWAY_FROM_CAT){
             Util.addToIndicatorString(mode.toString());
 
