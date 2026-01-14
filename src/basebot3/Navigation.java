@@ -1,4 +1,4 @@
-package basebot;
+package basebot3;
 
 import battlecode.common.*;
 
@@ -107,5 +107,18 @@ public class Navigation {
             return true;
         }
         return false;
+    }
+    public void moveAwayFrom(MapLocation targetLoc) throws GameActionException {
+        Direction dir = robot.myLoc.directionTo(targetLoc);
+        Direction[] oppDirections = Util.closeDirections(dir.opposite());
+        // how does this work? closeDirections?
+        
+        for(Direction tryDirection: oppDirections){
+            boolean check = Util.tryMove(tryDirection);
+            if(check){
+                rc.setIndicatorString("Checking if robotmoved");
+                break;
+            }
+        }
     }
 }

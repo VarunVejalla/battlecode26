@@ -1,4 +1,4 @@
-package basebot;
+package basebot3;
 
 import battlecode.common.*;
 

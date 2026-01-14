@@ -1,6 +1,4 @@
-package basebot;
-
-import java.util.Map;
+package basebot3;
 
 import battlecode.common.*;
 
@@ -723,25 +721,5 @@ public class Util {
                 dir.opposite()
         };
     }
-
-    // Returns true if WE are behind the enemy (i.e., enemy is facing away from us).
-    public static boolean enemyFacingAway(MapLocation ourLoc, MapLocation enemyLoc, Direction enemyFacing) {
-        // If we're on the same tile, we are definitely not "behind"
-        if (ourLoc.equals(enemyLoc)) return false;
-
-        // If enemyFacing can ever be CENTER/OMNI in your game, handle safely
-        if (enemyFacing == null || enemyFacing == Direction.CENTER) return false;
-
-        int vx = ourLoc.x - enemyLoc.x;  
-        int vy = ourLoc.y - enemyLoc.y;
-
-        int fx = enemyFacing.dx;      
-        int fy = enemyFacing.dy;
-
-        int dot = vx * fx + vy * fy;
-
-        return dot < 0;
-    }
-
 
 }

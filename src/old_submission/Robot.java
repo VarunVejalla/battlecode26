@@ -1,4 +1,4 @@
-package basebot;
+package old_submission;
 
 import battlecode.common.*;
 
@@ -23,6 +23,9 @@ public class Robot {
     Team oppTeam;
     int roundSpawned;
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
+    boolean symmetryDetermined = false;
+
+    
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
@@ -44,7 +47,22 @@ public class Robot {
         indicatorString = "";
         myLoc = rc.getLocation();
         comms.updateBuffer();
+        comms.updateSymmetryInfoSharedArray();
+        int numPossSymmetries = (possibleSymmetries[0] != null ? 1 : 0) +
+                       (possibleSymmetries[1] != null ? 1 : 0) +
+                       (possibleSymmetries[2] != null ? 1 : 0);
+        symmetryDetermined = (numPossSymmetries <= 1);
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
+    }
+
+
+    public void tryPickupAdjacentCheese() throws GameActionException {
+        for(Direction dir : Direction.values()) {
+            MapLocation adjLoc = rc.getLocation().add(dir);
+            if(rc.canPickUpCheese(adjLoc)) {
+                rc.pickUpCheese(adjLoc);
+            }
+        }
     }
 
     public String getPossibleSymmetriesString() {
@@ -59,5 +77,8 @@ public class Robot {
         }
         return sb;
     }
+
+    
+    
 
 }

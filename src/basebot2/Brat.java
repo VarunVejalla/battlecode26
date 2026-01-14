@@ -1,7 +1,5 @@
 package basebot2;
 
-import java.lang.reflect.AccessFlag.Location;
-
 import battlecode.common.*;
 
 enum Mode {
