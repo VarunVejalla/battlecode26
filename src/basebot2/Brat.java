@@ -61,6 +61,7 @@ public class Brat extends Robot {
             // move away in opposite direction of the cat 
             System.out.println(last_seen_cat_Location);
             this.nav.moveAwayFrom(last_seen_cat_Location);
+            rc.squeak(10); // attempting to draw away cat?
             last_seen_cat += 1;
         }
         else if(last_seen_cat > Constants.TIME_RUNNING_AWAY_FROM_CATS){
