@@ -28,8 +28,6 @@ enum LocationType {
 
 public class Brat extends Robot {
 
-    MapInfo[][] mapInfos;
-
     // MapLocation[] targetLocations;
     MapLocation[] targetLocations = new MapLocation[10];
     LocationType[] targetLocTypes = new LocationType[10];
@@ -49,7 +47,6 @@ public class Brat extends Robot {
     int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
     MapLocation last_seen_cat_Location;
     
-
     int[][] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
 
     RobotInfo[] nearbyRobots;
@@ -58,7 +55,6 @@ public class Brat extends Robot {
     RobotInfo[] nearbyCats = new RobotInfo[23];
 
     int friendlies, enemies, cats;
-
 
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -151,8 +147,6 @@ public class Brat extends Robot {
             }
         }
 
-
-
         // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
@@ -223,14 +217,12 @@ public class Brat extends Robot {
         return false;
     }
 
-
     public void run() throws GameActionException {
         super.run();
 
         tryPickupAdjacentCheese();
 
         updateNearbyRobots();
-
 
         boolean movedWhileAttacking = attackLogic();
         if(movedWhileAttacking){
@@ -267,8 +259,8 @@ public class Brat extends Robot {
                 bestCheese = mapLoc;
                 bestCheeseHeuristic = cheeseHeuristic;
             }
-
         }
+
         RobotInfo[] sensed_robots = rc.senseNearbyRobots();
         for(RobotInfo currRobot: sensed_robots){
             if(currRobot.getType() == UnitType.CAT){
