@@ -318,7 +318,7 @@ public class Brat extends Robot {
                ((possibleSymmetries[1] != null) == comms.getSymmetryPossible(1)) && 
                ((possibleSymmetries[2] != null) == comms.getSymmetryPossible(2))) {
                 mode = Mode.EXPLORING;
-                targetLocation = null;
+                popLocation();
                 Util.addToIndicatorString("NO NEW SYM INFO");
             } else {
                 targetLocation = findNearestKrat(targetLocation);
@@ -327,7 +327,8 @@ public class Brat extends Robot {
                 if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
                     comms.sendSymmetryInfo(possibleSymmetries);
                     mode = Mode.EXPLORING;
-                    targetLocation = null; // should we set it back to the old cheese mine location?
+                    // targetLocation = null; // should we set it back to the old cheese mine location?
+                    popLocation();
                 }
             }
         }
