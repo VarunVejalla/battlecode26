@@ -34,7 +34,7 @@ public class Comms {
     static final int SQUEAK_SYMMETRY_MESSAGE_TYPE = 0;
 
     static final int SQUEAK_SYMMETRY_MESSAGE = 0;
-
+    static int SQUEAK_CODE;
 
     static RobotController rc;
     static Robot robot;
@@ -42,6 +42,11 @@ public class Comms {
     public Comms(RobotController rc, Robot robot) {
         this.rc = rc;
         this.robot = robot;
+        if (rc.getTeam() == Team.A) {
+            SQUEAK_CODE = Constants.A_CODE;
+        } else {
+            SQUEAK_CODE = Constants.B_CODE;
+        }
     }
 
     /* SQUEAKING FUNCTIONS (10 bits) */
@@ -84,6 +89,27 @@ public class Comms {
         if(extractMessage(message, SQUEAK_MESSAGE_TYPE_NUM_BYTES + 2, 1) == 0) {
             possibleSymmetries[2] = null;
         }
+    }
+
+
+    public void claimCheeseMine(MapLocation cheeseMine) {
+        // 12 bits for location, 7 bits for code flag
+        int message = 64 * cheeseMine.x + cheeseMine.y;
+        squeakEncoded(message);
+    }
+
+    public boolean squeakEncoded(int message) {
+        if (message < (1 << (32-Constants.CODE_BITS))) {
+            message = shiftMessage(message, Constants.CODE_BITS);
+            message |= SQUEAK_CODE;
+            rc.squeak(message);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean verifyMessage(int received) {
+        return (received & SQUEAK_CODE) == SQUEAK_CODE;
     }
 
     /* SHARED ARRAY CONSTANTS */

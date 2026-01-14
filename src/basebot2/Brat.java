@@ -1,5 +1,7 @@
 package basebot2;
 
+import java.lang.reflect.AccessFlag.Location;
+
 import battlecode.common.*;
 
 enum Mode {
@@ -19,13 +21,22 @@ enum Carrying {
     ENEMY
 }
 
+enum LocationType {
+    EXPLORE,
+    CHEESE_MINE,
+    FRIENDLY_KRAT
+}
+
 public class Brat extends Robot {
 
-    MapInfo[][] mapInfos;
-
     // MapLocation[] targetLocations;
+    MapLocation[] targetLocations = new MapLocation[10];
+    LocationType[] targetLocTypes = new LocationType[10];
+    int targetPointer = 0;
+
 
     MapLocation targetLocation;
+    LocationType targetLocationType;
     Mode mode;
 
     MapLocation targetCheeseMine = null;
@@ -38,7 +49,6 @@ public class Brat extends Robot {
     MapLocation chasing_rat_location;
     MapLocation last_seen_cat_Location;
     
-
     int[][] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
 
     RobotInfo[] nearbyRobots;
@@ -61,7 +71,6 @@ public class Brat extends Robot {
             this.moved = moved;
         }   
     }
-
 
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -159,6 +168,7 @@ public class Brat extends Robot {
         }
 
         // --- Find enemy rat targets ---
+        // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
         int worstBratHealth = 0;
@@ -295,7 +305,7 @@ public class Brat extends Robot {
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
-                    targetLocation = targetCheeseMine;
+                    pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
                 }
             }
             if(mi.getCheeseAmount() == 0){
@@ -306,8 +316,8 @@ public class Brat extends Robot {
                 bestCheese = mapLoc;
                 bestCheeseHeuristic = cheeseHeuristic;
             }
-
         }
+
         RobotInfo[] sensed_robots = rc.senseNearbyRobots();
         for(RobotInfo currRobot: sensed_robots){
             if(currRobot.getType() == UnitType.CAT){
@@ -351,12 +361,13 @@ public class Brat extends Robot {
         }
 
         if (mode == Mode.DEPOSITING) {
-            targetLocation = findNearestKrat(targetLocation);
+            pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
             this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
                 rc.transferCheese(targetLocation, rc.getRawCheese());
+                popLocation();
                 mode = Mode.EXPLORING;
-                targetLocation = null; // should we set it back to the old cheese mine location?
+                // targetLocation = null; // should we set it back to the old cheese mine location?
             }
         }
 
@@ -366,7 +377,7 @@ public class Brat extends Robot {
                ((possibleSymmetries[1] != null) == comms.getSymmetryPossible(1)) && 
                ((possibleSymmetries[2] != null) == comms.getSymmetryPossible(2))) {
                 mode = Mode.EXPLORING;
-                targetLocation = null;
+                popLocation();
                 Util.addToIndicatorString("NO NEW SYM INFO");
             } else {
                 targetLocation = findNearestKrat(targetLocation);
@@ -375,7 +386,8 @@ public class Brat extends Robot {
                 if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
                     comms.sendSymmetryInfo(possibleSymmetries);
                     mode = Mode.EXPLORING;
-                    targetLocation = null; // should we set it back to the old cheese mine location?
+                    // targetLocation = null; // should we set it back to the old cheese mine location?
+                    popLocation();
                 }
             }
         }
@@ -392,7 +404,7 @@ public class Brat extends Robot {
         }
         // If we are exploring and either have no target or have reached our target, pick a new random target
         if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
-            targetLocation = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+            targetLocation = getRandomLocation();
         }
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
@@ -433,4 +445,32 @@ public class Brat extends Robot {
         ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
         return true;
     }
+
+    public void pushLocation(MapLocation newTarget, LocationType type) {
+        // this makes the current target be the top of the stack and makes the arguments the new target
+        
+        targetPointer = (targetPointer+1)%10;
+        targetLocations[targetPointer] = targetLocation;
+        targetLocTypes[targetPointer] = targetLocationType;
+        targetLocation = newTarget;
+        targetLocationType = type;
+    }
+
+    public void popLocation() {
+        // this makes the new target be the top element of the stack
+        targetLocation = targetLocations[targetPointer];
+        if (targetLocations[targetPointer] == null) {
+            targetLocation = getRandomLocation();
+            targetLocationType = LocationType.EXPLORE;
+        } else {
+            targetLocationType = targetLocTypes[targetPointer];
+        }
+        targetPointer = (targetPointer-1)%10;
+        
+    }
+
+    public MapLocation getRandomLocation() {
+        return new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+    }
+
 }

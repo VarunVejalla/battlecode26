@@ -13,8 +13,10 @@ public class Bugnav {
 
     Bugnav(RobotController rc, Robot robot){
         this.rc = rc;
+        this.robot = robot;
         H = rc.getMapHeight(); W = rc.getMapWidth();
         states = new int[W][H];
+        lastDigRound = rc.getRoundNum();
     }
 
     int bugPathIndex = 0;
@@ -29,6 +31,7 @@ public class Bugnav {
     Direction[] dirs = Direction.values();
 
     int[][] states;
+    int lastDigRound;
 
     MapLocation myLoc;
     int[] moveArray;
@@ -38,15 +41,56 @@ public class Bugnav {
     final int MAX_TURNS_MOVING_TO_OBSTACLE = 2;
     final int MIN_DIST_RESET = 3;
 
-    void update(){
+    // TODO: Save bytecode by using map infos cached in Robot class.
+    // TODO: Make this work with krats too.
+    void update(MapLocation target) throws GameActionException {
         if (!rc.isMovementReady()) return;
         moveArray = new int[9];
         myLoc = rc.getLocation();
         round = rc.getRoundNum();
 
+        // Dig if there's no way to get closer other than by digging.
+        // boolean canDig = robot.mapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
+        int currDist = myLoc.distanceSquaredTo(target);
+        int closestReachableDist = Integer.MAX_VALUE;
+
         for (Direction dir : Constants.directions){
+            MapLocation adjLoc = myLoc.add(dir);
+            if(rc.canMove(dir)) {
+                closestReachableDist = Math.min(closestReachableDist, adjLoc.distanceSquaredTo(target));
+            }
+        }
+
+        boolean canDig = robot.mapInfos != null && (closestReachableDist >= currDist);
+
+        for (Direction dir : Constants.directions){
+            MapLocation adjLoc = myLoc.add(dir);
+            // canDig &= rc.isActionReady();
+            canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
+            // boolean canDig = rc.isActionReady() && robot.mapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
+
             // TODO: Change this to also consider dirt.
-            moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
+            if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
+                if(rc.canMove(dir)) {
+                    moveArray[dir.ordinal()] = PASSABLE;
+                } else if(!rc.onTheMap(adjLoc)) {
+                    moveArray[dir.ordinal()] = IMPASSABLE;
+                } else {
+                    // moveArray[dir.ordinal()] = (robot.mapInfos[adjLoc.x][adjLoc.y] != null && robot.mapInfos[adjLoc.x][adjLoc.y].isWall()) ? IMPASSABLE : PASSABLE;
+                    moveArray[dir.ordinal()] = (robot.mapInfos[adjLoc.x][adjLoc.y] != null && robot.mapInfos[adjLoc.x][adjLoc.y].isDirt()) ? PASSABLE : IMPASSABLE;
+                    // if(rc.canSenseLocation(adjLoc)) {
+                    //     RobotInfo info = rc.senseRobotAtLocation(adjLoc);
+                    //     if(info != null && info.getType() == UnitType.BABY_RAT && info.getTeam() == robot.myTeam) {
+                    //         moveArray[dir.ordinal()] = PASSABLE;
+                    //     }
+                    // }
+                }
+                // } else {
+                //     moveArray[dir.ordinal()] = rc.canRemoveDirt(adjLoc) ? PASSABLE : IMPASSABLE;
+                // }
+            } else {
+                moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
+            }
         }
         moveArray[Direction.CENTER.ordinal()] = PASSABLE;
     }
@@ -58,7 +102,15 @@ public class Bugnav {
     void turnAndMove(Direction dir) throws GameActionException {
         if (dir == Direction.CENTER) return;
         if (rc.canTurn()) rc.turn(dir);
-        rc.move(dir);
+        MapLocation adjLoc = rc.getLocation().add(dir);
+        if(rc.canRemoveDirt(adjLoc)) {
+            lastDigRound = rc.getRoundNum();
+            rc.removeDirt(adjLoc);
+        }
+        if(rc.canMove(dir)){
+            rc.move(dir);
+        }
+        Util.addToIndicatorString("Moving in: " + dir);
     }
 
     void debugMovement(){
@@ -87,14 +139,14 @@ public class Bugnav {
         else resetPathfinding();
     }
 
-    void goTo(MapLocation target){
+    void goTo(MapLocation target) throws GameActionException {
         //No target? ==> bye!
         if (!rc.isMovementReady()) return;
         if (target == null) target = rc.getLocation();
         //if (Constants.DEBUG == 1)
         //rc.setIndicatorLine(rc.getLocation(), target, 255, 0, 255);
 
-        update();
+        update(target);
 
         // different target? ==> previous data does not help!
         if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET){
