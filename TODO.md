@@ -3,7 +3,7 @@
 - [x] Bite opponent krats
 - [x] Bite opponent brats
 - [x] Ratnap opponent rats and throw them.
-- [ ] Mine dirt during navigation
+- [S] Mine dirt during navigation
 - [ ] Have brats go to krat when krat signals it needs cheese to stay alive
 - [ ] Improve exploration so that rats explore the map for cheese mines better
 - [ ] Baby rats attack cats from behind / follow them if you can.
