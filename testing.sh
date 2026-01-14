@@ -17,14 +17,30 @@ TEAM2="$2"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-MAPS="$(./gradlew -q listMaps 2>&1 | sed 's/\r$//' | awk 'NF{print}')"
+# Build map list from maps/ directory (includes custom maps)
+# Expected filenames like: trapped.map26, DefaultLarge.map26, etc.
+if [[ ! -d "maps" ]]; then
+  echo "Error: maps/ directory not found (expected at: $SCRIPT_DIR/maps)" >&2
+  exit 1
+fi
+
+MAPS="$(
+  find maps -maxdepth 1 -type f -name '*.map26' -printf '%f\n' 2>/dev/null \
+    | sed 's/\.map26$//' \
+    | awk 'NF' \
+    | sort -u
+)"
+
 if [[ -z "$MAPS" ]]; then
-  echo "Error: No maps returned by ./gradlew listMaps" >&2
+  echo "Error: No .map26 files found in maps/" >&2
   exit 1
 fi
 
 MAPS_CSV="$(printf "%s\n" "$MAPS" | paste -sd, -)"
 MAP_COUNT="$(printf "%s\n" "$MAPS" | wc -l | tr -d ' ')"
+
+echo $MAPS_CSV
+
 
 t1_noncoin=0
 t1_coin=0
