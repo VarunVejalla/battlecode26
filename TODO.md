@@ -2,7 +2,10 @@
 - [x] Krats bite opponent brats / cats.
 - [x] Bite opponent krats
 - [x] Bite opponent brats
-- [V] Ratnap opponent rats and throw them.
+- [x] Ratnap opponent rats and throw them.
+- [S] Mine dirt during navigation
+- [ ] Have brats go to krat when krat signals it needs cheese to stay alive
+- [ ] Improve exploration so that rats explore the map for cheese mines better
 - [ ] Baby rats attack cats from behind / follow them if you can.
 - [x] Better cheese collection logic (if you see a cheese, go towards it, otherwise circle close to the center of the cheese mine).
 - [S] Comm explored / cheese mine locations
@@ -15,10 +18,11 @@
 - [ ] Avoid traps during navigation
 - [ ] Brats should avoid cats during navigation
 - [ ] Place traps for opponent rats
-- [ ] Ratnap opponent rats into the traps
+- [ ] Ratnap opponent rats into the traps?
 - [ ] Spawn new krats when possible
-- [ ] Mine dirt during navigation
 - [ ] Moving krats (towards mines? towards corners?).
+- [ ] Forward planning ratnapping logic
+
 
 **More advanced features that we should definitely add**
 - [ ] Krats should spawn a siege of brats when they are getting charged / attacked.
