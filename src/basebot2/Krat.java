@@ -130,40 +130,41 @@ public class Krat extends Robot{
                 Util.addToIndicatorString("ATK: " + bestTarget);
             }
         }
-    }
-    //Krat escape logic.
+        
+        //Krat escape logic.
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
         //to do - add indicator string
-    if(nearbyCats.length > 0){
-        MapLocation currentLocation = rc.getLocation();
-        int minDist = Integer.MAX_VALUE;
-        for(RobotInfo cat : nearbyCats){
-            int tempDist = currentLocation.distanceSquaredTo(cat.location);
-            if(tempDist < minDist){
-                minDist = tempDist;
+        if(nearbyCats.length > 0){
+            MapLocation currentLocation = rc.getLocation();
+            int minDist = Integer.MAX_VALUE;
+            for(RobotInfo cat : nearbyCats){
+                int tempDist = currentLocation.distanceSquaredTo(cat.location);
+                if(tempDist < minDist){
+                    minDist = tempDist;
+                }
             }
-        }
-        int maxMinMoveDist = -1;
-        Direction bestDirection = null;
-        for(Direction d : Direction.values()){
-            if(d == Direction.CENTER) continue;
-            if(rc.canMove(d)){
-                int minTempDist = Integer.MAX_VALUE;
-                MapLocation candLocation = rc.adjacentLocation(d);
-                for(RobotInfo cat : nearbyCats){
-                    int tempDist = candLocation.distanceSquaredTo(cat.location);
-                    if(tempDist < minTempDist){
-                        minTempDist = tempDist;
+            int maxMinMoveDist = -1;
+            Direction bestDirection = null;
+            for(Direction d : Direction.values()){
+                if(d == Direction.CENTER) continue;
+                if(rc.canMove(d)){
+                    int minTempDist = Integer.MAX_VALUE;
+                    MapLocation candLocation = rc.adjacentLocation(d);
+                    for(RobotInfo cat : nearbyCats){
+                        int tempDist = candLocation.distanceSquaredTo(cat.location);
+                        if(tempDist < minTempDist){
+                            minTempDist = tempDist;
+                        }
+                    }
+                    if(minTempDist > maxMinMoveDist){
+                        maxMinMoveDist = minTempDist;
+                        bestDirection = d;
                     }
                 }
-                if(minTempDist > maxMinMoveDist){
-                    maxMinMoveDist = minTempDist;
-                    bestDirection = d;
-                }
             }
-        }
-        if(maxMinMoveDist > minDist){
-            rc.move(bestDirection);
+            if(maxMinMoveDist > minDist){
+                rc.move(bestDirection);
+            }
         }
     }
 }
