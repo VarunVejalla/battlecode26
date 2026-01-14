@@ -1,4 +1,4 @@
-package basebot2;
+package test;
 
 import battlecode.common.*;
 

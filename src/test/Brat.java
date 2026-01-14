@@ -1,4 +1,6 @@
-package basebot2;
+package test;
+
+import javax.sound.sampled.Line;
 
 import battlecode.common.*;
 
@@ -8,7 +10,7 @@ enum Mode {
     ATTACKING_CAT,
     ATTACKING_RAT,
     DEPOSITING,
-    RETURNING_WITH_SYMMETRY_INFO
+    RETURNING_WITH_INFO
 }
 
 enum Carrying {
@@ -17,11 +19,103 @@ enum Carrying {
     ENEMY
 }
 
+class LowMemoryLinkedList {
+    int[] data;
+    int[] distsToNext;
+    int head;
+    int tail = -1;
+
+    public LowMemoryLinkedList(int size) {
+        data = new int[size];
+        distsToNext = new int[size];
+        head = -1;
+        tail = -1;
+    }
+
+    public void add(int val) {
+        if(head == -1) {
+            head = 0;
+            tail = 0;
+            data[0] = val;
+            distsToNext[0] = -1;
+        } else {
+            distsToNext[tail] = 1;
+            tail += 1;
+            data[tail] = val;
+            distsToNext[tail] = -1;            
+        }
+    }
+
+    public int[] get_next_n(int num, boolean[] is_invalid, boolean delete_returned){
+        int[] ret = new int[num];
+        if(head == -1){
+            return ret;
+        }
+        int retidx = 0;
+        int previdx = -1;
+        int curridx = head;
+        while(true){
+            if(retidx >= num){
+                break;
+            }
+            if(is_invalid[data[curridx]] || delete_returned) {
+                if(!is_invalid[data[curridx]]){
+                    ret[retidx] = data[curridx];
+                    retidx++;
+                }
+                // skip
+                data[curridx] = 0;
+                if(curridx == head){
+                    if(distsToNext[curridx] == -1){
+                        head = -1;
+                        tail = -1;
+                        break;
+                    }
+                    head = curridx + distsToNext[curridx];
+                } else {
+                    if(distsToNext[curridx] == -1){
+                        tail = previdx;
+                        distsToNext[previdx] = -1;
+                        break;
+                    }
+                    distsToNext[previdx] += distsToNext[curridx];
+                }
+                curridx += distsToNext[curridx];
+                distsToNext[curridx] = 0;
+                continue;
+            }
+            ret[retidx] = data[curridx];
+            retidx++;
+            if(head == -1 || distsToNext[curridx] == -1){
+                break;
+            }
+            if(retidx >= num){
+                break;
+            }
+            previdx = curridx;
+            curridx += distsToNext[curridx];
+        }
+
+        for(int i = retidx; i < num; i++){
+            ret[i] = -1;
+        }
+
+        return ret;
+    }
+}
+
 public class Brat extends Robot {
 
     MapInfo[][] mapInfos;
 
+    // Low memory linked list.
+    // LowMemoryLinkedList newSectorInfos;
+    int[] newSectorInfos;
+    int newSectorStartIdx = 0;
+    int newSectorEndIdx = 0;
+
     MapLocation targetLocation;
+    int sectorToExplore = -1;
     Mode mode;
 
     MapLocation targetCheeseMine = null;
@@ -35,6 +129,8 @@ public class Brat extends Robot {
         super(rc);
         mode = Mode.EXPLORING;
         mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
+        // newSectorInfos = new LowMemoryLinkedList((mapWidth / Constants.SECTOR_WIDTH) * (mapHeight / Constants.SECTOR_HEIGHT));
+        newSectorInfos = new int[numSectors];
     }
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
@@ -42,7 +138,7 @@ public class Brat extends Robot {
         int minDist = 61;
         MapLocation bestLoc = null;
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo kratInfo = comms.getAllyKratLoc(i);
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
             if (kratInfo == null) continue;
             if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
             int dist = Util.minMovesToReach(rc.getLocation(), kratInfo.location);
@@ -77,7 +173,9 @@ public class Brat extends Robot {
                     System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                     possibleSymmetries[i] = null;
                     newSymmetryInfo = true;
-                    mode = Mode.RETURNING_WITH_SYMMETRY_INFO;
+                    mode = Mode.RETURNING_WITH_INFO;
+                    sectorToExplore = -1;
+                    Util.addToIndicatorString("Switching mode to " + mode.toString());
                     break;
                 }
             }
@@ -172,6 +270,34 @@ public class Brat extends Robot {
         return false;
     }
 
+    public boolean weHaveNewSymmetryInfo() throws GameActionException {
+        return ((possibleSymmetries[0] == null) && sharedComms.getSymmetryPossible(0)) || 
+                ((possibleSymmetries[1] == null) && sharedComms.getSymmetryPossible(1)) || 
+                ((possibleSymmetries[2] == null) && sharedComms.getSymmetryPossible(2));
+    }
+
+    public int getNewSectorInfo(boolean delete) {
+        int sectorId;
+        for(int i = newSectorStartIdx; i < newSectorEndIdx; i++) {
+            // Check if sector is still not globally updated.
+            sectorId = newSectorInfos[i];
+            if(Util.sectorIsMarkedUnexploredGlobally(sectorId)) {
+                newSectorStartIdx++;
+            } else {
+                if(delete) {
+                    newSectorStartIdx++;
+                    // Not technically needed but added for peace of mind.
+                    if(Util.sectorIsMarkedExplored(sectorId)) {
+                        Util.markSectorExploredGlobally(sectorId);
+                    } else {
+                        Util.markSectorCheeseMineGlobally(sectorId);
+                    }
+                }
+                return sectorId;
+            }
+        }
+        return -1;
+    }
 
     public void run() throws GameActionException {
         super.run();
@@ -187,21 +313,27 @@ public class Brat extends Robot {
         boolean[] newInfos = new boolean[nearLocInfos.length];
         MapLocation bestCheese = null;
         int bestCheeseHeuristic = 0; // Cheese heuristic is cheese amount / moves to reach
+        int feature, symFeature;
+        MapLocation symLoc;
+        SymmetryType sym;
 
         for (int i = 0; i < nearLocInfos.length; i++) {
             MapInfo mi = nearLocInfos[i];
             MapLocation mapLoc = mi.getMapLocation();
-            if( mapInfos[mapLoc.x][mapLoc.y] == null) {
-                newInfos[i] = true;
-            }
-            mapInfos[mapLoc.x][mapLoc.y] = mi;
-            
+            int sectorId = Util.getSectorIdFromLocation(mapLoc);
+
             // also want to adjust cheese mine if we already see enough friendlies there
             if (mi.hasCheeseMine()) { //targetCheeseMine == null && 
+                if(Util.sectorIsMarkedUnexplored(sectorId)) {
+                    newSectorInfos[newSectorEndIdx] = sectorId;
+                    newSectorEndIdx++;
+                    Util.markSectorCheeseMine(sectorId);
+                }
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
                     targetLocation = targetCheeseMine;
+                    sectorToExplore = -1;
                 }
             }
             if(mi.getCheeseAmount() == 0){
@@ -213,13 +345,42 @@ public class Brat extends Robot {
                 bestCheeseHeuristic = cheeseHeuristic;
             }
 
+            if(mapInfos[mapLoc.x][mapLoc.y] == null) {
+                newInfos[i] = true;
+                int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
+                seenStatuses[sectorId] |= (1 << locIdx);
+                if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED && Util.sectorIsMarkedUnexplored(sectorId)) {
+                    newSectorInfos[newSectorEndIdx] = sectorId;
+                    newSectorEndIdx++;
+                    Util.markSectorExplored(sectorId);
+                }
+
+                if(!symmetryDetermined) {
+                    feature = Util.mapInfo2int(mi);
+
+                    for (int j = 0; j < possibleSymmetries.length; j++) {
+                        sym = possibleSymmetries[j];
+                        if (sym == null) continue;
+
+                        symLoc = Util.applySymmetry(mapLoc, sym);
+                        symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
+
+                        if (feature != symFeature) {
+                            System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[j] = null;
+                            newSymmetryInfo = true;
+                            mode = Mode.RETURNING_WITH_INFO;
+                            sectorToExplore = -1;
+                            Util.addToIndicatorString("Switching mode to " + mode.toString());
+                            break;
+                        }
+                    }
+                }
+            }
+            mapInfos[mapLoc.x][mapLoc.y] = mi;
         }
 
         Util.addToIndicatorString(mode.toString());
-
-        if(!symmetryDetermined) {
-            testSymmetries(nearLocInfos, newInfos);
-        }
 
         if(!rc.isMovementReady()){
             return;
@@ -232,7 +393,7 @@ public class Brat extends Robot {
                 targetLocation = null;
             }
             else if (bestCheese != null) {
-                nav.goTo(bestCheese, NavigationMode.BUGNAV);
+                this.nav.goTo(bestCheese, NavigationMode.BUGNAV);
             }
             else {
                 this.nav.circle(targetCheeseMine, 1,2);
@@ -249,32 +410,71 @@ public class Brat extends Robot {
             }
         }
 
-        if(mode == Mode.RETURNING_WITH_SYMMETRY_INFO) {
-            // If returning with symmetry info but that info is already known, switch back to exploring
-            if(((possibleSymmetries[0] != null) == comms.getSymmetryPossible(0)) && 
-               ((possibleSymmetries[1] != null) == comms.getSymmetryPossible(1)) && 
-               ((possibleSymmetries[2] != null) == comms.getSymmetryPossible(2))) {
+        if(mode == Mode.RETURNING_WITH_INFO) {
+            // If returning with symmetry / sector info but that info is already known, switch back to exploring.
+            boolean hasNewSymmetryInfo = weHaveNewSymmetryInfo();
+            int newSectorInfoIdx = getNewSectorInfo(false);
+            if(!hasNewSymmetryInfo && newSectorInfoIdx == -1){
                 mode = Mode.EXPLORING;
                 targetLocation = null;
-                Util.addToIndicatorString("NO NEW SYM INFO");
+                Util.addToIndicatorString("NO NEW INFO");
+                Util.log("No new info!");
             } else {
                 targetLocation = findNearestKrat(targetLocation);
                 Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
                 this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
                 if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
-                    comms.sendSymmetryInfo(possibleSymmetries);
-                    mode = Mode.EXPLORING;
-                    targetLocation = null; // should we set it back to the old cheese mine location?
+                    if(hasNewSymmetryInfo) {
+                        squeakingComms.sendSymmetryInfo(possibleSymmetries);
+                    }
+                    else if(newSectorInfoIdx != -1) {
+                        int newSectorInfoIdx1 = getNewSectorInfo(true);
+                        int newSectorInfoIdx2 = getNewSectorInfo(true);
+                        squeakingComms.sendSectorExplorationInfo(newSectorInfoIdx1, newSectorInfoIdx2);
+                    }
                 }
             }
         }
 
-        // If we are exploring and either have no target or have reached our target, pick a new random target
-        if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
-            targetLocation = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
-        }
+        if(mode == Mode.EXPLORING){
+            // Check if we're done exploring whatever we were exploring.
+            // TODO: Give up on sector exploration after some number of rounds (sector might be unreachable).
+            if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
+                if(!sectorStatusesGloballyUpdated[sectorToExplore]) {
+                    sectorToExplore = -1;
+                    mode = Mode.RETURNING_WITH_INFO;
+                    targetLocation = findNearestKrat(rc.getLocation());
+                    return;
+                }
+                sectorToExplore = -1;
+            }
 
-        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        Util.addToIndicatorString(targetLocation.toString());
+            // If we are exploring and either have no target or have reached our target, pick a new random target
+            if (sectorToExplore == -1){
+                Util.addToIndicatorString("Setting sec here");
+                // TODO: Get instructions from nearby krat on which sector to explore.
+                sectorToExplore = Util.getRandomUnexploredSector();
+                targetLocation = Util.getSectorCenter(sectorToExplore);
+            }
+            if(allSectorsExplored){
+                Util.addToIndicatorString("ALL SECTORS EXPLORED");
+                return;
+            }
+
+            // Setup scan
+            if(targetLocation == null) {
+                Util.addToIndicatorString("HOW IS IT STILL NULL?? " + sectorToExplore);
+            }
+            else if(Util.minMovesToReach(rc.getLocation(), targetLocation) == 2) {
+                int dx = Math.abs(rc.getLocation().x - targetLocation.x);
+                int dy = Math.abs(rc.getLocation().y - targetLocation.y);
+                if(dx != 1 && dy != 1 && rc.canTurn()) {
+                    rc.turn(rc.getLocation().directionTo(targetLocation));
+                }
+            } else {
+                this.nav.circle(targetLocation, 2, 2);
+                Util.addToIndicatorString("SEC: " + sectorToExplore + ", TG: " + targetLocation.toString());
+            }
+        }
     }
 }
