@@ -302,28 +302,25 @@ public class Brat extends Robot {
         int dmg = prevHealth - curHealth;
         prevHealth = curHealth;
 
-        // If we’re already evading, keep evading until ticks done or until we spot an enemy baby rat
         if (evadeTicks > 0) {
             if (canSeeAnyEnemyBabyRatNow()) {
-                evadeTicks = 0;      // stop evading; let normal attackLogic handle it
+                evadeTicks = 0;   
                 evadeScanStep = 0;
                 return false;
             }
             boolean acted = doEvadeScanThenOrbit();
             evadeTicks--;
-            return acted; // if we turned/moved, end turn so we don’t undo it with nav
+            return acted; 
         }
 
         if (dmg <= 0) return false;
 
-        // 50+ = likely cat scratch / trap: treat as panic (your existing cat logic can take over)
         if (dmg >= 50) {
             mode = Mode.RUN_AWAY_FROM_CAT;
             last_seen_cat = 0;
             return false;
         }
 
-        // dmg < 50: likely baby rat (or other small). If we can't see them, assume in blind adjacent tiles.
         if (!canSeeAnyEnemyBabyRatNow()) {
             evadeTicks = 3; // 3 turns of scan/orbit usually enough
             evadeScanStep = 0;
