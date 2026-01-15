@@ -82,8 +82,8 @@ public class Krat extends Robot{
     public void run() throws GameActionException {
         super.run();
 
-        // tryPanic();
-        // noteDeath();
+        tryPanic();
+        noteDeath();
         ///// COMMS FUNCTIONS /////
          
         // Update symmetry info.
