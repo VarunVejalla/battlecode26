@@ -71,7 +71,7 @@ public class Fuzzynav {
             Util.addToIndicatorString("FZN UNS: " + bestDirUnsenseable);
             return bestDirUnsenseable;
         } else {
-            System.out.println("FUZZY NAV FAILED TO FIND A MOVE DIRECTION");
+            // System.out.println("FUZZY NAV FAILED TO FIND A MOVE DIRECTION");
             Util.addToIndicatorString("FZN STUCK: " + targetLoc.toString());
         }
         return null;

@@ -41,7 +41,7 @@ public class Krat extends Robot{
             }
         }
         if(kratIndex == -1){
-            System.out.println("No available krat index!");
+            // System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
             rc.resign(); // should never happen
         }
@@ -81,7 +81,7 @@ public class Krat extends Robot{
         // If there's a krat that's been unresponsive for 5 rounds, mark it as dead.
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if(kratIndicatorRepetitions[i] >= 5) {
-                System.out.println("Krat " + i + " is dead.");
+                // System.out.println("Krat " + i + " is dead.");
                 aliveIndices[i] = 0;
                 kratIndicatorRepetitions[i] = 0;
                 comms.writeDeadAllyKrat(i);

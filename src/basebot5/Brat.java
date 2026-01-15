@@ -77,7 +77,7 @@ public class Brat extends Robot {
         Util.addToIndicatorString("hi my boi chicken");     
         if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
             // move away in opposite direction of the cat 
-            System.out.println(last_seen_cat_Location);
+            // System.out.println(last_seen_cat_Location);
             this.nav.moveAwayFrom(last_seen_cat_Location);
             last_seen_cat += 1;
         }
@@ -125,7 +125,7 @@ public class Brat extends Robot {
                 int symFeature = Util.mapInfo2int(symMapInfo);
 
                 if (feature != symFeature) {
-                    System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                    // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                     possibleSymmetries[i] = null;
                     newSymmetryInfo = true;
                     mode = Mode.RETURNING_WITH_SYMMETRY_INFO;
