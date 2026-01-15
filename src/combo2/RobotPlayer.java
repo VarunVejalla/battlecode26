@@ -30,16 +30,16 @@ public class RobotPlayer {
 
             try {
                 robot.run();
-                if (rc.getRoundNum() != currentTurn && rc.getRoundNum() > spawnedRound + 1) {
+                if (rc.getRoundNum() != currentTurn) {
                     System.out.println("BYTECODE EXCEEDED");
-//                    rc.resign();
+                    // Util.logError("BYTECODE EXCEEDED!!");
                 }
 
                 // End early for debugging.
-//                if (currentTurn > 30) {
-//                    System.out.println("Resigning early for debugging!");
-//                    rc.resign();
-//                }
+            //    if (currentTurn > 5) {
+            //        System.out.println("Resigning early for debugging!");
+            //        rc.resign();
+            //    }
             } catch (Exception e) {
                 e.printStackTrace();
             } finally {

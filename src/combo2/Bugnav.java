@@ -6,7 +6,6 @@ public class Bugnav {
     RobotController rc;
     Robot robot;
 
-    static int H,W;
     static final int IMPASSABLE = 0;
     static final int PASSABLE = 1;
     static final int DIRT = 2;
@@ -14,8 +13,6 @@ public class Bugnav {
     Bugnav(RobotController rc, Robot robot){
         this.rc = rc;
         this.robot = robot;
-        H = rc.getMapHeight(); W = rc.getMapWidth();
-        states = new int[W][H];
         lastDigRound = rc.getRoundNum();
     }
 
@@ -30,7 +27,6 @@ public class Bugnav {
     MapLocation prevTarget = null; //previous target
     Direction[] dirs = Direction.values();
 
-    int[][] states;
     int lastDigRound;
 
     MapLocation myLoc;
@@ -50,7 +46,7 @@ public class Bugnav {
         round = rc.getRoundNum();
 
         // Dig if there's no way to get closer other than by digging.
-        // boolean canDig = robot.mapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
+        // boolean canDig = robot.localMapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
         int currDist = myLoc.distanceSquaredTo(target);
         int closestReachableDist = Integer.MAX_VALUE;
 
@@ -61,13 +57,13 @@ public class Bugnav {
             }
         }
 
-        boolean canDig = robot.mapInfos != null && (closestReachableDist >= currDist);
+        boolean canDig = closestReachableDist >= currDist;
 
         for (Direction dir : Constants.directions){
             MapLocation adjLoc = myLoc.add(dir);
             // canDig &= rc.isActionReady();
             canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
-            // boolean canDig = rc.isActionReady() && robot.mapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
+            // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
 
             // TODO: Change this to also consider dirt.
             if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
@@ -76,8 +72,9 @@ public class Bugnav {
                 } else if(!rc.onTheMap(adjLoc)) {
                     moveArray[dir.ordinal()] = IMPASSABLE;
                 } else {
-                    // moveArray[dir.ordinal()] = (robot.mapInfos[adjLoc.x][adjLoc.y] != null && robot.mapInfos[adjLoc.x][adjLoc.y].isWall()) ? IMPASSABLE : PASSABLE;
-                    moveArray[dir.ordinal()] = (robot.mapInfos[adjLoc.x][adjLoc.y] != null && robot.mapInfos[adjLoc.x][adjLoc.y].isDirt()) ? PASSABLE : IMPASSABLE;
+                    // moveArray[dir.ordinal()] = (robot.localMapInfos[adjLoc.x][adjLoc.y] != null && robot.localMapInfos[adjLoc.x][adjLoc.y].mapInfo.isWall()) ? IMPASSABLE : PASSABLE;
+                    int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
+                    moveArray[dir.ordinal()] = (robot.localMapInfos[adjLocMapIdx] != null && robot.localMapInfos[adjLocMapIdx].mapInfo != null && robot.localMapInfos[adjLocMapIdx].mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
                     // if(rc.canSenseLocation(adjLoc)) {
                     //     RobotInfo info = rc.senseRobotAtLocation(adjLoc);
                     //     if(info != null && info.getType() == UnitType.BABY_RAT && info.getTeam() == robot.myTeam) {
@@ -100,6 +97,7 @@ public class Bugnav {
     }
 
     void turnAndMove(Direction dir) throws GameActionException {
+        Util.addToIndicatorString("Trying to move " + dir);
         if (dir == Direction.CENTER) return;
         if (rc.canTurn()) rc.turn(dir);
         MapLocation adjLoc = rc.getLocation().add(dir);
@@ -110,7 +108,6 @@ public class Bugnav {
         if(rc.canMove(dir)){
             rc.move(dir);
         }
-        Util.addToIndicatorString("Moving in: " + dir);
     }
 
     void debugMovement(){
@@ -308,10 +305,16 @@ public class Bugnav {
             if (rotateRight) state |= 1;
             else state |= 2;
         }
-        if (states[myLoc.x][myLoc.y] == state){
+
+        int myLocIdx = Util.getMapLocationAsInt(myLoc);
+        if(robot.localMapInfos[myLocIdx] == null) {
+            robot.localMapInfos[myLocIdx] = new LocalMapInfo(null, 0);
+        }
+
+        if (robot.localMapInfos[myLocIdx].state == state){
             resetPathfinding();
         }
 
-        states[myLoc.x][myLoc.y] = state;
+        robot.localMapInfos[myLocIdx].state = state;
     }
 }

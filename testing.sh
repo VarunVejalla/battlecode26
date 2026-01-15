@@ -118,6 +118,7 @@ consume_records() {
       [[ "$reason_lc" == *coin* ]] && kind="COIN"
 
       winner=""
+      echo $winner_line
       if [[ "$winner_line" == *"$TEAM1"* ]]; then
         winner="$TEAM1"
       elif [[ "$winner_line" == *"$TEAM2"* ]]; then

@@ -56,10 +56,7 @@ public class Brat extends Robot {
     boolean friendlyKratNearby;
     boolean enemyKratNearby;
 
-
-    
-
-    int[][] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
+    int[] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
 
     RobotInfo[] nearbyRobots;
     RobotInfo[] nearbyFriendlies = new RobotInfo[23]; // 22 is maximum number of sensed infos
@@ -68,12 +65,10 @@ public class Brat extends Robot {
 
     int friendlies, enemies, cats;
 
-
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
         mode = Mode.EXPLORING;
-        mapInfos = new MapInfo[rc.getMapWidth()][rc.getMapHeight()];
-        ignoringCheeseMines = new int[rc.getMapWidth()][rc.getMapHeight()];
+        ignoringCheeseMines = new int[numSectors];
     }
 
     // if it has been 10 rounds since you have last seen a cat, 
@@ -124,9 +119,9 @@ public class Brat extends Robot {
                 int feature = Util.mapInfo2int(mapInfo);
                 MapLocation loc = mapInfo.getMapLocation();
                 MapLocation symLoc = Util.applySymmetry(loc, sym);
-                MapInfo symMapInfo = mapInfos[symLoc.x][symLoc.y];
+                LocalMapInfo symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
                 if (symMapInfo == null) continue;
-                int symFeature = Util.mapInfo2int(symMapInfo);
+                int symFeature = Util.mapInfo2int(symMapInfo.mapInfo);
 
                 if (feature != symFeature) {
                     // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
@@ -379,7 +374,6 @@ public class Brat extends Robot {
 
         updateNearbyRobots();
 
-
         boolean movedWhileAttacking = attackLogic();
         if(movedWhileAttacking){
             return;
@@ -394,13 +388,18 @@ public class Brat extends Robot {
         for (int i = 0; i < nearLocInfos.length; i++) {
             MapInfo mi = nearLocInfos[i];
             MapLocation mapLoc = mi.getMapLocation();
-            if( mapInfos[mapLoc.x][mapLoc.y] == null) {
+            int mapLocIdx = Util.getMapLocationAsInt(mapLoc);
+            int sectorId = Util.getSectorIdFromLocation(mapLoc);
+            if(localMapInfos[mapLocIdx] == null) {
+                newInfos[i] = true;
+                localMapInfos[mapLocIdx] = new LocalMapInfo(mi, 0);
+            } else if(localMapInfos[mapLocIdx].mapInfo == null) {
                 newInfos[i] = true;
             }
-            mapInfos[mapLoc.x][mapLoc.y] = mi;
+            localMapInfos[mapLocIdx].mapInfo = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
-            if (mi.hasCheeseMine() && (ignoringCheeseMines[mapLoc.x][mapLoc.y] == 0 || rc.getRoundNum() - ignoringCheeseMines[mapLoc.x][mapLoc.y] > 50) && shouldGoCheeseMine(mapLoc)) { //targetCheeseMine == null && 
+            if (mi.hasCheeseMine() && (ignoringCheeseMines[sectorId] == 0 || rc.getRoundNum() - ignoringCheeseMines[sectorId] > 50) && shouldGoCheeseMine(mapLoc, sectorId)) { //targetCheeseMine == null && 
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
@@ -462,9 +461,7 @@ public class Brat extends Robot {
 
         if(mode == Mode.RETURNING_WITH_SYMMETRY_INFO) {
             // If returning with symmetry info but that info is already known, switch back to exploring
-            if(((possibleSymmetries[0] != null) == sharedComms.getSymmetryPossible(0)) && 
-               ((possibleSymmetries[1] != null) == sharedComms.getSymmetryPossible(1)) && 
-               ((possibleSymmetries[2] != null) == sharedComms.getSymmetryPossible(2))) {
+            if(!Util.weHaveNewSymmetryInfo()) {
                 mode = Mode.EXPLORING;
                 popLocation();
                 Util.addToIndicatorString("NO NEW SYM INFO");
@@ -527,16 +524,16 @@ public class Brat extends Robot {
         nearbyEnemies[enemies] = null;
     }
 
-    public boolean shouldGoCheeseMine(MapLocation cheesemine) throws GameActionException {
+    public boolean shouldGoCheeseMine(MapLocation cheesemine, int sectorId) throws GameActionException {
         if (myLoc.distanceSquaredTo(cheesemine) <= 6) {
-            ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
+            ignoringCheeseMines[sectorId] = 0;
             return true;
         }
         if (friendlies > 2 && rc.senseNearbyRobots(cheesemine, 6, myTeam).length > 2) {
-            ignoringCheeseMines[cheesemine.x][cheesemine.y] = rc.getRoundNum();
+            ignoringCheeseMines[sectorId] = rc.getRoundNum();
             return false;
         }
-        ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
+        ignoringCheeseMines[sectorId] = 0;
         return true;
     }
     

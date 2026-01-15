@@ -10,6 +10,16 @@ enum SymmetryType {
     ROTATIONAL
 }
 
+class LocalMapInfo {
+    MapInfo mapInfo;
+    int state; // Used in bugnav
+
+    public LocalMapInfo(MapInfo mapInfo, int state) {
+        this.mapInfo = mapInfo;
+        this.state = state;
+    }
+}
+
 public class Robot {
     RobotController rc;
     Navigation nav;
@@ -25,7 +35,7 @@ public class Robot {
     int roundSpawned;
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
     boolean symmetryDetermined = false;
-    MapInfo[][] mapInfos; 
+    LocalMapInfo[] localMapInfos; 
     // Sector statuses: bit of 1 corresponds to that cell being explored, bit of 0 unexplored. If the sector is -1, then there is a cheese mine there.
     // 0 1 2
     // 3 4 5
@@ -33,22 +43,25 @@ public class Robot {
     int numSectors;
     int[] seenStatuses;
     int[] sectorStatusesBuffer;
-    int[] sectorStatusesBufferGloballyUpdated;       
+    int[] sectorStatusesBufferGloballyUpdated;
+    int total_squares;
 
+    // 5k bytecode.
     public Robot(RobotController rc) throws GameActionException {
+        mapWidth = rc.getMapWidth();
+        mapHeight = rc.getMapHeight();
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         this.nav = new Navigation(rc, this);
+        localMapInfos = new LocalMapInfo[rc.getMapWidth() * rc.getMapHeight()];
         this.sharedComms = new SharedArrayComms(rc, this);
         this.squeakingComms = new SqueakingComms(rc, this);
         rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
         this.myLoc = rc.getLocation();
-        mapWidth = rc.getMapWidth();
-        mapHeight = rc.getMapHeight();
         numSectors = (mapWidth / Constants.SECTOR_WIDTH) * (mapHeight / Constants.SECTOR_HEIGHT);
         seenStatuses = new int[numSectors];
         sectorStatusesBuffer = new int[numSectors / 5 + 1]; // +1 for ceiling
