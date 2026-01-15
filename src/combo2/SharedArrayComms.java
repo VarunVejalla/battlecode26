@@ -29,8 +29,8 @@ class AllyKratInfo {
 
 public class SharedArrayComms {
 
-    static RobotController rc;
-    static Robot robot;
+    RobotController rc;
+    Robot robot;
 
     public SharedArrayComms(RobotController rc, Robot robot) {
         this.rc = rc;
@@ -95,12 +95,6 @@ public class SharedArrayComms {
         (SECTOR_INFO_EXPLORED) << 8,
     };
 
-    static final int SECTOR_INFO_EXPLORED_MASKS_0 = SECTOR_INFO_EXPLORED_MASKS[0];
-    static final int SECTOR_INFO_EXPLORED_MASKS_1 = SECTOR_INFO_EXPLORED_MASKS[1];
-    static final int SECTOR_INFO_EXPLORED_MASKS_2 = SECTOR_INFO_EXPLORED_MASKS[2];
-    static final int SECTOR_INFO_EXPLORED_MASKS_3 = SECTOR_INFO_EXPLORED_MASKS[3];
-    static final int SECTOR_INFO_EXPLORED_MASKS_4 = SECTOR_INFO_EXPLORED_MASKS[4];
-
     static final int[] SECTOR_INFO_CHEESE_MINE_MASKS = {
         (SECTOR_INFO_CHEESE_MINE),
         (SECTOR_INFO_CHEESE_MINE) << 2,
@@ -108,12 +102,6 @@ public class SharedArrayComms {
         (SECTOR_INFO_CHEESE_MINE) << 6,
         (SECTOR_INFO_CHEESE_MINE) << 8,
     };
-
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_0 = SECTOR_INFO_CHEESE_MINE_MASKS[0];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_1 = SECTOR_INFO_CHEESE_MINE_MASKS[1];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_2 = SECTOR_INFO_CHEESE_MINE_MASKS[2];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_3 = SECTOR_INFO_CHEESE_MINE_MASKS[3];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_4 = SECTOR_INFO_CHEESE_MINE_MASKS[4];
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
         Our Krat locations: bits 0-64
@@ -185,24 +173,21 @@ public class SharedArrayComms {
         return tab;
     }
 
-    // 600 bytecode. Can unroll this for speedup?
-    public void publishMySectorInfo() {
+    // Can unroll this for speedup?
+    public void readSectorInfo() {
         int tab = getSectorTab();
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
         int bufferIdx = SECTOR_INFO_BUFFER_START_IDX;
         int bufferOffset = tab * SECTOR_NUM_BUFFER_INTS - SECTOR_INFO_BUFFER_START_IDX;
         for(int startSectorId = tabStartSectorId; startSectorId < tabEndSectorId; startSectorId += 5) {
-            // Had to split up these methods since they were too large T_T.
-            // Unrolled.unrollSectorStatusUpdate1(robot, startSectorId, sharedArrayBuffer[bufferIdx]);
-            // Unrolled.unrollSectorStatusUpdate2(robot, startSectorId, sharedArrayBuffer[bufferIdx]);
             robot.sectorStatusesBuffer[bufferOffset + bufferIdx] |= sharedArrayBuffer[bufferIdx];
             robot.sectorStatusesBufferGloballyUpdated[bufferOffset + bufferIdx] |= (sharedArrayBuffer[bufferIdx]);
             bufferIdx++;
         }
     }
 
-    // 4.3k bytecode T_T. Can unroll this for speedup.
+    // 550 bytecode. Can unroll this for speedup.
     public void writeMySectorInfoTab(int tab) {
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);

@@ -29,6 +29,7 @@ public class Krat extends Robot{
     int kratIndex = -1;
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
+    int prevRoundSectorInfoTab = -1;
 
     // --- income tracking ---
     int lastGlobalCheese = 2500;
@@ -47,9 +48,6 @@ public class Krat extends Robot{
 
     // Define “low income”
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
-
-
-
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
@@ -121,6 +119,16 @@ public class Krat extends Robot{
             squeakingComms.processSqueak(msg.getBytes());
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);
+
+        // Write sector info
+        int currentSectorTab = sharedComms.getSectorTab();
+        if(prevRoundSectorInfoTab != -1 && currentSectorTab == prevRoundSectorInfoTab) {
+            currentSectorTab = (currentSectorTab + 1) % sharedComms.numSectorTabs();
+        }
+        sharedComms.writeSectorTab(currentSectorTab);
+        sharedComms.writeMySectorInfoTab(currentSectorTab);
+        prevRoundSectorInfoTab = currentSectorTab;
+        Util.addToIndicatorString("Wrote sector tab: " + currentSectorTab);
 
         // Check for dead krats.
         String otherKratLocations = "";
