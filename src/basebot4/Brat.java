@@ -337,7 +337,7 @@ public class Brat extends Robot {
 
     public void run() throws GameActionException {
         super.run();
-        if (handleUnseenBabyRatDamage()) return;
+        handleUnseenBabyRatDamage();
 
         tryPickupAdjacentCheese();
 
