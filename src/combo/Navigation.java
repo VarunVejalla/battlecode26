@@ -1,4 +1,4 @@
-package basebot2;
+package combo;
 
 import battlecode.common.*;
 
@@ -121,6 +121,4 @@ public class Navigation {
             }
         }
     }
-
-    
 }

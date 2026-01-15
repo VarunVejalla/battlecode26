@@ -1,7 +1,6 @@
-package basebot2;
+package basebot5;
 
 import battlecode.common.*;
-import battlecode.schema.RobotType;
 
 public class Krat extends Robot{
     final static MapLocation[] relativeBuildLocs = {
@@ -27,6 +26,8 @@ public class Krat extends Robot{
             new MapLocation(-1, -2)
     };
 
+    boolean alive = true;
+    int prevHealth = 500;
     int kratIndex = -1;
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
@@ -41,16 +42,48 @@ public class Krat extends Robot{
                 break;
             }
         }
+        // comms.incrementKrats();
         if(kratIndex == -1){
             System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
             rc.resign(); // should never happen
         }
     }
+    private void tryPanic(){
+        int num = comms.numberKrats();
+        int curHealth = rc.getHealth();
+        int dhealth = prevHealth - curHealth;
+        if(num == 1){
+            int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
+            if(comms.panicked() == 0){
+                if(curHealth <= 100){
+                    comms.panic();
+                } else{
+                    if(roundsToDeath < 10){
+                        comms.panic();
+                    }
+                }
+            } else{
+                if(curHealth > 100 && roundsToDeath >=10){
+                    comms.unpanic();
+                }
+            }
+        } else{
+            comms.unpanic();
+        }
+    }
+    private void noteDeath(){
+        if(rc.getHealth() <= 100 && alive == true){
+            alive = false;
+            comms.decrementKrats();
+        }
+    }
 
     public void run() throws GameActionException {
         super.run();
 
+        // tryPanic();
+        // noteDeath();
         ///// COMMS FUNCTIONS /////
          
         // Update symmetry info.
@@ -101,7 +134,7 @@ public class Krat extends Robot{
         Util.addToIndicatorString("GCC: " + rc.getGlobalCheese());
         MapLocation buildLoc;
 
-        if(rc.getCurrentRatCost() * 10 < rc.getGlobalCheese()){
+        if(rc.getCurrentRatCost() * 3 < rc.getGlobalCheese()){
             for(MapLocation relLoc : relativeBuildLocs){
                 buildLoc = myLoc.translate(relLoc.x, relLoc.y);
                 if(rc.canBuildRat(buildLoc)){ // cheese economy is scarce
@@ -109,6 +142,7 @@ public class Krat extends Robot{
                 }
             }
         }
+
         // Krat attack logic.
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
         Util.addToIndicatorString("NE: " + nearbyEnemies.length);
@@ -130,8 +164,10 @@ public class Krat extends Robot{
                 Util.addToIndicatorString("ATK: " + bestTarget);
             }
         }
+
         
         //Krat escape logic.
+
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
         //to do - add indicator string
         if(nearbyCats.length > 0){
@@ -167,4 +203,5 @@ public class Krat extends Robot{
             }
         }
     }
+
 }

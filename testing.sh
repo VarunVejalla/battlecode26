@@ -9,7 +9,7 @@ set -uo pipefail
 if [[ $# -ne 2 ]]; then
   echo "Usage: $0 TEAM1 TEAM2" >&2
   exit 1
-fi
+fi  
 
 TEAM1="$1"
 TEAM2="$2"

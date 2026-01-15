@@ -1,4 +1,4 @@
-package basebot2;
+package commsbot;
 
 import battlecode.common.Clock;
 import battlecode.common.RobotController;
@@ -30,16 +30,15 @@ public class RobotPlayer {
 
             try {
                 robot.run();
-                if (rc.getRoundNum() != currentTurn && rc.getRoundNum() > spawnedRound + 1) {
-                    System.out.println("BYTECODE EXCEEDED");
-//                    rc.resign();
-                }
+                // if (rc.getRoundNum() != currentTurn) {
+                //     Util.logError("BYTECODE EXCEEDEDD!!!");
+                //     // System.out.println("BYTECODE EXCEEDEDD!!!");
+                // }
 
                 // End early for debugging.
-//                if (currentTurn > 30) {
-//                    System.out.println("Resigning early for debugging!");
-//                    rc.resign();
-//                }
+                // if (currentTurn > 50) {
+                //     Util.logError("Resigning early for debugging!");
+                // }
             } catch (Exception e) {
                 e.printStackTrace();
             } finally {
