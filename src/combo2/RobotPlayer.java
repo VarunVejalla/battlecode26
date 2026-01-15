@@ -17,8 +17,6 @@ public class RobotPlayer {
      **/
     @SuppressWarnings("unused")
     public static void run(RobotController rc) throws Exception {
-        int spawnedRound = rc.getRoundNum();
-
         Robot robot = switch (rc.getType()) {
             case BABY_RAT -> new Brat(rc);
             case RAT_KING -> new Krat(rc);

@@ -364,3 +364,18 @@ task zipForSubmit(type: Zip) {
   destinationDirectory = project.projectDir
   from sourceSets.main.allSource
 }
+
+
+task printRuntimeClasspath {
+  description 'Prints the runtime classpath for launching java directly.'
+  doLast {
+    println sourceSets.main.runtimeClasspath.asPath
+  }
+}
+
+task printClassesDirs {
+  description 'Prints the compiled classes output path(s).'
+  doLast {
+    println sourceSets.main.output.classesDirs.getAsPath()
+  }
+}

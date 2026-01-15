@@ -308,7 +308,7 @@ public class Bugnav {
 
         int myLocIdx = Util.getMapLocationAsInt(myLoc);
         if(robot.localMapInfos[myLocIdx] == null) {
-            robot.localMapInfos[myLocIdx] = new LocalMapInfo(null, 0);
+            robot.localMapInfos[myLocIdx] = new LocalMapInfo(null, -1, 0);
         }
 
         if (robot.localMapInfos[myLocIdx].state == state){

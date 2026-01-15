@@ -130,9 +130,9 @@ public class Util {
     }
 
     // Sectors are 3x3 grids. Idxs are as follows:
-    // 0 1 2
-    // 3 4 5
     // 6 7 8
+    // 3 4 5
+    // 0 1 2
     public static int getSectorCellIndexFromLocation(MapLocation loc) {
         int sectorX = loc.x % Constants.SECTOR_WIDTH;
         int sectorY = loc.y % Constants.SECTOR_HEIGHT;
@@ -243,9 +243,9 @@ public class Util {
     }
 
     public static void log(String str) {
-        // if(rc.getID() == 11716) {
-        //     System.out.println(str);
-        // }
+        if(rc.getID() == 13766) {
+            System.out.println(str);
+        }
 //         if(Constants.MUTE || (rc.getID() != Constants.DEBUG_BOT_ID)){
 // //        if(Constants.MUTE){
 // //        if(true){
