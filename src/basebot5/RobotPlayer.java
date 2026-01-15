@@ -1,4 +1,4 @@
-package basebot2;
+package basebot5;
 
 import battlecode.common.Clock;
 import battlecode.common.RobotController;

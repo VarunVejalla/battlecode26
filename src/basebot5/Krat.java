@@ -1,7 +1,6 @@
-package basebot2;
+package basebot5;
 
 import battlecode.common.*;
-import battlecode.schema.RobotType;
 
 public class Krat extends Robot{
     final static MapLocation[] relativeBuildLocs = {
@@ -101,7 +100,7 @@ public class Krat extends Robot{
         Util.addToIndicatorString("GCC: " + rc.getGlobalCheese());
         MapLocation buildLoc;
 
-        if(rc.getCurrentRatCost() * 10 < rc.getGlobalCheese()){
+        if(rc.getCurrentRatCost() * 3 < rc.getGlobalCheese()){
             for(MapLocation relLoc : relativeBuildLocs){
                 buildLoc = myLoc.translate(relLoc.x, relLoc.y);
                 if(rc.canBuildRat(buildLoc)){ // cheese economy is scarce
@@ -109,6 +108,7 @@ public class Krat extends Robot{
                 }
             }
         }
+
         // Krat attack logic.
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
         Util.addToIndicatorString("NE: " + nearbyEnemies.length);
@@ -130,8 +130,10 @@ public class Krat extends Robot{
                 Util.addToIndicatorString("ATK: " + bestTarget);
             }
         }
+
         
         //Krat escape logic.
+
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
         //to do - add indicator string
         if(nearbyCats.length > 0){
@@ -167,4 +169,5 @@ public class Krat extends Robot{
             }
         }
     }
+
 }
