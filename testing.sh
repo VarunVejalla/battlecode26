@@ -3,6 +3,7 @@
 # example call: [./testing.sh basebot3 basebot4]
 # it will run both sides
 
+START_TIME=$(date +%s)
 
 set -uo pipefail
 
@@ -167,3 +168,11 @@ echo "[INFO] Parsed match records seen: $matches_seen ; gradle failures: $gradle
 if [[ "$TOTAL" -ne "$EXPECTED" ]]; then
   echo "Warning: counted $TOTAL matches, expected $EXPECTED. This usually means the log format differs, or some matches did not emit the expected [server] lines." >&2
 fi
+
+
+END_TIME=$(date +%s)
+ELAPSED=$((END_TIME - START_TIME))
+
+echo
+echo "========== TIMING =========="
+echo "Total wall time: ${ELAPSED} seconds"
