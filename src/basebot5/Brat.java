@@ -369,11 +369,16 @@ public class Brat extends Robot {
             mapInfos[mapLoc.x][mapLoc.y] = mi;
             
             // also want to adjust cheese mine if we already see enough friendlies there
-            if (mi.hasCheeseMine() && (ignoringCheeseMines[mapLoc.x][mapLoc.y] == 0 || rc.getRoundNum() - ignoringCheeseMines[mapLoc.x][mapLoc.y] > 50) && shouldGoCheeseMine(mapLoc)) { //targetCheeseMine == null && 
-                targetCheeseMine = mapLoc;
-                if (mode == Mode.EXPLORING) {
-                    mode = Mode.MINING;
-                    pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
+            // if (mi.hasCheeseMine() && (ignoringCheeseMines[mapLoc.x][mapLoc.y] == 0 || rc.getRoundNum() - ignoringCheeseMines[mapLoc.x][mapLoc.y] > 50) && shouldGoCheeseMine(mapLoc)) { //targetCheeseMine == null && 
+            if (mi.hasCheeseMine() && (ignoringCheeseMines[mapLoc.x][mapLoc.y] == 0 || rc.getRoundNum() - ignoringCheeseMines[mapLoc.x][mapLoc.y] > 50)) { //targetCheeseMine == null && 
+                Util.addToIndicatorString("THINKING ABT IT");
+                if(shouldGoCheeseMine(mapLoc)){
+                    Util.addToIndicatorString("SHOULD GO");
+                    targetCheeseMine = mapLoc;
+                    if (mode == Mode.EXPLORING) {
+                        mode = Mode.MINING;
+                        pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
+                    }
                 }
             }
             if(mi.getCheeseAmount() == 0){

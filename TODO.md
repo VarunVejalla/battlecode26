@@ -35,3 +35,6 @@
 - [J] Krats move away from cats
 - [ ] Krats build dirt in the path of cats so its harder for them to get to you.
 - [ ] Terraforming zig zag pattern to block off cats.
+
+Improve symmetry bytecode.
+Add back in exploration code.
