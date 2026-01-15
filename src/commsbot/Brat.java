@@ -535,11 +535,49 @@ public class Brat extends Robot {
 
         Util.logBytecode("after some logic");
 
+        // if(mode == Mode.RETURNING_WITH_INFO) {
+        //     boolean hasNewSymmetryInfo = weHaveNewSymmetryInfo();
+        //     boolean hasNewSectorInfo = getNewSectorInfo(false) != -1;
+        //     // If returning with symmetry / sector info but that info is already known, switch back to exploring
+        //     if(!hasNewSymmetryInfo && !hasNewSectorInfo){
+        //         mode = Mode.EXPLORING;
+        //         popLocation();
+        //         Util.addToIndicatorString("NO NEW INFO");
+        //     } else {
+        //         targetLocation = findNearestKrat(targetLocation);
+        //         Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+        //         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        //         if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+
+        //             // Send new info once we're within the squeak radius.
+        //             if(hasNewSymmetryInfo) {
+        //                 squeakingComms.sendSymmetryInfo(possibleSymmetries);
+        //             }
+        //             else if(hasNewSectorInfo) {
+        //                 int newSectorInfoIdx1 = getNewSectorInfo(true);
+        //                 int newSectorInfoIdx2 = getNewSectorInfo(true);
+        //                 squeakingComms.sendSectorExplorationInfo(newSectorInfoIdx1, newSectorInfoIdx2);
+        //             }
+
+        //             // Check if we're done sending info.
+
+        //             hasNewSymmetryInfo = weHaveNewSymmetryInfo();
+        //             hasNewSectorInfo = getNewSectorInfo(false) != -1;
+
+        //             if(!hasNewSymmetryInfo && !hasNewSectorInfo){
+        //                 Util.addToIndicatorString("FINISHED SENDING INFO");
+        //                 mode = Mode.EXPLORING;
+        //                 popLocation();
+        //                 return;
+        //             }
+        //         }
+        //     }
+        // }
+
         if(mode == Mode.RETURNING_WITH_INFO) {
             boolean hasNewSymmetryInfo = weHaveNewSymmetryInfo();
-            boolean hasNewSectorInfo = getNewSectorInfo(false) != -1;
             // If returning with symmetry / sector info but that info is already known, switch back to exploring
-            if(!hasNewSymmetryInfo && !hasNewSectorInfo){
+            if(!hasNewSymmetryInfo) {
                 mode = Mode.EXPLORING;
                 popLocation();
                 Util.addToIndicatorString("NO NEW INFO");
@@ -553,18 +591,11 @@ public class Brat extends Robot {
                     if(hasNewSymmetryInfo) {
                         squeakingComms.sendSymmetryInfo(possibleSymmetries);
                     }
-                    else if(hasNewSectorInfo) {
-                        int newSectorInfoIdx1 = getNewSectorInfo(true);
-                        int newSectorInfoIdx2 = getNewSectorInfo(true);
-                        squeakingComms.sendSectorExplorationInfo(newSectorInfoIdx1, newSectorInfoIdx2);
-                    }
 
                     // Check if we're done sending info.
-
                     hasNewSymmetryInfo = weHaveNewSymmetryInfo();
-                    hasNewSectorInfo = getNewSectorInfo(false) != -1;
 
-                    if(!hasNewSymmetryInfo && !hasNewSectorInfo){
+                    if(!hasNewSymmetryInfo){
                         Util.addToIndicatorString("FINISHED SENDING INFO");
                         mode = Mode.EXPLORING;
                         popLocation();

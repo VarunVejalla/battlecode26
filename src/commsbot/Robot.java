@@ -71,7 +71,7 @@ public class Robot {
                        (possibleSymmetries[1] != null ? 1 : 0) +
                        (possibleSymmetries[2] != null ? 1 : 0);
         symmetryDetermined = (numPossSymmetries <= 1);
-        sharedComms.publishMySectorInfo();
+        // sharedComms.publishMySectorInfo();
         Util.logBytecode("End of robot run");
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }

@@ -97,7 +97,7 @@ public class Brat extends Robot {
         int minDist = 61;
         MapLocation bestLoc = null;
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo kratInfo = comms.getAllyKratLoc(i);
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
             if (kratInfo == null) continue;
             if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
             int dist = Util.minMovesToReach(rc.getLocation(), kratInfo.location);
@@ -462,9 +462,9 @@ public class Brat extends Robot {
 
         if(mode == Mode.RETURNING_WITH_SYMMETRY_INFO) {
             // If returning with symmetry info but that info is already known, switch back to exploring
-            if(((possibleSymmetries[0] != null) == comms.getSymmetryPossible(0)) && 
-               ((possibleSymmetries[1] != null) == comms.getSymmetryPossible(1)) && 
-               ((possibleSymmetries[2] != null) == comms.getSymmetryPossible(2))) {
+            if(((possibleSymmetries[0] != null) == sharedComms.getSymmetryPossible(0)) && 
+               ((possibleSymmetries[1] != null) == sharedComms.getSymmetryPossible(1)) && 
+               ((possibleSymmetries[2] != null) == sharedComms.getSymmetryPossible(2))) {
                 mode = Mode.EXPLORING;
                 popLocation();
                 Util.addToIndicatorString("NO NEW SYM INFO");
@@ -473,7 +473,7 @@ public class Brat extends Robot {
                 Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
                 this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
                 if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
-                    comms.sendSymmetryInfo(possibleSymmetries);
+                    squeakingComms.sendSymmetryInfo(possibleSymmetries);
                     mode = Mode.EXPLORING;
                     // targetLocation = null; // should we set it back to the old cheese mine location?
                     popLocation();

@@ -42,7 +42,7 @@ public class Krat extends Robot{
                 break;
             }
         }
-        comms.incrementKrats();
+        // comms.incrementKrats();
         if(kratIndex == -1){
             System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
@@ -82,8 +82,8 @@ public class Krat extends Robot{
     public void run() throws GameActionException {
         super.run();
 
-        tryPanic();
-        noteDeath();
+        // tryPanic();
+        // noteDeath();
         ///// COMMS FUNCTIONS /////
          
         // Update symmetry info.

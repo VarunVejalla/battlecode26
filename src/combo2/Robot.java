@@ -13,7 +13,8 @@ enum SymmetryType {
 public class Robot {
     RobotController rc;
     Navigation nav;
-    Comms comms;
+    SharedArrayComms sharedComms;
+    SqueakingComms squeakingComms;
     MapLocation myLoc; // current loc of robot
     MapInfo myLocInfo;
     int mapWidth, mapHeight;
@@ -25,7 +26,14 @@ public class Robot {
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
     boolean symmetryDetermined = false;
     MapInfo[][] mapInfos; 
-       
+    // Sector statuses: bit of 1 corresponds to that cell being explored, bit of 0 unexplored. If the sector is -1, then there is a cheese mine there.
+    // 0 1 2
+    // 3 4 5
+    // 6 7 8
+    int numSectors;
+    int[] seenStatuses;
+    int[] sectorStatusesBuffer;
+    int[] sectorStatusesBufferGloballyUpdated;       
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
@@ -34,20 +42,24 @@ public class Robot {
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         this.nav = new Navigation(rc, this);
-        this.comms = new Comms(rc, this);
+        this.sharedComms = new SharedArrayComms(rc, this);
+        this.squeakingComms = new SqueakingComms(rc, this);
         rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
         this.myLoc = rc.getLocation();
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
-        comms.updateBuffer();
+        numSectors = (mapWidth / Constants.SECTOR_WIDTH) * (mapHeight / Constants.SECTOR_HEIGHT);
+        seenStatuses = new int[numSectors];
+        sectorStatusesBuffer = new int[numSectors / 5 + 1]; // +1 for ceiling
+        sectorStatusesBufferGloballyUpdated = new int[numSectors / 5 + 1]; // +1 for ceiling
     }
 
     public void run() throws GameActionException {
         indicatorString = "";
         myLoc = rc.getLocation();
-        comms.updateBuffer();
-        comms.updateSymmetryInfoSharedArray();
+        sharedComms.updateBuffer();
+        sharedComms.updateSymmetryInfo();
         int numPossSymmetries = (possibleSymmetries[0] != null ? 1 : 0) +
                        (possibleSymmetries[1] != null ? 1 : 0) +
                        (possibleSymmetries[2] != null ? 1 : 0);

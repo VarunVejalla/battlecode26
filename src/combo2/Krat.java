@@ -54,9 +54,9 @@ public class Krat extends Robot{
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if (comms.getAllyKratLoc(i) == null) {
-                comms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1), i);
-                comms.commitWrite();
+            if (sharedComms.getAllyKratLoc(i) == null) {
+                sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1), i);
+                sharedComms.commitWrite();
                 kratIndex = i;
                 break;
             }
@@ -118,15 +118,15 @@ public class Krat extends Robot{
         // TODO: Filter out squeaks from opposing team.
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
-            comms.updateSymmetryInfo(msg.getBytes(), possibleSymmetries);
+            squeakingComms.processSqueak(msg.getBytes());
         }
-        comms.writeSymmetryInfoSharedArray(possibleSymmetries);
+        sharedComms.writeSymmetryInfo(possibleSymmetries);
 
         // Check for dead krats.
         String otherKratLocations = "";
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if(i == kratIndex) continue; // skip self
-            AllyKratInfo kratInfo = comms.getAllyKratLoc(i);
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
             if(kratInfo == null) {
                 aliveIndices[i] = 0;
                 continue;
@@ -146,7 +146,7 @@ public class Krat extends Robot{
                 // System.out.println("Krat " + i + " is dead.");
                 aliveIndices[i] = 0;
                 kratIndicatorRepetitions[i] = 0;
-                comms.writeDeadAllyKrat(i);
+                sharedComms.writeDeadAllyKrat(i);
                 otherKratLocations += "Krat " + i + ": DEAD | ";
             }
         }
@@ -155,8 +155,8 @@ public class Krat extends Robot{
 
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
-        comms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
-        comms.commitWrite();
+        sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
+        sharedComms.commitWrite();
 
         updateIncomeModel();
 
