@@ -145,12 +145,9 @@ public class Brat extends Robot {
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
-        Util.logBytecode("BC start");
         mode = Mode.EXPLORING;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
-        Util.logBytecode("BC");
         newSectorInfos = new ArrayList(10); // 50 bytecode.
-        Util.logBytecode("BC end");
     }
 
     // if it has been 10 rounds since you have last seen a cat, 
@@ -479,40 +476,29 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
         super.run();
 
-        Util.logBytecode("BR start");
-
         handleUnseenBabyRatDamage();
-
-        Util.logBytecode("BR");
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
-        Util.logBytecode("BR");
-
         updateNearbyRobots(); // 200 bytecode
-
-        Util.logBytecode("BR");
 
         boolean movedWhileAttacking = attackLogic();
         if(movedWhileAttacking){
             return;
         }
 
-        Util.logBytecode("BR");
-
         Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
         MapLocation bestCheese = null;
         int bestCheeseHeuristic = 0; // Cheese heuristic is cheese amount / moves to reach
 
-        Util.logBytecode("BR");
-
-        // 3k bytecode
+        // 7k bytecode if processing symmetries, 3k bytecode if not.
         MapInfo mi;
         LocalMapInfo symMapInfo;
         MapLocation mapLoc, symLoc;
         int sectorId, mapLocIdx, feature, symFeature;
         boolean is_new_info;
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
         boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && !symmetryDetermined;
         for (int i = 0; i < nearLocInfos.length; i++) {
             mi = nearLocInfos[i];
@@ -627,15 +613,6 @@ public class Brat extends Robot {
         }
         Util.addToIndicatorString(mode.toString());
 
-        Util.logBytecode("BR before symmetry");
-
-        // 4.7k bytecode
-        // if(!symmetryDetermined) {
-        //     testSymmetries(nearLocInfos, newInfos);
-        // }
-
-        Util.logBytecode("BR");
-
         if(!rc.isMovementReady()){
             return;
         }
@@ -665,8 +642,6 @@ public class Brat extends Robot {
             }
         }
 
-        Util.logBytecode("BR");
-
         if(mode == Mode.RETURNING_WITH_SYMMETRY_INFO) {
             // If returning with symmetry info but that info is already known, switch back to exploring
             if(!Util.weHaveNewSymmetryInfo()) {
@@ -689,8 +664,6 @@ public class Brat extends Robot {
             }
         }
 
-        Util.logBytecode("BR");
-
         if(mode == Mode.RUN_AWAY_FROM_CAT){
             Util.addToIndicatorString(mode.toString());
 
@@ -703,12 +676,8 @@ public class Brat extends Robot {
             targetLocation = getRandomLocation();
         }
 
-        Util.logBytecode("BR");
-
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
-
-        Util.logBytecode("BR end");
     }
 
     public void updateNearbyRobots() {
