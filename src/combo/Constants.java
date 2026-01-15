@@ -1,4 +1,4 @@
-package basebot_tests;
+package combo;
 
 import battlecode.common.Direction;
 

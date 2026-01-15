@@ -1,6 +1,7 @@
-package fewerratspermine;
+package combo;
 
 import battlecode.common.*;
+import scala.concurrent.impl.FutureConvertersImpl.P;
 
 enum Mode {
     EXPLORING,
@@ -51,6 +52,9 @@ public class Brat extends Robot {
     int evadeTicks = 0;    
     int evadeScanStep = 0;              // how many steps left in the evade routine
     boolean evadeClockwise = true;      // pick a direction so we don't jitter
+
+    boolean friendlyKratNearby;
+    boolean enemyKratNearby;
 
 
     
@@ -155,36 +159,47 @@ public class Brat extends Robot {
             // }
         }
 
-
+        
 
         // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
         int worstBratHealth = 0;
         MapLocation bestBratToRatnap = null;
+
+        int enemyX = 0;
+        int enemyY = 0;
+
         for(RobotInfo info : nearbyEnemies) {
             if (info == null) {
                 break;
-            } else if(info.getType() == UnitType.RAT_KING){
-                Util.addToIndicatorString("Attack Mode: " + info.getLocation());
-                Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
-                MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
-                if(rc.canAttack(attackLoc)){
-                    rc.attack(attackLoc);
-                }
-                return true;
+            } else {
+                enemyX += info.getLocation().x;
+                enemyY += info.getLocation().y;
+                if(info.getType() == UnitType.RAT_KING){
+                    Util.addToIndicatorString("Attack Mode: " + info.getLocation());
+                    Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                    MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
+                    if(rc.canAttack(attackLoc)){
+                        rc.attack(attackLoc);
+                    }
+                    return true;
 
-            } else if(info.getType() == UnitType.BABY_RAT){
-                if(info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
-                    bestBratHealth = info.getHealth();
-                    bestBratToAttack = info.getLocation();
-                }
-                if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
-                    worstBratHealth = info.getHealth();
-                    bestBratToRatnap = info.getLocation();
+                } else if(info.getType() == UnitType.BABY_RAT){
+                    if(info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
+                        bestBratHealth = info.getHealth();
+                        bestBratToAttack = info.getLocation();
+                    }
+                    if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
+                        worstBratHealth = info.getHealth();
+                        bestBratToRatnap = info.getLocation();
+                    }
                 }
             }
         }
+
+
+        myLoc = rc.getLocation();
 
         if (bestBratToRatnap != null) {
             if (rc.canCarryRat(bestBratToRatnap)) {
@@ -199,7 +214,21 @@ public class Brat extends Robot {
             }
         }
 
-        if(bestBratToAttack != null){
+        if (enemies > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
+            enemyX /= enemies;
+            enemyY /= enemies;
+            Direction[] trapBuilding = Util.closeDirections(myLoc.directionTo(new MapLocation(enemyX, enemyY)));
+            MapLocation trapLoc;
+            for (Direction dir : trapBuilding) {
+                trapLoc = myLoc.add(dir);
+                if (rc.canPlaceRatTrap(trapLoc)) {
+                    rc.placeRatTrap(trapLoc);
+                    break;
+                }
+            }
+        }
+
+        if(rc.isActionReady() && bestBratToAttack != null){
             Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
             if(rc.canAttack(bestBratToAttack)){
                 rc.attack(bestBratToAttack);
@@ -212,22 +241,24 @@ public class Brat extends Robot {
                 return true;
             }
         }
+        if (rc.isActionReady() && cats > 0) {
+            // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
+            MapLocation bestCatToAttack = null;
+            int bestCatHealth = Integer.MAX_VALUE;
+            for(RobotInfo info : nearbyCats) {
+                if (info == null) {
+                    break;
+                } else if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
+                    bestCatHealth = info.getHealth();
+                    bestCatToAttack = info.getLocation();
+                }
+            }
 
-        // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
-        MapLocation bestCatToAttack = null;
-        int bestCatHealth = Integer.MAX_VALUE;
-        for(RobotInfo info : nearbyCats) {
-            if (info == null) {
-                break;
-            } else if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
-                bestCatHealth = info.getHealth();
-                bestCatToAttack = info.getLocation();
+            if(bestCatToAttack != null) {
+                rc.attack(bestCatToAttack);
             }
         }
-
-        if(bestCatToAttack != null) {
-            rc.attack(bestCatToAttack);
-        }
+        
 
         return false;
     }
@@ -380,7 +411,7 @@ public class Brat extends Robot {
                 continue;
             }
             int cheeseHeuristic = mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
-            if (cheeseHeuristic > bestCheeseHeuristic) {//} || (cheeseHeuristic == bestCheeseHeuristic)) {
+            if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
                 bestCheese = mapLoc;
                 bestCheeseHeuristic = cheeseHeuristic;
             }
@@ -410,8 +441,11 @@ public class Brat extends Robot {
                 mode = Mode.DEPOSITING;
                 targetLocation = null;
             }
+            else if (bestCheese != null) {
+                nav.goTo(bestCheese, NavigationMode.BUGNAV);
+            }
             else {
-                patrolCheeseMine(targetLocation, bestCheese);
+                this.nav.circle(targetCheeseMine, 1,2);
             }
         }
 
@@ -468,14 +502,22 @@ public class Brat extends Robot {
         friendlies = 0;
         enemies = 0;
         cats = 0;
+        friendlyKratNearby = false;
+        enemyKratNearby = false;
         for (RobotInfo ri : nearbyRobots) {
             if (ri.getTeam() == Team.NEUTRAL) {
                 nearbyCats[cats] = ri;
                 cats += 1;
             } else if (ri.getTeam() == myTeam) {
+                if (ri.type == UnitType.RAT_KING) {
+                    friendlyKratNearby = true;
+                }
                 nearbyFriendlies[friendlies] = ri;
                 friendlies += 1;
             } else {
+                if (ri.type == UnitType.RAT_KING) {
+                    enemyKratNearby = true;
+                }
                 nearbyEnemies[enemies] = ri;
                 enemies += 1;
             }
@@ -486,31 +528,16 @@ public class Brat extends Robot {
     }
 
     public boolean shouldGoCheeseMine(MapLocation cheesemine) throws GameActionException {
-        RobotInfo centerRobot = rc.senseRobotAtLocation(cheesemine);
-        if (centerRobot == null || centerRobot.team == oppTeam) {
-            Message[] incomingSqueaks = rc.readSqueaks(-1);
-            for(Message m : incomingSqueaks) {
-                if (m.getSource().isWithinDistanceSquared(cheesemine, 24)) {
-                    ignoringCheeseMines[cheesemine.x][cheesemine.y] = rc.getRoundNum();
-                    return false;
-                }
-            }
+        if (myLoc.distanceSquaredTo(cheesemine) <= 6) {
             ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
             return true;
-        } else {
+        }
+        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine, 6, myTeam).length > 2) {
             ignoringCheeseMines[cheesemine.x][cheesemine.y] = rc.getRoundNum();
             return false;
         }
-        // if (myLoc.distanceSquaredTo(cheesemine) <= 6) {
-        //     ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
-        //     return true;
-        // }
-        // if (friendlies > 2 && rc.senseNearbyRobots(cheesemine, 6, myTeam).length > 2) {
-        //     ignoringCheeseMines[cheesemine.x][cheesemine.y] = rc.getRoundNum();
-        //     return false;
-        // }
-        // ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
-        // return true;
+        ignoringCheeseMines[cheesemine.x][cheesemine.y] = 0;
+        return true;
     }
     
     public void pushLocation(MapLocation newTarget, LocationType type) {
@@ -536,44 +563,131 @@ public class Brat extends Robot {
         targetPointer = (targetPointer-1)%10;
     }
 
-    public void patrolCheeseMine(MapLocation cheesemine, MapLocation bestCheese) throws GameActionException {
-        // if we see cheese, go toward it
-        // otherwise go toward the center and spin
-        comms.claimCheeseMine(cheesemine);
-        Util.log("squeaking");
-        if (bestCheese != null) {
-            Util.log("going to cheese");
-            nav.goTo(bestCheese, NavigationMode.BUGNAV);
-            if (rc.canPickUpCheese(bestCheese)) {
-                rc.pickUpCheese(bestCheese);
-            }
-        } else if (!myLoc.equals(cheesemine)) {
-            Util.log("going to center" + cheesemine + myLoc);
-            nav.goTo(cheesemine, NavigationMode.BUGNAV);
-        } else {
-            Util.log("spinning");
-            // spin in a circle
-            if (rc.isTurningReady()) {
-                
-                rc.turn(rc.getDirection().rotateRight());
-            }
-            // if (rc.isMovementReady()) {
-            //     for (MapInfo mi : rc.senseNearbyMapInfos()) {
-            //         if (mi.getCheeseAmount() > 0) {
-            //             rc.moveForward();
-            //         }
-            //     }
 
-            // }
-        }
-        
-        // if (myLoc == cheesemine) {
-            
-        //     // otherwise
-        // }
-    }
 
     public MapLocation getRandomLocation() {
         return new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+    }
+
+    public boolean kratNeedsCheese() {
+        if (rc.getGlobalCheese() < 2*(2000-rc.getRoundNum())/4) {
+            // can krat survive 1/4 of the remaining game as is
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public int[] numHitsToDie(boolean isOurTeam) {
+        // true if it's us
+        RobotInfo[] visibleTeam;
+        int[] hits = new int[10];
+        if (isOurTeam) {
+            hits[(rc.getHealth()-1)/10] += 1;
+            visibleTeam = nearbyFriendlies;
+        } else {
+            visibleTeam = nearbyEnemies;
+        }
+        
+        for (RobotInfo ri : visibleTeam) {
+            if (ri == null) {
+                break;
+            }
+            if (ri.type == UnitType.BABY_RAT) {
+                hits[(ri.getHealth()-1)/10] += 1;
+            }
+        }
+        return hits;
+    }
+
+    public boolean inLosingFight() {
+        if (enemies <= 0) {
+            return false;
+        }
+        
+        int[] cF = numHitsToDie(true);
+        int[] cE = numHitsToDie(false);
+        int kF = 0;
+        while (cF[kF] == 0) {
+            kF += 1;
+        }
+        int kE = 0;
+        while (cE[kE] == 0) {
+            kE += 1;
+        }
+        int remHitsF = (kF+1) * cF[kF];
+        int remHitsE = (kE+1) * cE[kE];
+
+        int friens = friendlies;
+        int ens = enemies;
+
+        while(true) {
+            if (friens <= 0) {
+                return true;
+            } else if (enemies <= 0) {
+                return true;
+            }
+            int rateF = friens;
+            int rateE = ens;
+
+            if (remHitsE*rateE < remHitsF*rateF) {
+                remHitsE = 0;
+                remHitsF -= rateE*remHitsE/rateF;
+            } else {
+                remHitsE -= rateF*remHitsF/rateE;
+                remHitsF = 0;
+            }
+
+            if (remHitsE == 0) {
+                enemies -= cE[kE];
+                if (enemies <= 0) {
+                    return false;
+                }
+                kE += 1;
+                while (kE < 10 && cE[kE] == 0) {
+                   kE += 1;
+                }
+                if (kE == 10) {
+                    return false;
+                }
+                remHitsE = (kE+1)*cE[kE];
+            }
+            if (remHitsF == 0) {
+                friens -= cF[kF];
+                if (friens <= 0) {
+                    return true;
+                }
+                kF += 1;
+                while (kF < 10 && cF[kF] == 0) {
+                   kF += 1;
+                }
+                if (kF == 10) {
+                    return true;
+                }
+                remHitsF = (kF+1)*cF[kF];
+
+            }
+        }
+    }
+
+    public boolean trappingAllowedForAttacking() throws GameActionException {
+        if (rc.senseNearbyRobots(8,oppTeam).length == 0) {
+            return false;
+        }
+        if (rc.getAllCheese() < 30) {
+            return false;
+        }
+        if (friendlyKratNearby) {// || rc.getHealth() <= 10) {
+            return true;
+        } else if (enemyKratNearby) {
+            if (rc.getRawCheese() >= 30 || !kratNeedsCheese()) {
+                return true;
+            }
+        } else if ((rc.getRawCheese() >= 30 || !kratNeedsCheese()) && inLosingFight()) {
+            return true;
+        }
+
+        return false;
+
     }
 }

@@ -1,4 +1,4 @@
-package fewerratspermine;
+package combo;
 
 import battlecode.common.Clock;
 import battlecode.common.RobotController;

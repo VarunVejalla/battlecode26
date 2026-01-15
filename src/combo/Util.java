@@ -1,4 +1,4 @@
-package fewerratspermine;
+package combo;
 
 import battlecode.common.*;
 
@@ -697,12 +697,12 @@ public class Util {
     }
 
     public static void log(String str) {
-        if(Constants.MUTE || (rc.getID() != Constants.DEBUG_BOT_ID)){
-//        if(Constants.MUTE){
-//        if(true){
-            return;
-        }
-        System.out.println(str);
+//         if(Constants.MUTE || (rc.getID() != Constants.DEBUG_BOT_ID)){
+// //        if(Constants.MUTE){
+// //        if(true){
+//             return;
+//         }
+        // System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
