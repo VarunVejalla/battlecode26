@@ -42,7 +42,6 @@ public class Krat extends Robot{
                 break;
             }
         }
-        // comms.incrementKrats();
         if(kratIndex == -1){
             System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
@@ -53,37 +52,41 @@ public class Krat extends Robot{
         int num = comms.numberKrats();
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
+        //Util.log("My health is " + Integer.toString(curHealth));
+        //Util.log("Number of krats is " + Integer.toString(num));
+        //Util.log("Dhealth is " + Integer.toString(dhealth));
         if(num == 1){
-            int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
             if(comms.panicked() == 0){
                 if(curHealth <= 100){
                     comms.panic();
-                } else{
+                } else if(dhealth > 0){
+                    int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
                     if(roundsToDeath < 10){
                         comms.panic();
                     }
                 }
             } else{
-                if(curHealth > 100 && roundsToDeath >=10){
-                    comms.unpanic();
+                if(dhealth > 0){
+                    int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
+                    if(curHealth > 100 && roundsToDeath >=10){
+                        comms.unpanic();
+                    }
+                } else{
+                    if(curHealth > 100){
+                        comms.unpanic();
+                    }
                 }
             }
         } else{
             comms.unpanic();
         }
-    }
-    private void noteDeath(){
-        if(rc.getHealth() <= 100 && alive == true){
-            alive = false;
-            comms.decrementKrats();
-        }
+        prevHealth = curHealth;
     }
 
     public void run() throws GameActionException {
         super.run();
 
         tryPanic();
-        noteDeath();
         ///// COMMS FUNCTIONS /////
          
         // Update symmetry info.

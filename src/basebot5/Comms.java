@@ -120,14 +120,14 @@ public class Comms {
     static final int ALLY_KRAT_INFO_BITS = 13;
     static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
     static final int OPP_KRAT_INFO_BITS = 12;
-    static final int PANIC_INFO_BIT_START = 640;
+    static final int PANIC_INFO_BIT_START = 636;
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
         Our Krat locations: bits 0-64
         Enemy Krat locations: bits 65-124
         Sector information: bits 125-412, 2 bits for 144 sectors
         Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
-        Panic bits: start - (start + 4) [variable]
+        Panic bit: 636 [variable]
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
 
@@ -137,18 +137,6 @@ public class Comms {
         } else {
             return id * OPP_KRAT_INFO_BITS + OPP_KRAT_INFO_OFFSET;
         }
-    }
-    
-    public int numberKrats(){
-        return readBits(PANIC_INFO_BIT_START+1, 3);
-    }
-
-    public void incrementKrats(){
-        writeBits(PANIC_INFO_BIT_START+1, 3, numberKrats()+1);
-    }
-
-    public void decrementKrats(){
-        writeBits(PANIC_INFO_BIT_START+1, 3, numberKrats()-1);
     }
 
     public void panic(){
@@ -163,6 +151,16 @@ public class Comms {
 
     public int panicked(){
         return readBits(PANIC_INFO_BIT_START, 1);
+    }
+
+    public int numberKrats(){
+        int num = 0;
+        for(int i=0;i<5;i++){
+            if(getAllyKratLoc(i) != null){
+                ++num;
+            }
+        }
+        return num;
     }
 
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
