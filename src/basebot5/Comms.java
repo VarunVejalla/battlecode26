@@ -120,7 +120,7 @@ public class Comms {
     static final int ALLY_KRAT_INFO_BITS = 13;
     static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
     static final int OPP_KRAT_INFO_BITS = 12;
-    static final int PANIC_INFO_BIT_START;
+    static final int PANIC_INFO_BIT_START = 640;
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
         Our Krat locations: bits 0-64

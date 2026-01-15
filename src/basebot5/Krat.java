@@ -32,6 +32,27 @@ public class Krat extends Robot{
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
 
+    // --- income tracking ---
+    int lastGlobalCheese = 2500;
+    double incomeEwma = 0.0;
+    int lowIncomeStreak = 0;
+
+    static final double EWMA_ALPHA = 0.25;
+    static final int LOW_STREAK_LIMIT = 6;
+
+    // Reserve policy: only spawn if you can still afford 7 rats after the spawn
+    static final int RESERVE_RATS = 5;
+
+    // Bootstrap: ignore income gating early when you start with 2500
+    static final int EARLY_ROUNDS = 25;
+    static final int EARLY_BANK_THRESHOLD = 1000;
+
+    // Define “low income”
+    static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
+
+
+
+
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
@@ -44,7 +65,7 @@ public class Krat extends Robot{
         }
         comms.incrementKrats();
         if(kratIndex == -1){
-            System.out.println("No available krat index!");
+            // System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
             rc.resign(); // should never happen
         }
@@ -78,6 +99,48 @@ public class Krat extends Robot{
             comms.decrementKrats();
         }
     }
+
+    private void updateIncomeModel() throws GameActionException {
+        int g = rc.getGlobalCheese();
+        if (lastGlobalCheese == -1) {
+            lastGlobalCheese = g;
+            incomeEwma = 0.0;
+            lowIncomeStreak = 0;
+            return;
+        }
+
+        int delta = g - lastGlobalCheese;
+        lastGlobalCheese = g;
+
+        // treat only positive delta as "income"
+        int income = Math.max(0, delta);
+
+        incomeEwma = EWMA_ALPHA * income + (1.0 - EWMA_ALPHA) * incomeEwma;
+
+        int ratCost = rc.getCurrentRatCost();
+        double lowThreshold = Math.max(1.0, ratCost * LOW_INCOME_FRACTION);
+
+        if (incomeEwma < lowThreshold) lowIncomeStreak++;
+        else lowIncomeStreak = 0;
+    }
+
+    private boolean shouldSpawnOneRat() throws GameActionException {
+        int g = rc.getGlobalCheese();
+        int ratCost = rc.getCurrentRatCost();
+
+        // must be able to pay 1 rat and still keep RESERVE_RATS rats worth afterwards
+        int required = (RESERVE_RATS + 1) * ratCost;
+        if (g < required) return false;
+
+        boolean bootstrap = (rc.getRoundNum() <= EARLY_ROUNDS) || (g >= EARLY_BANK_THRESHOLD);
+        if (bootstrap) return true;
+
+        double lowThreshold = Math.max(1.0, ratCost * LOW_INCOME_FRACTION);
+        boolean incomeHealthy = lowIncomeStreak < LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
+        return incomeHealthy;
+    }
+
+
     public void run() throws GameActionException {
         super.run();
 
@@ -114,7 +177,7 @@ public class Krat extends Robot{
         // If there's a krat that's been unresponsive for 5 rounds, mark it as dead.
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if(kratIndicatorRepetitions[i] >= 5) {
-                System.out.println("Krat " + i + " is dead.");
+                // System.out.println("Krat " + i + " is dead.");
                 aliveIndices[i] = 0;
                 kratIndicatorRepetitions[i] = 0;
                 comms.writeDeadAllyKrat(i);
@@ -129,18 +192,21 @@ public class Krat extends Robot{
         comms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
         comms.commitWrite();
 
-        // Building functions.
-        Util.addToIndicatorString("GCC: " + rc.getGlobalCheese());
-        MapLocation buildLoc;
+        updateIncomeModel();
 
-        if(rc.getCurrentRatCost() * 3 < rc.getGlobalCheese()){
-            for(MapLocation relLoc : relativeBuildLocs){
-                buildLoc = myLoc.translate(relLoc.x, relLoc.y);
-                if(rc.canBuildRat(buildLoc)){ // cheese economy is scarce
-                    rc.buildRat(buildLoc);
+        if (shouldSpawnOneRat()) {
+            for (MapLocation relLoc : relativeBuildLocs) {
+                MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
+                if (rc.canBuildRat(buildLoc)) {
+                    rc.buildRat(buildLoc); // ONLY ONE per turn
+                    Util.addToIndicatorString("SPAWN1 @" + buildLoc);
+                    break;
                 }
             }
+        } else {
+            Util.addToIndicatorString("NO-SPAWN");
         }
+
 
         // Krat attack logic.
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
