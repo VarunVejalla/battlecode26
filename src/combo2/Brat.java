@@ -637,6 +637,9 @@ public class Brat extends Robot {
                 rc.transferCheese(targetLocation, rc.getRawCheese());
                 mode = Mode.EXPLORING;
                 popLocation();
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
                 // targetLocation = null; // should we set it back to the old cheese mine location?
             }
         }
@@ -646,7 +649,10 @@ public class Brat extends Robot {
             if(!Util.weHaveNewSymmetryInfo()) {
                 mode = Mode.EXPLORING;
                 popLocation();
-                Util.addToIndicatorString("NO NEW SYM INFO");
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
+                Util.addToIndicatorString("NO NEW SYM INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
             } else {
                 targetLocation = findNearestKrat(targetLocation);
                 Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
@@ -659,6 +665,9 @@ public class Brat extends Robot {
                     }
                     mode = Mode.EXPLORING;
                     popLocation();
+                    if(targetLocationType == LocationType.CHEESE_MINE) {
+                        mode = Mode.MINING;
+                    }
                 }
             }
         }

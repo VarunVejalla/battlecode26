@@ -466,7 +466,7 @@ public class Brat extends Robot {
                ((possibleSymmetries[2] != null) == comms.getSymmetryPossible(2))) {
                 mode = Mode.EXPLORING;
                 popLocation();
-                Util.addToIndicatorString("NO NEW SYM INFO");
+                Util.addToIndicatorString("NO NEW SYM INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
             } else {
                 targetLocation = findNearestKrat(targetLocation);
                 Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
