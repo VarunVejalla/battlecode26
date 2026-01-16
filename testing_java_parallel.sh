@@ -12,8 +12,8 @@ P="${3:-6}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# export JAVA_HOME="/home/utkarsh/.sdkman/candidates/java/21-tem"
-# export PATH="$JAVA_HOME/bin:$PATH"
+# export JAVA_HOME="/c/Program Files/Java/jdk-21"
+export PATH="$JAVA_HOME/bin:$PATH"
 
 # Compile once (also ensures deps present)
 ./gradlew --no-configuration-cache -q classes

@@ -200,3 +200,5 @@ gradle-app.setting
 .classpath
 
 src/test/
+logs/
+match.rms
