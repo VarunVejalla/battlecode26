@@ -1,7 +1,6 @@
 package combo2;
 
 import battlecode.common.*;
-import scala.concurrent.impl.FutureConvertersImpl.P;
 
 enum Mode {
     EXPLORING,

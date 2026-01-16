@@ -122,6 +122,7 @@ public class Krat extends Robot{
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);
 
+        
         // Check for dead krats.
         String otherKratLocations = "";
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
@@ -200,6 +201,7 @@ public class Krat extends Robot{
         //Krat escape logic.
 
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
+        RobotInfo[] nearbyEnemyBabyRats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
         //to do - add indicator string
         if(nearbyCats.length > 0){
             MapLocation currentLocation = rc.getLocation();
