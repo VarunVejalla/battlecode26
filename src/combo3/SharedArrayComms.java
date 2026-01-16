@@ -1,4 +1,4 @@
-package combo3_testing;
+package combo3;
 
 import battlecode.common.*;
 
@@ -185,6 +185,62 @@ public class SharedArrayComms {
             sharedArrayBuffer[SYMMETRY_BUFFER_IDX_2] |= SYMMETRY_BUFFER_MASK_2;
         }
     }
+
+    private MapLocation applySymmetry(MapLocation loc, int symIdx) throws GameActionException {
+        int w = rc.getMapWidth();
+        int h = rc.getMapHeight();
+
+        switch (symIdx) {
+            case 0: // HORIZONTAL (flip over horizontal axis): y -> (h-1-y)
+                return new MapLocation(loc.x, (h - 1) - loc.y);
+            case 1: // VERTICAL (flip over vertical axis): x -> (w-1-x)
+                return new MapLocation((w - 1) - loc.x, loc.y);
+            case 2: // ROTATIONAL (180): x -> (w-1-x), y -> (h-1-y)
+                return new MapLocation((w - 1) - loc.x, (h - 1) - loc.y);
+            default:
+                throw new IllegalArgumentException("Invalid symmetry idx: " + symIdx);
+        }
+    }
+
+    private int getResolvedSymmetryIdx() throws GameActionException {
+        boolean s0 = getSymmetryPossible(0);
+        boolean s1 = getSymmetryPossible(1);
+        boolean s2 = getSymmetryPossible(2);
+
+        int count = (s0 ? 1 : 0) + (s1 ? 1 : 0) + (s2 ? 1 : 0);
+        if (count != 1) return -1;
+
+        if (s0) return 0;
+        if (s1) return 1;
+        return 2;
+    }
+
+    /**
+     * If symmetry has been uniquely determined, compute enemy Rat King location
+     * from our starting Rat King location and write it to opponent krat slot.
+     *
+     * @param ourStartingKratLoc our rat king spawn location
+     * @param oppKratId which opponent krat slot to write (usually 0 if 1v1)
+     * @return true if written, false otherwise
+     */
+    public boolean maybeWriteEnemyKratFromSymmetry(MapLocation ourStartingKratLoc, int oppKratId)
+            throws GameActionException {
+
+        if (ourStartingKratLoc == null) return false;
+
+        int symIdx = getResolvedSymmetryIdx();
+        if (symIdx == -1) return false; // not determined yet (or multiple possible)
+
+        MapLocation enemyLoc = applySymmetry(ourStartingKratLoc, symIdx);
+
+        // Optional: avoid rewriting if already set
+        MapLocation existing = getOppKratLoc(oppKratId);
+        if (existing != null && existing.equals(enemyLoc)) return true;
+
+        writeOppKratLoc(enemyLoc, oppKratId);
+        return true;
+    }
+
 
     // Sector info functions
     public int getSectorTab() {

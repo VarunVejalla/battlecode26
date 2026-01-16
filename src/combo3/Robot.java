@@ -1,4 +1,4 @@
-package combo3_testing;
+package combo3;
 
 import battlecode.common.*;
 
@@ -85,7 +85,6 @@ public class Robot {
         Util.addToIndicatorString("READ SECTOR INFO");
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
-
 
     public void tryPickupAdjacentCheese() throws GameActionException {
         for(Direction dir : Direction.values()) {
