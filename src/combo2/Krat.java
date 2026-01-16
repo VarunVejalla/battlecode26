@@ -26,9 +26,11 @@ public class Krat extends Robot{
             new MapLocation(-1, -2)
     };
 
+    int prevHealth = 500;
     int kratIndex = -1;
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
+    int prevRoundSectorInfoTab = -1;
 
     // --- income tracking ---
     int lastGlobalCheese = 2500;
@@ -47,9 +49,6 @@ public class Krat extends Robot{
 
     // Define “low income”
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
-
-
-
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
@@ -107,10 +106,46 @@ public class Krat extends Robot{
         boolean incomeHealthy = lowIncomeStreak < LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
         return incomeHealthy;
     }
-
+    
+    private void tryPanic(){
+        int num = sharedComms.numberKrats();
+        int curHealth = rc.getHealth();
+        int dhealth = prevHealth - curHealth;
+        Util.log("My health is " + Integer.toString(curHealth));
+        Util.log("Number of krats is " + Integer.toString(num));
+        Util.log("Dhealth is " + Integer.toString(dhealth));
+        if(num == 1){
+            if(sharedComms.panicked() == 0){
+                if(curHealth <= 100){
+                    sharedComms.panic();
+                } else if(dhealth > 0){
+                    int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
+                    if(roundsToDeath < 10){
+                        sharedComms.panic();
+                    }
+                }
+            } else{
+                if(dhealth > 0){
+                    int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
+                    if(curHealth > 100 && roundsToDeath >=10){
+                        sharedComms.unpanic();
+                    }
+                } else{
+                    if(curHealth > 100){
+                        sharedComms.unpanic();
+                    }
+                }
+            }
+        } else{
+            sharedComms.unpanic();
+        }
+        prevHealth = curHealth;
+    }
 
     public void run() throws GameActionException {
         super.run();
+
+        tryPanic();
 
         ///// COMMS FUNCTIONS /////
          
@@ -122,7 +157,16 @@ public class Krat extends Robot{
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);
 
-        
+        // Write sector info
+        int currentSectorTab = sharedComms.getSectorTab();
+        if(prevRoundSectorInfoTab != -1 && currentSectorTab == prevRoundSectorInfoTab) {
+            currentSectorTab = (currentSectorTab + 1) % sharedComms.numSectorTabs();
+        }
+        sharedComms.writeSectorTab(currentSectorTab);
+        sharedComms.writeMySectorInfoTab(currentSectorTab);
+        prevRoundSectorInfoTab = currentSectorTab;
+        Util.addToIndicatorString("Wrote sector tab: " + currentSectorTab);
+
         // Check for dead krats.
         String otherKratLocations = "";
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {

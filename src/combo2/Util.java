@@ -76,6 +76,12 @@ public class Util {
         return -1;
     }
 
+    public static boolean weHaveNewSymmetryInfo() throws GameActionException {
+        return ((robot.possibleSymmetries[0] == null) && robot.sharedComms.getSymmetryPossible(0)) || 
+               ((robot.possibleSymmetries[1] == null) && robot.sharedComms.getSymmetryPossible(1)) || 
+               ((robot.possibleSymmetries[2] == null) && robot.sharedComms.getSymmetryPossible(2));
+    }
+
     public static boolean sectorIsMarkedUnexplored(int sectorId) {
         return (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == 0;
     }
@@ -124,13 +130,17 @@ public class Util {
     }
 
     // Sectors are 3x3 grids. Idxs are as follows:
-    // 0 1 2
-    // 3 4 5
     // 6 7 8
+    // 3 4 5
+    // 0 1 2
     public static int getSectorCellIndexFromLocation(MapLocation loc) {
         int sectorX = loc.x % Constants.SECTOR_WIDTH;
         int sectorY = loc.y % Constants.SECTOR_HEIGHT;
         return sectorY * Constants.SECTOR_WIDTH + sectorX;
+    }
+
+    public static int getMapLocationAsInt(MapLocation loc) {
+        return loc.y * robot.mapWidth + loc.x;
     }
 
     public static MapLocation applySymmetry(MapLocation loc, SymmetryType type) {
@@ -233,6 +243,9 @@ public class Util {
     }
 
     public static void log(String str) {
+        if(rc.getType() == UnitType.RAT_KING) {
+            System.out.println(str);
+        }
 //         if(Constants.MUTE || (rc.getID() != Constants.DEBUG_BOT_ID)){
 // //        if(Constants.MUTE){
 // //        if(true){

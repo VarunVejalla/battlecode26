@@ -1,4 +1,4 @@
-package combo;
+package combo1;
 
 import battlecode.common.*;
 

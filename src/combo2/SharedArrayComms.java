@@ -29,8 +29,8 @@ class AllyKratInfo {
 
 public class SharedArrayComms {
 
-    static RobotController rc;
-    static Robot robot;
+    RobotController rc;
+    Robot robot;
 
     public SharedArrayComms(RobotController rc, Robot robot) {
         this.rc = rc;
@@ -63,6 +63,7 @@ public class SharedArrayComms {
     static final int SYMMETRY_BUFFER_MASK_1 = 0b0000000010;
     static final int SYMMETRY_BUFFER_IDX_2 = 639 / BITS_PER_ENTRY;
     static final int SYMMETRY_BUFFER_MASK_2 = 0b0000000001;
+    static final int PANIC_INFO_BIT_START = 636;
     // HELPERS
 
     static final int[] MASKS = {
@@ -95,12 +96,6 @@ public class SharedArrayComms {
         (SECTOR_INFO_EXPLORED) << 8,
     };
 
-    static final int SECTOR_INFO_EXPLORED_MASKS_0 = SECTOR_INFO_EXPLORED_MASKS[0];
-    static final int SECTOR_INFO_EXPLORED_MASKS_1 = SECTOR_INFO_EXPLORED_MASKS[1];
-    static final int SECTOR_INFO_EXPLORED_MASKS_2 = SECTOR_INFO_EXPLORED_MASKS[2];
-    static final int SECTOR_INFO_EXPLORED_MASKS_3 = SECTOR_INFO_EXPLORED_MASKS[3];
-    static final int SECTOR_INFO_EXPLORED_MASKS_4 = SECTOR_INFO_EXPLORED_MASKS[4];
-
     static final int[] SECTOR_INFO_CHEESE_MINE_MASKS = {
         (SECTOR_INFO_CHEESE_MINE),
         (SECTOR_INFO_CHEESE_MINE) << 2,
@@ -109,18 +104,13 @@ public class SharedArrayComms {
         (SECTOR_INFO_CHEESE_MINE) << 8,
     };
 
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_0 = SECTOR_INFO_CHEESE_MINE_MASKS[0];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_1 = SECTOR_INFO_CHEESE_MINE_MASKS[1];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_2 = SECTOR_INFO_CHEESE_MINE_MASKS[2];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_3 = SECTOR_INFO_CHEESE_MINE_MASKS[3];
-    static final int SECTOR_INFO_CHEESE_MINE_MASKS_4 = SECTOR_INFO_CHEESE_MINE_MASKS[4];
-
     /* SHARED ARRAY FUNCTIONS (640 bits)
         Our Krat locations: bits 0-64
         Enemy Krat locations: bits 65-124
         Sector tab: bits 128-129 (tab 0, 1, 2, 3. Each tab has 100 sectors, i.e. 200 bits).
         Sector information: bits 130-330, 2 bits per sector for 100 sectors in the tab.
         Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
+        Panic bit: 636
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
     private int[] sharedArrayBufferPrev = new int[ARRAY_LENGTH];
@@ -133,6 +123,31 @@ public class SharedArrayComms {
         }
     }
 
+    public void panic(){
+        Util.log("We are panicking.");
+        writeBits(PANIC_INFO_BIT_START, 1,1);
+    }
+
+    public void unpanic(){
+        Util.log("We are not panicking.");
+        writeBits(PANIC_INFO_BIT_START, 1,0);
+    }
+
+    public int panicked(){
+        return readBits(PANIC_INFO_BIT_START, 1);
+    }
+
+    public int numberKrats(){
+        int num = 0;
+        for(int i=0;i<5;i++){
+            if(getAllyKratLoc(i) != null){
+                ++num;
+            }
+        }
+        return num;
+    }
+
+    
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
     }
@@ -185,24 +200,21 @@ public class SharedArrayComms {
         return tab;
     }
 
-    // 600 bytecode. Can unroll this for speedup?
-    public void publishMySectorInfo() {
+    // Can unroll this for speedup?
+    public void readSectorInfo() {
         int tab = getSectorTab();
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
         int bufferIdx = SECTOR_INFO_BUFFER_START_IDX;
         int bufferOffset = tab * SECTOR_NUM_BUFFER_INTS - SECTOR_INFO_BUFFER_START_IDX;
         for(int startSectorId = tabStartSectorId; startSectorId < tabEndSectorId; startSectorId += 5) {
-            // Had to split up these methods since they were too large T_T.
-            // Unrolled.unrollSectorStatusUpdate1(robot, startSectorId, sharedArrayBuffer[bufferIdx]);
-            // Unrolled.unrollSectorStatusUpdate2(robot, startSectorId, sharedArrayBuffer[bufferIdx]);
             robot.sectorStatusesBuffer[bufferOffset + bufferIdx] |= sharedArrayBuffer[bufferIdx];
             robot.sectorStatusesBufferGloballyUpdated[bufferOffset + bufferIdx] |= (sharedArrayBuffer[bufferIdx]);
             bufferIdx++;
         }
     }
 
-    // 4.3k bytecode T_T. Can unroll this for speedup.
+    // 550 bytecode. Can unroll this for speedup.
     public void writeMySectorInfoTab(int tab) {
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
