@@ -196,6 +196,26 @@ public class Krat extends Robot{
         prevHealth = curHealth;
     }
 
+    public void runtoward(Direction choice) throws GameActionException{ //wasteful in terms of bytecode
+        if(rc.canMove(choice)){ //maybe if cat need bigger manuevers
+            rc.move(choice);
+        } else if(rc.canMove(choice.rotateLeft())){
+            rc.move(choice.rotateLeft());
+        } else if(rc.canMove(choice.rotateRight())){
+            rc.move(choice.rotateRight());
+        } else if(rc.canMove(choice.rotateRight().rotateRight())){
+            rc.move(choice.rotateRight().rotateRight());
+        } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
+            rc.move(choice.rotateLeft().rotateLeft());
+        } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
+            rc.move(choice.rotateRight().rotateRight().rotateRight());
+        } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
+            rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
+        } else if(rc.canMove(choice.opposite())){
+            rc.move(choice.opposite());
+        }
+    }
+    
     public void run() throws GameActionException {
         super.run();
 
@@ -310,41 +330,35 @@ public class Krat extends Robot{
 
         
         //Krat escape logic.
-
-        RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
-        RobotInfo[] nearbyEnemyBabyRats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
-        //to do - add indicator string
-        if(nearbyCats.length > 0){
-            MapLocation currentLocation = rc.getLocation();
-            int minDist = Integer.MAX_VALUE;
-            for(RobotInfo cat : nearbyCats){
-                int tempDist = currentLocation.distanceSquaredTo(cat.location);
-                if(tempDist < minDist){
-                    minDist = tempDist;
-                }
+        nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
+        RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
+        int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
+        for(RobotInfo cat : nearbyCats){
+            num_threats+=danger_cat;
+            agg_x+=(cat.getLocation().x * danger_cat);
+            agg_y+=(cat.getLocation().y * danger_cat);
+        }
+        for(RobotInfo enemy : nearbyEnemies){
+            num_threats+=danger_rat;
+            agg_x+=(enemy.getLocation().x * danger_rat);
+            agg_y+=(enemy.getLocation().y * danger_rat);
+        }
+        Util.log("num threats is " + Integer.toString(num_threats));
+        if(num_threats > 0){
+            agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
+            agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
+            MapLocation oldLocation = rc.getLocation();
+            Direction choice = rc.getLocation().directionTo(new MapLocation(agg_x, agg_y)).opposite();
+            runtoward(choice);
+            //RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
+            Util.log("I want to spawn!");
+            Direction chosen_opposite = rc.getLocation().directionTo(oldLocation);
+            MapLocation chosen_spawn = oldLocation.add(chosen_opposite);
+            if(rc.canBuildRat(chosen_spawn)){
+                rc.buildRat(chosen_spawn);
             }
-            int maxMinMoveDist = -1;
-            Direction bestDirection = null;
-            for(Direction d : Direction.values()){
-                if(d == Direction.CENTER) continue;
-                if(rc.canMove(d)){
-                    int minTempDist = Integer.MAX_VALUE;
-                    MapLocation candLocation = rc.adjacentLocation(d);
-                    for(RobotInfo cat : nearbyCats){
-                        int tempDist = candLocation.distanceSquaredTo(cat.location);
-                        if(tempDist < minTempDist){
-                            minTempDist = tempDist;
-                        }
-                    }
-                    if(minTempDist > maxMinMoveDist){
-                        maxMinMoveDist = minTempDist;
-                        bestDirection = d;
-                    }
-                }
-            }
-            if(maxMinMoveDist > minDist){
-                rc.move(bestDirection);
-            }
+        } else{
+            //do other things
         }
     }
 
