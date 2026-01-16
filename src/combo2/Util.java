@@ -243,7 +243,7 @@ public class Util {
     }
 
     public static void log(String str) {
-        if(rc.getID() == 13766) {
+        if(rc.getType() == UnitType.RAT_KING) {
             System.out.println(str);
         }
 //         if(Constants.MUTE || (rc.getID() != Constants.DEBUG_BOT_ID)){

@@ -63,6 +63,7 @@ public class SharedArrayComms {
     static final int SYMMETRY_BUFFER_MASK_1 = 0b0000000010;
     static final int SYMMETRY_BUFFER_IDX_2 = 639 / BITS_PER_ENTRY;
     static final int SYMMETRY_BUFFER_MASK_2 = 0b0000000001;
+    static final int PANIC_INFO_BIT_START = 636;
     // HELPERS
 
     static final int[] MASKS = {
@@ -109,6 +110,7 @@ public class SharedArrayComms {
         Sector tab: bits 128-129 (tab 0, 1, 2, 3. Each tab has 100 sectors, i.e. 200 bits).
         Sector information: bits 130-330, 2 bits per sector for 100 sectors in the tab.
         Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
+        Panic bit: 636
      */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
     private int[] sharedArrayBufferPrev = new int[ARRAY_LENGTH];
@@ -121,6 +123,31 @@ public class SharedArrayComms {
         }
     }
 
+    public void panic(){
+        Util.log("We are panicking.");
+        writeBits(PANIC_INFO_BIT_START, 1,1);
+    }
+
+    public void unpanic(){
+        Util.log("We are not panicking.");
+        writeBits(PANIC_INFO_BIT_START, 1,0);
+    }
+
+    public int panicked(){
+        return readBits(PANIC_INFO_BIT_START, 1);
+    }
+
+    public int numberKrats(){
+        int num = 0;
+        for(int i=0;i<5;i++){
+            if(getAllyKratLoc(i) != null){
+                ++num;
+            }
+        }
+        return num;
+    }
+
+    
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
     }

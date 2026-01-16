@@ -26,7 +26,6 @@ public class Krat extends Robot{
             new MapLocation(-1, -2)
     };
 
-    boolean alive = true;
     int prevHealth = 500;
     int kratIndex = -1;
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];

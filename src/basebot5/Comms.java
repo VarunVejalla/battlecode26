@@ -163,6 +163,7 @@ public class Comms {
         return num;
     }
 
+
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
     }

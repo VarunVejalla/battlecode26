@@ -26,6 +26,7 @@ public class Krat extends Robot{
             new MapLocation(-1, -2)
     };
 
+    int prevHealth = 500;
     int kratIndex = -1;
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
@@ -105,10 +106,46 @@ public class Krat extends Robot{
         boolean incomeHealthy = lowIncomeStreak < LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
         return incomeHealthy;
     }
-
+    
+    private void tryPanic(){
+        int num = sharedComms.numberKrats();
+        int curHealth = rc.getHealth();
+        int dhealth = prevHealth - curHealth;
+        Util.log("My health is " + Integer.toString(curHealth));
+        Util.log("Number of krats is " + Integer.toString(num));
+        Util.log("Dhealth is " + Integer.toString(dhealth));
+        if(num == 1){
+            if(sharedComms.panicked() == 0){
+                if(curHealth <= 100){
+                    sharedComms.panic();
+                } else if(dhealth > 0){
+                    int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
+                    if(roundsToDeath < 10){
+                        sharedComms.panic();
+                    }
+                }
+            } else{
+                if(dhealth > 0){
+                    int roundsToDeath = (curHealth + dhealth - 1) / (dhealth);
+                    if(curHealth > 100 && roundsToDeath >=10){
+                        sharedComms.unpanic();
+                    }
+                } else{
+                    if(curHealth > 100){
+                        sharedComms.unpanic();
+                    }
+                }
+            }
+        } else{
+            sharedComms.unpanic();
+        }
+        prevHealth = curHealth;
+    }
 
     public void run() throws GameActionException {
         super.run();
+
+        tryPanic();
 
         ///// COMMS FUNCTIONS /////
          
