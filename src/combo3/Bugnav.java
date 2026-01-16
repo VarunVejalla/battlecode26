@@ -1,4 +1,4 @@
-package combo3_testing;
+package combo3;
 
 import battlecode.common.*;
 
