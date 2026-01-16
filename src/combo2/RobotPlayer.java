@@ -17,6 +17,7 @@ public class RobotPlayer {
      **/
     @SuppressWarnings("unused")
     public static void run(RobotController rc) throws Exception {
+        // System.out.println("hello!");
         Robot robot = switch (rc.getType()) {
             case BABY_RAT -> new Brat(rc);
             case RAT_KING -> new Krat(rc);
@@ -25,7 +26,7 @@ public class RobotPlayer {
 
         while (true) {
             int currentTurn = rc.getRoundNum();
-
+            Util.addToIndicatorString("abc");
             try {
                 robot.run();
                 if (rc.getRoundNum() != currentTurn) {

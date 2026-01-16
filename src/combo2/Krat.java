@@ -149,6 +149,8 @@ public class Krat extends Robot{
 
         ///// COMMS FUNCTIONS /////
          
+        //figure out the current situtation and the best 
+
         // Update symmetry info.
         // TODO: Filter out squeaks from opposing team.
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
@@ -241,44 +243,36 @@ public class Krat extends Robot{
             }
         }
 
-        
         //Krat escape logic.
 
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
-        RobotInfo[] nearbyEnemyBabyRats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
-        //to do - add indicator string
-        if(nearbyCats.length > 0){
-            MapLocation currentLocation = rc.getLocation();
-            int minDist = Integer.MAX_VALUE;
-            for(RobotInfo cat : nearbyCats){
-                int tempDist = currentLocation.distanceSquaredTo(cat.location);
-                if(tempDist < minDist){
-                    minDist = tempDist;
-                }
-            }
-            int maxMinMoveDist = -1;
-            Direction bestDirection = null;
-            for(Direction d : Direction.values()){
-                if(d == Direction.CENTER) continue;
-                if(rc.canMove(d)){
-                    int minTempDist = Integer.MAX_VALUE;
-                    MapLocation candLocation = rc.adjacentLocation(d);
-                    for(RobotInfo cat : nearbyCats){
-                        int tempDist = candLocation.distanceSquaredTo(cat.location);
-                        if(tempDist < minTempDist){
-                            minTempDist = tempDist;
-                        }
-                    }
-                    if(minTempDist > maxMinMoveDist){
-                        maxMinMoveDist = minTempDist;
-                        bestDirection = d;
-                    }
-                }
-            }
-            if(maxMinMoveDist > minDist){
-                rc.move(bestDirection);
-            }
+        int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
+        for(RobotInfo cat : nearbyCats){
+            num_threats+=danger_cat;
+            agg_x+=(cat.getLocation().x * danger_cat);
+            agg_y+=(cat.getLocation().y * danger_cat);
         }
+        for(RobotInfo enemy : nearbyEnemies){
+            num_threats+=danger_rat;
+            agg_x+=(enemy.getLocation().x * danger_rat);
+            agg_y+=(enemy.getLocation().y * danger_rat);
+        }
+        if(num_threats > 0){
+            agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
+            agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
+            Direction choice = rc.getLocation().directionTo(new MapLocation(agg_x, agg_y)).opposite();
+            if(rc.canMove(choice)){
+                rc.move(choice);
+            } else if(rc.canMove(choice.rotateLeft())){
+                rc.move(choice.rotateLeft());
+            } else if(rc.canMove(choice.rotateRight())){
+                rc.move(choice.rotateRight());
+            } else{
+                //do a bigger move in some way
+            }
+        } else{
+            //do other things
+        }
+        
     }
-
 }
