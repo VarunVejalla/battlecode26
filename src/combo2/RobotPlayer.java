@@ -29,15 +29,14 @@ public class RobotPlayer {
             Util.addToIndicatorString("abc");
             try {
                 robot.run();
-                if (rc.getRoundNum() != currentTurn) {
-                    System.out.println("BYTECODE EXCEEDED");
-                    // Util.logError("BYTECODE EXCEEDED!!");
-                }
+                // if (rc.getRoundNum() != currentTurn) {
+                //     // System.out.println("BYTECODE EXCEEDED");
+                //     Util.logError("BYTECODE EXCEEDED!!");
+                // }
 
                 // End early for debugging.
-            //    if (currentTurn > 5) {
-            //        System.out.println("Resigning early for debugging!");
-            //        rc.resign();
+            //    if (currentTurn > 20) {
+            //        Util.logError("Resigning early for debugging!");
             //    }
             } catch (Exception e) {
                 e.printStackTrace();

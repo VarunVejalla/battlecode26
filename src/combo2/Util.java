@@ -61,7 +61,7 @@ public class Util {
             // pick from this buffer
             if(rng <= 0) {
                 rng = prevRng;
-                for(int sector = i * 5; sector < (i + 1) * 5; i++) {
+                for(int sector = i * 5; sector < (i + 1) * 5; sector++) {
                     if(Util.sectorIsMarkedUnexplored(sector)) {
                         rng -= 1;
                     }
@@ -74,6 +74,29 @@ public class Util {
             prevRng = rng;
         }
         return -1;
+    }
+
+    public static MapLocation getUnexploredCellInSector(int sectorId, MapLocation currentTargetLoc) {
+        int seenStatus = robot.seenStatuses[sectorId];
+        
+        // Navigate to the farthest away point among the unseen cells.
+        int bestHeuristic = -1;
+        MapLocation bestTargetLoc = null;
+        for(int i = 0; i < Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT; i++) {
+            if((seenStatus & (1 << i)) == 0) {
+                MapLocation cellLoc = getSectorCell(sectorId, i);
+                if(cellLoc.equals(currentTargetLoc)) {
+                    return cellLoc;
+                }
+                int heuristic = rc.getLocation().distanceSquaredTo(cellLoc);
+                if(heuristic > bestHeuristic) {
+                    bestHeuristic = heuristic;
+                    bestTargetLoc = cellLoc;
+                }
+            }
+        }
+
+        return bestTargetLoc;
     }
 
     public static boolean weHaveNewSymmetryInfo() throws GameActionException {
@@ -91,11 +114,11 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedCheeseMine(int sectorId) {
-        return (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
+        return sectorId != -1 && (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
     }
 
     public static boolean sectorIsMarkedExplored(int sectorId) {
-        return (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == SharedArrayComms.SECTOR_INFO_EXPLORED_MASKS[sectorId % 5];
+        return sectorId != -1 && (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == SharedArrayComms.SECTOR_INFO_EXPLORED_MASKS[sectorId % 5];
     }
 
     public static void markSectorExplored(int sectorId) {
@@ -137,6 +160,31 @@ public class Util {
         int sectorX = loc.x % Constants.SECTOR_WIDTH;
         int sectorY = loc.y % Constants.SECTOR_HEIGHT;
         return sectorY * Constants.SECTOR_WIDTH + sectorX;
+    }
+
+    public static MapLocation getSectorCell(int sectorId, int idx) {
+        MapLocation center = getSectorCenter(sectorId);
+        switch(idx) {
+            case 0:
+                return new MapLocation(center.x - 1, center.y - 1);
+            case 1:
+                return new MapLocation(center.x, center.y - 1);
+            case 2:
+                return new MapLocation(center.x + 1, center.y - 1);
+            case 3:
+                return new MapLocation(center.x - 1, center.y);
+            case 4:
+                return new MapLocation(center.x, center.y);
+            case 5:
+                return new MapLocation(center.x + 1, center.y);
+            case 6:
+                return new MapLocation(center.x - 1, center.y + 1);
+            case 7:
+                return new MapLocation(center.x, center.y + 1);
+            case 8:
+                return new MapLocation(center.x + 1, center.y + 1);
+        }
+        return null;
     }
 
     public static int getMapLocationAsInt(MapLocation loc) {
@@ -243,14 +291,14 @@ public class Util {
     }
 
     public static void log(String str) {
-        if(rc.getType() == UnitType.RAT_KING) {
+        // if(rc.getType() == UnitType.RAT_KING) {
+        //     System.out.println(str);
+        // }
+
+        if(rc.getID() == 12729) {
             System.out.println(str);
         }
-//         if(Constants.MUTE || (rc.getID() != Constants.DEBUG_BOT_ID)){
-// //        if(Constants.MUTE){
-// //        if(true){
-//             return;
-//         }
+
         // System.out.println(str);
     }
 
