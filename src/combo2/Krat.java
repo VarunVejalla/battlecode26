@@ -261,8 +261,9 @@ public class Krat extends Robot{
         if(num_threats > 0){
             agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
             agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
+            MapLocation oldLocation = rc.getLocation();
             Direction choice = rc.getLocation().directionTo(new MapLocation(agg_x, agg_y)).opposite();
-            if(rc.canMove(choice)){
+            if(rc.canMove(choice)){ //maybe if cat need bigger manuevers
                 rc.move(choice);
             } else if(rc.canMove(choice.rotateLeft())){
                 rc.move(choice.rotateLeft());
@@ -276,13 +277,17 @@ public class Krat extends Robot{
                 rc.move(choice.rotateRight().rotateRight().rotateRight());
             } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
                 rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
-            } else{
+            } else if(rc.canMove(choice.opposite())){
                 rc.move(choice.opposite());
             }
-            
+            RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
+            // if(num_threats >= nearbyFriendlies.length){ //assuming that spawning rats is always tuff
+            //     if(rc.canBuildRat(oldLocation)){
+            //         rc.buildRat(oldLocation);
+            //     }
+            // }
         } else{
             //do other things
         }
-        
     }
 }
