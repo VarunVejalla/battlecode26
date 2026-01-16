@@ -69,7 +69,56 @@ public class Krat extends Robot{
             rc.resign(); // should never happen
         }
         this.mySpawn = rc.getLocation(); 
+        
 
+        if (rc.getRoundNum() == 1) {
+            MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+            updateLocalMap(nearLocInfos);
+            testSymmetries(nearLocInfos);
+        }
+
+    }
+
+    public void updateLocalMap(MapInfo[] nearLocInfos) {
+        for (MapInfo mi : nearLocInfos) {
+            // TODO: idk what the last arg should be
+            localMapInfos[Util.getMapLocationAsInt(mi.getMapLocation())] = new LocalMapInfo(mi,Util.mapInfo2detailedInt(mi),0); 
+        }
+        
+    }
+
+    // only runs in the very first round
+    public void testSymmetries(MapInfo[] nearLocInfos) {
+        // // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+        // for each pair of symmetric locations that are both within vision radius, check whether they make sense together. there couldn't be any dirt change before us
+        // if the map info type is not the same, invalid symmetry
+        MapLocation loc,symLoc;
+        SymmetryType sym;
+        LocalMapInfo symMapInfo;
+        
+        int feature,symFeature;
+        for (MapInfo mi : nearLocInfos) {
+            loc = mi.getMapLocation();
+            int mapIdx = Util.getMapLocationAsInt(loc);
+            feature = localMapInfos[mapIdx].symInfo;
+
+            for(int i = 0; i < possibleSymmetries.length; i++) {
+                sym = possibleSymmetries[i];
+                if (sym == null) continue;
+
+                symLoc = Util.applySymmetry(loc, sym);
+                symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                if(symMapInfo == null) {
+                    continue;
+                }
+                symFeature = symMapInfo.symInfo;
+
+                if (feature != symFeature) {
+                    // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                    possibleSymmetries[i] = null;
+                }
+            }
+        }
     }
 
     private void updateIncomeModel() throws GameActionException {

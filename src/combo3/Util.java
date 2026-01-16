@@ -40,6 +40,13 @@ public class Util {
         return 0;
     }
 
+    public static int mapInfo2detailedInt(MapInfo mi) { //just a helper for symmetry checking for now
+        if (mi.hasCheeseMine()) return 1;
+        else if (mi.isWall()) return 2;
+        else if (mi.isDirt()) return 3;
+        return 0;
+    }
+
 
     public static int getRandomUnexploredSector() {
         int numBuffers = robot.sectorStatusesBuffer.length;
