@@ -111,9 +111,9 @@ public class Krat extends Robot{
         int num = sharedComms.numberKrats();
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
-        Util.log("My health is " + Integer.toString(curHealth));
-        Util.log("Number of krats is " + Integer.toString(num));
-        Util.log("Dhealth is " + Integer.toString(dhealth));
+        //Util.log("My health is " + Integer.toString(curHealth));
+        //Util.log("Number of krats is " + Integer.toString(num));
+        //Util.log("Dhealth is " + Integer.toString(dhealth));
         if(num == 1){
             if(sharedComms.panicked() == 0){
                 if(curHealth <= 100){
@@ -257,6 +257,7 @@ public class Krat extends Robot{
             agg_x+=(enemy.getLocation().x * danger_rat);
             agg_y+=(enemy.getLocation().y * danger_rat);
         }
+        Util.log("num threats is " + Integer.toString(num_threats));
         if(num_threats > 0){
             agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
             agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
@@ -267,9 +268,18 @@ public class Krat extends Robot{
                 rc.move(choice.rotateLeft());
             } else if(rc.canMove(choice.rotateRight())){
                 rc.move(choice.rotateRight());
+            } else if(rc.canMove(choice.rotateRight().rotateRight())){
+                rc.move(choice.rotateRight().rotateRight());
+            } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
+                rc.move(choice.rotateLeft().rotateLeft());
+            } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
+                rc.move(choice.rotateRight().rotateRight().rotateRight());
+            } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
+                rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
             } else{
-                //do a bigger move in some way
+                rc.move(choice.opposite());
             }
+            
         } else{
             //do other things
         }

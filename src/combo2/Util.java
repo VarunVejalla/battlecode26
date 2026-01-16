@@ -291,13 +291,13 @@ public class Util {
     }
 
     public static void log(String str) {
-        // if(rc.getType() == UnitType.RAT_KING) {
-        //     System.out.println(str);
-        // }
-
-        if(rc.getID() == 12729) {
+        if(rc.getType() == UnitType.RAT_KING) {
             System.out.println(str);
         }
+
+        // if(rc.getID() == 12729) {
+        //     System.out.println(str);
+        // }
 
         // System.out.println(str);
     }
