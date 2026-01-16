@@ -263,28 +263,9 @@ public class Krat extends Robot{
             agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
             MapLocation oldLocation = rc.getLocation();
             Direction choice = rc.getLocation().directionTo(new MapLocation(agg_x, agg_y)).opposite();
-            if(rc.canMove(choice)){ //maybe if cat need bigger manuevers
-                rc.move(choice);
-            } else if(rc.canMove(choice.rotateLeft())){
-                rc.move(choice.rotateLeft());
-            } else if(rc.canMove(choice.rotateRight())){
-                rc.move(choice.rotateRight());
-            } else if(rc.canMove(choice.rotateRight().rotateRight())){
-                rc.move(choice.rotateRight().rotateRight());
-            } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
-                rc.move(choice.rotateLeft().rotateLeft());
-            } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
-                rc.move(choice.rotateRight().rotateRight().rotateRight());
-            } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
-                rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
-            } else if(rc.canMove(choice.opposite())){
-                rc.move(choice.opposite());
-            }
-            RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
-            // if(num_threats >= nearbyFriendlies.length){ //assuming that spawning rats is always tuff
-            //     if(rc.canBuildRat(oldLocation)){
-            //         rc.buildRat(oldLocation);
-            //     }
+            //RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
+            // if(rc.canBuildRat(oldLocation)){
+            //     rc.buildRat(oldLocation); //edge case when the king cant move
             // }
         } else{
             //do other things

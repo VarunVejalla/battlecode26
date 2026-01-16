@@ -111,9 +111,9 @@ public class Krat extends Robot{
         int num = sharedComms.numberKrats();
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
-        Util.log("My health is " + Integer.toString(curHealth));
-        Util.log("Number of krats is " + Integer.toString(num));
-        Util.log("Dhealth is " + Integer.toString(dhealth));
+        //Util.log("My health is " + Integer.toString(curHealth));
+        //Util.log("Number of krats is " + Integer.toString(num));
+        //Util.log("Dhealth is " + Integer.toString(dhealth));
         if(num == 1){
             if(sharedComms.panicked() == 0){
                 if(curHealth <= 100){
@@ -142,6 +142,26 @@ public class Krat extends Robot{
         prevHealth = curHealth;
     }
 
+    public void runtoward(Direction choice) throws GameActionException{
+        if(rc.canMove(choice)){ //maybe if cat need bigger manuevers
+            rc.move(choice);
+        } else if(rc.canMove(choice.rotateLeft())){
+            rc.move(choice.rotateLeft());
+        } else if(rc.canMove(choice.rotateRight())){
+            rc.move(choice.rotateRight());
+        } else if(rc.canMove(choice.rotateRight().rotateRight())){
+            rc.move(choice.rotateRight().rotateRight());
+        } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
+            rc.move(choice.rotateLeft().rotateLeft());
+        } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
+            rc.move(choice.rotateRight().rotateRight().rotateRight());
+        } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
+            rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
+        } else if(rc.canMove(choice.opposite())){
+            rc.move(choice.opposite());
+        }
+    }
+    
     public void run() throws GameActionException {
         super.run();
 
@@ -243,8 +263,8 @@ public class Krat extends Robot{
 
         
         //Krat escape logic.
-
-        RobotInfo[] nearbyCats = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, Team.NEUTRAL);
+        nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
+        RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
         for(RobotInfo cat : nearbyCats){
             num_threats+=danger_cat;
@@ -262,29 +282,14 @@ public class Krat extends Robot{
             agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
             MapLocation oldLocation = rc.getLocation();
             Direction choice = rc.getLocation().directionTo(new MapLocation(agg_x, agg_y)).opposite();
-            if(rc.canMove(choice)){ //maybe if cat need bigger manuevers
-                rc.move(choice);
-            } else if(rc.canMove(choice.rotateLeft())){
-                rc.move(choice.rotateLeft());
-            } else if(rc.canMove(choice.rotateRight())){
-                rc.move(choice.rotateRight());
-            } else if(rc.canMove(choice.rotateRight().rotateRight())){
-                rc.move(choice.rotateRight().rotateRight());
-            } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
-                rc.move(choice.rotateLeft().rotateLeft());
-            } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
-                rc.move(choice.rotateRight().rotateRight().rotateRight());
-            } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
-                rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
-            } else if(rc.canMove(choice.opposite())){
-                rc.move(choice.opposite());
+            runtoward(choice);
+            //RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
+            Util.log("I want to spawn!");
+            Direction chosen_opposite = rc.getLocation().directionTo(oldLocation);
+            MapLocation chosen_spawn = oldLocation.add(chosen_opposite);
+            if(rc.canBuildRat(chosen_spawn)){
+                rc.buildRat(chosen_spawn);
             }
-            RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
-            // if(num_threats >= nearbyFriendlies.length){ //assuming that spawning rats is always tuff
-            //     if(rc.canBuildRat(oldLocation)){
-            //         rc.buildRat(oldLocation);
-            //     }
-            // }
         } else{
             //do other things
         }
