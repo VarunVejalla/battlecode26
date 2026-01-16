@@ -161,6 +161,13 @@ public class Krat extends Robot{
         return incomeHealthy;
     }
     
+    // private getClosestCheeseMine(){
+
+    // }
+
+    // private moveTowardsCheeseMine(){
+
+    // }
     private void tryPanic(){
         int num = sharedComms.numberKrats();
         int curHealth = rc.getHealth();
