@@ -86,7 +86,6 @@ public class Robot {
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 
-
     public void tryPickupAdjacentCheese() throws GameActionException {
         for(Direction dir : Direction.values()) {
             MapLocation adjLoc = rc.getLocation().add(dir);
