@@ -48,8 +48,8 @@ public class Krat extends Robot{
     static final int RESERVE_RATS = 5;
 
     // Bootstrap: ignore income gating early when you start with 2500
-    static final int EARLY_ROUNDS = 25;
-    static final int EARLY_BANK_THRESHOLD = 1000;
+    static final int EARLY_ROUNDS = 20;
+    static final int EARLY_BANK_THRESHOLD = 1900;
 
     // Define “low income”
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
