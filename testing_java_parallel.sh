@@ -12,7 +12,9 @@ P="${3:-6}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-export JAVA_HOME="/c/Program Files/Java/jdk-21"
+if [[ -z "$$JAVA_HOME" ]]; then
+  export JAVA_HOME="/c/Program Files/Java/jdk-21"
+fi
 export PATH="$JAVA_HOME/bin:$PATH"
 
 # Compile once (also ensures deps present)
