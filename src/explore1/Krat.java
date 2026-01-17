@@ -333,6 +333,36 @@ public class Krat extends Robot{
         }
 
         // Krat attack logic.
+        runAttackLogic();
+
+        
+        //Krat escape logic.
+        runEscapeAndDefensiveSpawningLogic();
+
+        // Krat assignment logic.
+        runAssignmentLogic();
+
+    }
+
+    public void runAssignmentLogic() throws GameActionException {
+        Util.addToIndicatorString("BWFA Size: " + bratsWaitingForAssignment.size());
+        int kcm = cheeseMineSectors.size();
+        Util.addToIndicatorString("KCM: " + kcm);
+        for(int i = 0; i < kcm; i++){
+            int sectorId = cheeseMineSectors.pop_front();
+            Util.addToIndicatorString("CMS " + i + ": " + Util.getSectorCenter(sectorId));
+            cheeseMineSectors.add(sectorId);
+        }
+        if(bratsWaitingForAssignment.size() > 0){
+            int bratToAssignId = bratsWaitingForAssignment.pop_front();
+            BratAssignmentType modeToAssign = getBratModeToAssign();
+            int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
+            Util.addToIndicatorString("Assigning mode " + modeToAssign + " to robot ID " + bratToAssignId + " with sector " + sectorToAssign);
+            squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
+        }
+    }
+
+    public void runAttackLogic() throws GameActionException {
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
         int lowestHealthEnemy = Integer.MAX_VALUE;
         MapLocation bestTarget = null;
@@ -352,9 +382,10 @@ public class Krat extends Robot{
                 Util.addToIndicatorString("ATK: " + bestTarget);
             }
         }
-        
-        //Krat escape logic.
-        nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
+    }
+
+    public void runEscapeAndDefensiveSpawningLogic() throws GameActionException {
+        RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
         for(RobotInfo cat : nearbyCats){
@@ -380,30 +411,11 @@ public class Krat extends Robot{
             MapLocation chosen_spawn = oldLocation.add(chosen_opposite);
             if(rc.canBuildRat(chosen_spawn)){
                 rc.buildRat(chosen_spawn);
-                ratBuiltLocation = chosen_spawn;
                 bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
             }
         } else{
             //do other things
         }
-
-        // Krat assignment logic.
-        Util.addToIndicatorString("BWFA Size: " + bratsWaitingForAssignment.size());
-        int kcm = cheeseMineSectors.size();
-        Util.addToIndicatorString("KCM: " + kcm);
-        for(int i = 0; i < kcm; i++){
-            int sectorId = cheeseMineSectors.pop_front();
-            Util.addToIndicatorString("CMS " + i + ": " + Util.getSectorCenter(sectorId));
-            cheeseMineSectors.add(sectorId);
-        }
-        if(bratsWaitingForAssignment.size() > 0){
-            int bratToAssignId = bratsWaitingForAssignment.pop_front();
-            BratAssignmentType modeToAssign = getBratModeToAssign();
-            int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
-            Util.addToIndicatorString("Assigning mode " + modeToAssign + " to robot ID " + bratToAssignId + " with sector " + sectorToAssign);
-            squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
-        }
-
     }
 
 }
