@@ -257,15 +257,15 @@ public class Krat extends Robot{
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);
 
-        // // If symmetry is determined, write enemy king rat location once
-        // if (!wroteEnemyKratFromSymmetry) {
-        //     // assumes enemy king is slot 0 (adjust if you want a different slot)
-        //     boolean wrote = sharedComms.maybeWriteEnemyKratFromSymmetry(mySpawn, 0);
-        //     if (wrote) {
-        //         wroteEnemyKratFromSymmetry = true;
-        //         Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
-        //     }
-        // }
+        // If symmetry is determined, write enemy king rat location once
+        if (!wroteEnemyKratFromSymmetry) {
+            // assumes enemy king is slot 0 (adjust if you want a different slot)
+            boolean wrote = sharedComms.maybeWriteEnemyKratFromSymmetry(mySpawn, 0);
+            if (wrote) {
+                wroteEnemyKratFromSymmetry = true;
+                Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
+            }
+        }
 
         // Write sector info
         int currentSectorTab = sharedComms.getSectorTab();
