@@ -238,9 +238,6 @@ public class Krat extends Robot{
     public void run() throws GameActionException {
         super.run();
 
-        sharedComms.updateBuffer();      // pull shared array into buffer
-        sharedComms.updateSymmetryInfo(); // optional, but keeps possibleSymmetries consistent with buffer
-
         tryPanic();
 
         ///// COMMS FUNCTIONS /////
