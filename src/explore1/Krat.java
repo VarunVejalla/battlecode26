@@ -176,6 +176,7 @@ public class Krat extends Robot{
     }
 
     // Macro logic telling rats what to do.
+    // TODO: Tune this!!
 
     public BratAssignmentType getBratModeToAssign(){
         int currentRatCost = rc.getCurrentRatCost();
@@ -382,10 +383,30 @@ public class Krat extends Robot{
             MapLocation chosen_spawn = oldLocation.add(chosen_opposite);
             if(rc.canBuildRat(chosen_spawn)){
                 rc.buildRat(chosen_spawn);
+                ratBuiltLocation = chosen_spawn;
+                bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
             }
         } else{
             //do other things
         }
+
+        // Krat assignment logic.
+        Util.addToIndicatorString("BWFA Size: " + bratsWaitingForAssignment.size());
+        int kcm = cheeseMineSectors.size();
+        Util.addToIndicatorString("KCM: " + kcm);
+        for(int i = 0; i < kcm; i++){
+            int sectorId = cheeseMineSectors.pop_front();
+            Util.addToIndicatorString("CMS " + i + ": " + Util.getSectorCenter(sectorId));
+            cheeseMineSectors.add(sectorId);
+        }
+        if(bratsWaitingForAssignment.size() > 0){
+            int bratToAssignId = bratsWaitingForAssignment.pop_front();
+            BratAssignmentType modeToAssign = getBratModeToAssign();
+            int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
+            Util.addToIndicatorString("Assigning mode " + modeToAssign + " to robot ID " + bratToAssignId + " with sector " + sectorToAssign);
+            squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
+        }
+
     }
 
 }
