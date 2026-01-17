@@ -403,16 +403,27 @@ public class Krat extends Robot{
             agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
             agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
             MapLocation oldLocation = rc.getLocation();
-            Direction choice = rc.getLocation().directionTo(new MapLocation(agg_x, agg_y)).opposite();
+            MapLocation enemyCOM = new MapLocation(agg_x, agg_y);
+            Direction choice = rc.getLocation().directionTo(enemyCOM).opposite();
             runtoward(choice);
+            myLoc = rc.getLocation();
             //RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
             Util.log("I want to spawn!");
-            Direction chosen_opposite = rc.getLocation().directionTo(oldLocation);
-            MapLocation chosen_spawn = oldLocation.add(chosen_opposite);
+
+            Direction chosen_opposite = myLoc.directionTo(enemyCOM);
+            MapLocation chosen_spawn = myLoc.add(chosen_opposite).add(chosen_opposite);
             if(rc.canBuildRat(chosen_spawn)){
                 rc.buildRat(chosen_spawn);
                 bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
+            } else {
+                chosen_opposite = myLoc.directionTo(oldLocation);
+                chosen_spawn = oldLocation.add(chosen_opposite);
+                if(rc.canBuildRat(chosen_spawn)){
+                    rc.buildRat(chosen_spawn);
+                    bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
+                }
             }
+            
         } else{
             //do other things
         }
