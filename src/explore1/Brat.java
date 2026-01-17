@@ -650,61 +650,62 @@ public class Brat extends Robot {
 
         // TODO: should all of this be commented in?
 
-        // if(mode == Mode.EXPLORING) {
-        //     // Check if we're done exploring whatever we were exploring.
-        //     // TODO: Give up on sector exploration after some number of rounds (sector might be unreachable).
-        //     int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
-        //     Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
-        //     if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
-        //         if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
-        //             Util.addToIndicatorString("Returning with new sector info");
-        //             sectorToExplore = -1;
-        //             mode = Mode.RETURNING_WITH_INFO;
-        //             pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
-        //             return;
-        //         }
-        //         sectorToExplore = -1;
-        //     }
+        if(mode == Mode.EXPLORING) {
+            // Check if we're done exploring whatever we were exploring.
+            // TODO: Give up on sector exploration after some number of rounds (sector might be unreachable).
+            int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
+            Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
+            if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
+                if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
+                    Util.addToIndicatorString("Returning with new sector info");
+                    sectorToExplore = -1;
+                    mode = Mode.RETURNING_WITH_INFO;
+                    pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                    return;
+                }
+                sectorToExplore = -1;
+            }
 
-        //     // If we are exploring and either have no target or have reached our target, pick a new random target
+            // If we are exploring and either have no target or have reached our target, pick a new random target
 
-        //     if (sectorToExplore == -1){
-        //         if(rc.getRoundNum() == roundSpawned) {
-        //             Util.addToIndicatorString("Getting new sector to explore dummy version cuz just spawned in");
-        //             sectorToExplore = rng.nextInt(numSectors);
-        //             Util.addToIndicatorString("Random sector 1: " + sectorToExplore);
-        //         } else {
-        //             Util.addToIndicatorString("Getting new sector to explore");
-        //             // TODO: Get instructions from nearby krat on which sector to explore.
-        //             sectorToExplore = Util.getRandomUnexploredSector();
-        //             Util.addToIndicatorString("Random sector 2: " + sectorToExplore);
+            if (sectorToExplore == -1){
+                if(rc.getRoundNum() == roundSpawned) {
+                    Util.addToIndicatorString("Getting new sector to explore dummy version cuz just spawned in");
+                    sectorToExplore = rng.nextInt(numSectors);
+                    Util.addToIndicatorString("Random sector 1: " + sectorToExplore);
+                } else {
+                    Util.addToIndicatorString("Getting new sector to explore");
+                    // TODO: Get instructions from nearby krat on which sector to explore.
+                    sectorToExplore = Util.getRandomUnexploredSector();
+                    Util.addToIndicatorString("Random sector 2: " + sectorToExplore);
 
-        //             if(sectorToExplore == -1){
-        //                 Util.addToIndicatorString("ALL SECTORS EXPLORED");
-        //                 return;
-        //             }
-        //         }
-        //     }
+                    if(sectorToExplore == -1){
+                        Util.addToIndicatorString("ALL SECTORS EXPLORED");
+                        return;
+                    }
+                }
+            }
 
-        //     if(rc.getRoundNum() == roundSpawned) {
-        //         targetLocation = Util.getSectorCenter(sectorToExplore);
-        //     } else {
-        //         targetLocation = Util.getUnexploredCellInSector(sectorToExplore, targetLocation);
-        //     }
+            if(rc.getRoundNum() == roundSpawned) {
+                targetLocation = Util.getSectorCenter(sectorToExplore);
+            } else {
+                targetLocation = Util.getUnexploredCellInSector(sectorToExplore, targetLocation);
+            }
 
-        //     // Setup scan
-        //     if(targetLocation == null) {
-        //         Util.logError("HOW IS IT STILL NULL?? " + sectorToExplore);
-        //     }
+            // Setup scan
+            if(targetLocation == null) {
+                Util.logError("HOW IS IT STILL NULL?? " + sectorToExplore);
+            }
 
-        if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
-            targetLocation = getRandomLocation();
+        // if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
+        //     targetLocation = getRandomLocation();
+        // }
+
+            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+            Util.addToIndicatorString(targetLocation.toString());
+            
+            Util.logBytecode("Done");
         }
-
-        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        Util.addToIndicatorString(targetLocation.toString());
-        
-        Util.logBytecode("Done");
     }
 
     public void updateNearbyRobots() {
