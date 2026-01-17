@@ -162,16 +162,16 @@ public class Krat extends Robot{
             rc.move(choice.rotateLeft());
         } else if(rc.canMove(choice.rotateRight())){
             rc.move(choice.rotateRight());
-        } else if(rc.canMove(choice.rotateRight().rotateRight())){
-            rc.move(choice.rotateRight().rotateRight());
-        } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
-            rc.move(choice.rotateLeft().rotateLeft());
-        } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
-            rc.move(choice.rotateRight().rotateRight().rotateRight());
-        } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
-            rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
-        } else if(rc.canMove(choice.opposite())){
-            rc.move(choice.opposite());
+        // } else if(rc.canMove(choice.rotateRight().rotateRight())){
+        //     rc.move(choice.rotateRight().rotateRight());
+        // } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
+        //     rc.move(choice.rotateLeft().rotateLeft());
+        // } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
+        //     rc.move(choice.rotateRight().rotateRight().rotateRight());
+        // } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
+        //     rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
+        // } else if(rc.canMove(choice.opposite())){
+        //     rc.move(choice.opposite());
         }
     }
 
