@@ -302,7 +302,7 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        if(rc.getID() == 12729) {
+        if(rc.getID() == 14078 && rc.getRoundNum()<= 40 && rc.getRoundNum() >= 15) {
             System.out.println(str);
         }
 
