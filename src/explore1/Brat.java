@@ -577,7 +577,7 @@ public class Brat extends Robot {
 
         if (mode == Mode.MINING) {
             // If you can pick up any cheese, do so.
-            if (rc.getRawCheese() > 50) {
+            if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
                 mode = Mode.DEPOSITING;
                 targetLocation = null;
             }

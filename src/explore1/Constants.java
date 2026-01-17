@@ -32,4 +32,6 @@ public class Constants {
     static final int SECTOR_HEIGHT = 3;
     static final int SECTOR_FULLY_EXPLORED = 0b111111111;
     static final int SECTOR_HAS_CHEESE_MINE = -1;
+
+    static final int CHEESE_THRESHOLD_TO_DEPOSIT = 40;
 }
