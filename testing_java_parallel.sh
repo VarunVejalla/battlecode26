@@ -51,11 +51,14 @@ run_job() {
   if printf "%s" "$REASON_LINE" | tr '[:upper:]' '[:lower:]' | grep -q coin; then
     KIND="COIN"
   fi
+  if printf "%s" "$REASON_LINE" | tr '[:upper:]' '[:lower:]' | grep -q resign; then
+    KIND="RESIGN"
+  fi
 
   WINNER="UNKNOWN"
   if [[ -n "$WIN_LINE" ]]; then
-    if [[ "$WIN_LINE" == *"$TEAM1"* ]]; then WINNER="$TEAM1"; fi
-    if [[ "$WIN_LINE" == *"$TEAM2"* ]]; then WINNER="$TEAM2"; fi
+    if [[ "$WIN_LINE" == *"(A)"* ]]; then WINNER="$A"; echo "$A won as team A on map $MAP"; fi
+    if [[ "$WIN_LINE" == *"(B)"* ]]; then WINNER="$B"; echo "$B won as team B on map $MAP"; fi
   fi
 
   printf "%s\t%s\t%s\t%s\t%s\n" "$MAP" "$A" "$B" "$WINNER" "$KIND" >> "$RESULTS"
@@ -78,13 +81,13 @@ done <<< "$MAPS"
 cat "$JOBS" | xargs -n 4 -P "$P" bash -lc 'run_job "$@"' _
 
 # Aggregate
-t1_noncoin=0; t1_coin=0; t2_noncoin=0; t2_coin=0; unknown=0
+t1_noncoin=0; t1_coin=0; t2_noncoin=0; t2_coin=0; t1_resign=0; t2_resign=0; unknown=0
 while IFS=$'\t' read -r map A B winner kind; do
   if [[ "$winner" == "UNKNOWN" ]]; then unknown=$((unknown+1)); continue; fi
   if [[ "$winner" == "$TEAM1" ]]; then
-    [[ "$kind" == "COIN" ]] && t1_coin=$((t1_coin+1)) || t1_noncoin=$((t1_noncoin+1))
+    [[ "$kind" == "COIN" ]] && t1_coin=$((t1_coin+1)) || [[ "$kind" == "RESIGN" ]] && t1_resign=$((t1_resign+1)) || t1_noncoin=$((t1_noncoin+1))
   elif [[ "$winner" == "$TEAM2" ]]; then
-    [[ "$kind" == "COIN" ]] && t2_coin=$((t2_coin+1)) || t2_noncoin=$((t2_noncoin+1))
+    [[ "$kind" == "COIN" ]] && t2_coin=$((t2_coin+1)) || [[ "$kind" == "RESIGN" ]] && t2_resign=$((t2_resign+1)) || t2_noncoin=$((t2_noncoin+1))
   else
     unknown=$((unknown+1))
   fi
@@ -94,6 +97,8 @@ echo
 echo "========== FINAL SUMMARY =========="
 echo "$TEAM1: non coin flip wins $t1_noncoin"
 echo "$TEAM2: non coin flip wins $t2_noncoin"
+echo "$TEAM1: resign wins $t1_resign"
+echo "$TEAM2: resign wins $t2_resign"
 echo "$TEAM1: coin flip wins $t1_coin"
 echo "$TEAM2: coin flip wins $t2_coin"
 echo "UNKNOWN/failed parses: $unknown"
