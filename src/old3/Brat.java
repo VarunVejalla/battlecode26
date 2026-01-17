@@ -1,0 +1,950 @@
+package old3;
+
+import java.lang.reflect.AccessFlag.Location;
+
+import battlecode.common.*;
+
+enum Mode {
+    EXPLORING,
+    MINING,
+    ATTACKING_CAT,
+    ATTACKING_RAT,
+    DEPOSITING,
+    RETURNING_WITH_INFO,
+    RUN_AWAY_FROM_CAT
+}
+
+enum Carrying {
+    NONE,
+    FRIENDLY, // if we ever decide to pick up our own rats lol
+    ENEMY
+}
+
+enum LocationType {
+    EXPLORE,
+    CHEESE_MINE,
+    FRIENDLY_KRAT
+}
+
+final class IntLinkedList {
+    private static final class Node {
+        int val;
+        Node next;
+        
+        Node(int v, Node n) {
+            val = v;
+            next = n;
+        }
+    }
+    
+    private Node head;
+    private Node tail;
+    private int sz;
+
+    public IntLinkedList() {
+        head = null;
+        tail = null;
+        sz = 0;
+    }
+
+    public void add(int v) {
+        Node n = new Node(v, null);
+        if (tail == null) {
+            head = tail = n;
+        } else {
+            tail.next = n;
+            tail = n;
+        }
+        sz++;
+    }
+
+}
+
+final class ArrayList {
+    int[] data;
+    int size;
+
+    public ArrayList(int initialCapacity) {
+        data = new int[initialCapacity];
+        size = 0;
+    }
+    
+    // Push - O(1)
+    public void push(int v) {
+        if(size == data.length) {
+            // resize
+            int[] newData = new int[data.length * 2];
+            System.arraycopy(data, 0, newData, 0, data.length);
+            data = newData;
+        }
+        data[size] = v;
+        size++;
+    }
+    
+    // Pop - O(1)
+    public int pop() {
+        size--;
+        return data[size];
+    }
+
+    public boolean isEmpty() {
+        return size == 0;
+    }
+    
+    // Peek - O(1)
+    public int peek() {
+        return data[size - 1];
+    }
+    
+    // Size - O(1)
+    public void clear() {
+        size = 0;
+    }
+}
+
+public class Brat extends Robot {
+
+    // MapLocation[] targetLocations;
+
+    MapLocation targetLocation;
+    LocationType targetLocationType;
+    Mode mode;
+
+    MapLocation[] targetLocations = new MapLocation[10];
+    LocationType[] targetLocTypes = new LocationType[10];
+
+    int targetPointer = 0;
+
+    MapLocation targetCheeseMine = null;
+    MapLocation closestCheese;
+
+    Carrying ratnapCarrying = Carrying.NONE;
+    int ratnapStart; // the round that you picked up the currently ratnapped rat
+    int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
+    MapLocation last_seen_cat_Location;
+    int prevHealth = -1;
+// evasion state when hit by an unseen baby rat
+    int evadeTicks = 0;    
+    int evadeScanStep = 0;              // how many steps left in the evade routine
+    boolean evadeClockwise = true;      // pick a direction so we don't jitter
+
+    boolean friendlyKratNearby;
+    boolean enemyKratNearby;
+
+    int[] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
+    ArrayList newSectorInfos;
+
+    RobotInfo[] nearbyRobots;
+    RobotInfo[] nearbyFriendlies = new RobotInfo[23]; // 22 is maximum number of sensed infos
+    RobotInfo[] nearbyEnemies = new RobotInfo[23];
+    RobotInfo[] nearbyCats = new RobotInfo[23];
+
+    int friendlies, enemies, cats;
+
+    // 550 bytecode.
+    public Brat(RobotController rc) throws GameActionException {
+        super(rc);
+        mode = Mode.EXPLORING;
+        ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
+        newSectorInfos = new ArrayList(10); // 50 bytecode.
+    }
+
+    // if it has been 10 rounds since you have last seen a cat, 
+    public void run_away_from_cat() throws GameActionException{   
+        Util.addToIndicatorString("hi my boi chicken");     
+        if(last_seen_cat_Location == null){
+            mode = Mode.EXPLORING;
+        }   
+        if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
+            // move away in opposite direction of the cat 
+            // System.out.println(last_seen_cat_Location);
+            this.nav.moveAwayFrom(last_seen_cat_Location);
+            last_seen_cat += 1;
+        }
+        else if(last_seen_cat > Constants.TIME_RUNNING_AWAY_FROM_CATS){
+            last_seen_cat = -1;
+            mode = Mode.EXPLORING;
+        }
+    }
+
+
+    // If queryLocation is a krat, returns it, otherwise finds nearest krat.
+    public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
+        int minDist = 61;
+        MapLocation bestLoc = null;
+        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
+            if (kratInfo == null) continue;
+            if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
+            int dist = Util.minMovesToReach(rc.getLocation(), kratInfo.location);
+            if (dist < minDist) {
+                minDist = dist;
+                bestLoc = kratInfo.location;
+            }
+        }
+        if (bestLoc == null) rc.resign(); //shouldn't happen
+        return bestLoc;
+    }
+
+    // Update this to only test new info.
+    // Uses 3k bytecode on spawn round, ~1k bytecode on average.
+    public void testSymmetries(MapInfo[] nearLocInfos, boolean[] newInfos) {
+        // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
+        int feature, symFeature;
+        MapLocation loc, symLoc;
+        SymmetryType sym;
+        LocalMapInfo symMapInfo;
+        for (int j = 0; j < nearLocInfos.length; j++) { //3*22*
+            if (!newInfos[j]) continue;
+
+            loc = nearLocInfos[j].getMapLocation();
+            int mapIdx = Util.getMapLocationAsInt(loc);
+            feature = localMapInfos[mapIdx].symInfo;
+
+            for (int i = 0; i < possibleSymmetries.length; i++) {
+                sym = possibleSymmetries[i];
+                if (sym == null) continue;
+
+                symLoc = Util.applySymmetry(loc, sym);
+                symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                if(symMapInfo == null) {
+                    continue;
+                }
+                symFeature = symMapInfo.symInfo;
+
+                if (symFeature != -1 && feature != symFeature) {
+                    // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                    possibleSymmetries[i] = null;
+                    mode = Mode.RETURNING_WITH_INFO;
+                    break;
+                }
+            }
+        }
+        // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
+    }
+
+    // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
+    // Returns true if attacking a rat king.
+    public boolean attackLogic() throws GameActionException {
+        
+        // TODO: Run away (i.e. strafe backwards)?
+        if(!rc.isActionReady()) {
+            return false;
+        }
+        if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
+            // if(ratnapCarrying == Carrying.ENEMY) {
+                // if (rc.getRoundNum() - ratnapStart == 9) {
+                    rc.throwRat();
+                //     ratnapCarrying = Carrying.NONE;
+                // }
+                // TODO: have more advanced logic for if we're near a wall and want to chuck it at the wall
+                // or even if we want to build a wall
+            // }
+        }
+
+        
+
+        // MapLocation bestBratToPickUp = null;
+        MapLocation bestBratToAttack = null;
+        int bestBratHealth = Integer.MAX_VALUE;
+        int worstBratHealth = 0;
+        MapLocation bestBratToRatnap = null;
+
+        int enemyX = 0;
+        int enemyY = 0;
+
+        for(RobotInfo info : nearbyEnemies) {
+            if (info == null) {
+                break;
+            } else {
+                enemyX += info.getLocation().x;
+                enemyY += info.getLocation().y;
+                if(info.getType() == UnitType.RAT_KING){
+                    Util.addToIndicatorString("Attack Mode: " + info.getLocation());
+                    Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                    MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
+                    if(rc.canAttack(attackLoc)){
+                        rc.attack(attackLoc);
+                    }
+                    return true;
+
+                } else if(info.getType() == UnitType.BABY_RAT){
+                    if(info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
+                        bestBratHealth = info.getHealth();
+                        bestBratToAttack = info.getLocation();
+                    }
+                    if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
+                        worstBratHealth = info.getHealth();
+                        bestBratToRatnap = info.getLocation();
+                    }
+                }
+            }
+        }
+
+
+        myLoc = rc.getLocation();
+
+        if (bestBratToRatnap != null) {
+            if (rc.canCarryRat(bestBratToRatnap)) {
+                rc.carryRat(bestBratToRatnap);
+                if (rc.canThrowRat()) {
+                    rc.throwRat();
+                } else {
+                    ratnapCarrying = Carrying.ENEMY;
+                    ratnapStart = rc.getRoundNum();
+                }
+                
+            }
+        }
+
+        if (enemies > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
+            enemyX /= enemies;
+            enemyY /= enemies;
+            Direction[] trapBuilding = Util.closeDirections(myLoc.directionTo(new MapLocation(enemyX, enemyY)));
+            MapLocation trapLoc;
+            for (Direction dir : trapBuilding) {
+                trapLoc = myLoc.add(dir);
+                if (rc.canPlaceRatTrap(trapLoc)) {
+                    rc.placeRatTrap(trapLoc);
+                    break;
+                }
+            }
+        }
+
+        if(rc.isActionReady() && bestBratToAttack != null){
+            Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
+            if(rc.canAttack(bestBratToAttack)){
+                rc.attack(bestBratToAttack);
+                return false;
+            } else {
+                Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
+                if(rc.canAttack(bestBratToAttack)){
+                    rc.attack(bestBratToAttack);
+                }
+                return true;
+            }
+        }
+        if (rc.isActionReady() && cats > 0) {
+            // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
+            MapLocation bestCatToAttack = null;
+            int bestCatHealth = Integer.MAX_VALUE;
+            for(RobotInfo info : nearbyCats) {
+                if (info == null) {
+                    break;
+                } else if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
+                    bestCatHealth = info.getHealth();
+                    bestCatToAttack = info.getLocation();
+                }
+            }
+
+            if(bestCatToAttack != null) {
+                rc.attack(bestCatToAttack);
+            }
+        }
+        
+
+        return false;
+    }
+
+    private boolean canSeeAnyEnemyBabyRatNow() throws GameActionException {
+        RobotInfo[] rs = rc.senseNearbyRobots();
+        for (RobotInfo r : rs) {
+            if (r.getType() == UnitType.BABY_RAT && r.getTeam() != rc.getTeam()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean doEvadeScanThenOrbit() throws GameActionException {
+        // IMPORTANT: In many Battlecode engines, turning consumes movement readiness.
+        // So we gate on rc.isMovementReady() for both turning/moving.
+        if (!rc.isMovementReady()) return false;
+
+        Direction cur = rc.getDirection();
+        if (cur == null || cur == Direction.CENTER) cur = Direction.NORTH;
+
+        
+        Direction targetFacing;
+        if (evadeClockwise) {
+            if (evadeScanStep == 0) targetFacing = cur.rotateRight().rotateRight(); // +90
+            else if (evadeScanStep == 1) targetFacing = cur.opposite();             // 180
+            else targetFacing = cur.rotateLeft().rotateLeft();                      // -90
+        } else {
+            if (evadeScanStep == 0) targetFacing = cur.rotateLeft().rotateLeft();   // -90
+            else if (evadeScanStep == 1) targetFacing = cur.opposite();             // 180
+            else targetFacing = cur.rotateRight().rotateRight();                    // +90
+        }
+
+        // Prefer turning first to reveal the adjacent attacker in your 90° cone
+        // If your API has rc.canTurn(dir), use it. If not, just call rc.turn(dir).
+        if(rc.canTurn(targetFacing)){
+            rc.turn(targetFacing);
+            evadeScanStep = (evadeScanStep + 1) % 3;
+        } 
+        // After turning, if we now see the enemy baby rat, don’t move — let attackLogic handle next.
+        if (canSeeAnyEnemyBabyRatNow()) return true;
+
+        // If still unseen, break adjacency + orbit:
+        // sidestep relative to facing (tight circle)
+        Direction side = evadeClockwise ? targetFacing.rotateRight() : targetFacing.rotateLeft();
+        if (rc.canMove(side)) {
+            rc.move(side);
+            return true;
+        }
+
+        // fallback: back or any legal move
+        Direction back = targetFacing.opposite();
+        if (rc.canMove(back)) {
+            rc.move(back);
+            return true;
+        }
+
+        for (Direction d : Direction.allDirections()) {
+            if (rc.canMove(d)) {
+                rc.move(d);
+                return true;
+            }
+        }
+
+        return true; // we at least turned
+    }
+
+    public boolean handleUnseenBabyRatDamage() throws GameActionException {
+        int curHealth = rc.getHealth();
+
+        if (prevHealth == -1) {
+            prevHealth = curHealth;
+            return false;
+        }
+
+        int dmg = prevHealth - curHealth;
+        prevHealth = curHealth;
+
+        if (evadeTicks > 0) {
+            if (canSeeAnyEnemyBabyRatNow()) {
+                evadeTicks = 0;   
+                evadeScanStep = 0;
+                return false;
+            }
+            boolean acted = doEvadeScanThenOrbit();
+            evadeTicks--;
+            return acted; 
+        }
+
+        if (dmg <= 0) return false;
+
+        if (dmg >= 50) {
+            mode = Mode.RUN_AWAY_FROM_CAT;
+            last_seen_cat = 0;
+            return false;
+        }
+
+        if (!canSeeAnyEnemyBabyRatNow()) {
+            evadeTicks = 3; // 3 turns of scan/orbit usually enough
+            evadeScanStep = 0;
+            evadeClockwise = (((rc.getRoundNum() ^ rc.getID()) & 1) == 0);
+
+            boolean acted = doEvadeScanThenOrbit();
+            evadeTicks--;
+            return acted;
+        }
+
+        return false;
+    }
+
+    public int getNewSectorInfo(boolean delete) {
+        int sectorId;
+        while(!newSectorInfos.isEmpty()) {
+            sectorId = newSectorInfos.peek();
+            if(!Util.sectorIsMarkedUnexploredGlobally(sectorId)) {
+                newSectorInfos.pop();
+            } else {
+                if(delete) {
+                    newSectorInfos.pop();
+                    // Not technically needed but added for peace of mind.
+                    if(Util.sectorIsMarkedExplored(sectorId)) {
+                        Util.markSectorExploredGlobally(sectorId);
+                    } else {
+                        Util.markSectorCheeseMineGlobally(sectorId);
+                    }
+                }
+                return sectorId;
+            }
+        }
+        return -1;
+    }
+
+    public void run() throws GameActionException {
+        super.run();
+
+        handleUnseenBabyRatDamage();
+
+        tryPickupAdjacentCheese(); // 250 bytecode
+
+        updateNearbyRobots(); // 200 bytecode
+
+        boolean movedWhileAttacking = attackLogic();
+        if(movedWhileAttacking){
+            return;
+        }
+
+        Util.addToIndicatorString("targetLoc: " + targetLocation);
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+        MapLocation bestCheese = null;
+        int bestCheeseHeuristic = 0; // Cheese heuristic is cheese amount / moves to reach
+
+        // 7k bytecode if processing symmetries, 3k bytecode if not.
+        MapInfo mi;
+        LocalMapInfo symMapInfo;
+        MapLocation mapLoc, symLoc;
+        int sectorId, mapLocIdx, feature, symFeature;
+        boolean is_new_info;
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && !symmetryDetermined;
+        for (int i = 0; i < nearLocInfos.length; i++) {
+            mi = nearLocInfos[i];
+            mapLoc = mi.getMapLocation();
+            mapLocIdx = Util.getMapLocationAsInt(mapLoc);
+            sectorId = Util.getSectorIdFromLocation(mapLoc);
+            feature = Util.mapInfo2int(mi);
+
+            if(localMapInfos[mapLocIdx] == null) {
+                is_new_info = true;
+                localMapInfos[mapLocIdx] = new LocalMapInfo(mi, feature, 0);
+            } else if(localMapInfos[mapLocIdx].mapInfo == null) {
+                localMapInfos[mapLocIdx].mapInfo = mi;
+                localMapInfos[mapLocIdx].symInfo = feature;
+                is_new_info = true;
+            } else {
+                localMapInfos[mapLocIdx].mapInfo = mi;
+                is_new_info = false;
+            }
+
+            // Check for any new symmetry info.
+            if(is_new_info && scanForSymmetry) {
+                // symLoc = Util.applySymmetry(mapLoc, sym);
+                // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
+                if(possibleSymmetries[0] != null) {
+                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
+                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[0] = null;
+                            if(targetLocationType != LocationType.FRIENDLY_KRAT) {
+                                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                            }
+                            mode = Mode.RETURNING_WITH_INFO;
+                        }
+                    }
+                }
+                if(possibleSymmetries[1] != null) {
+                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
+                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[1] = null;
+                            if(targetLocationType != LocationType.FRIENDLY_KRAT) {
+                                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                            }
+                            mode = Mode.RETURNING_WITH_INFO;
+                        }
+                    }
+                }
+                if(possibleSymmetries[2] != null) {
+                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
+                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[2] = null;
+                            if(targetLocationType != LocationType.FRIENDLY_KRAT) {
+                                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                            }
+                            mode = Mode.RETURNING_WITH_INFO;
+                        }
+                    }
+                }
+            }
+
+            if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
+                if(mi.hasCheeseMine()) {
+                    newSectorInfos.push(sectorId);
+                    Util.markSectorCheeseMine(sectorId);
+                } else {
+                    int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
+                    seenStatuses[sectorId] |= (1 << locIdx);
+                    if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
+                        newSectorInfos.push(sectorId);
+                        Util.markSectorExplored(sectorId);
+                    }
+                }
+            }
+
+            // also want to adjust cheese mine if we already see enough friendlies there
+            if (mi.hasCheeseMine() && (ignoringCheeseMines[sectorId] == 0 || rc.getRoundNum() - ignoringCheeseMines[sectorId] > 50) && shouldGoCheeseMine(mapLoc, sectorId)) { //targetCheeseMine == null && 
+                targetCheeseMine = mapLoc;
+                if (mode == Mode.EXPLORING) {
+                    mode = Mode.MINING;
+                    pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
+                }
+            }
+            if(mi.getCheeseAmount() == 0){
+                continue;
+            }
+            int cheeseHeuristic = mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
+            if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
+                bestCheese = mapLoc;
+                bestCheeseHeuristic = cheeseHeuristic;
+            }
+
+        }
+
+        for(RobotInfo cat: nearbyCats){
+            if(cat == null) {
+                break;
+            }
+            mode = Mode.RUN_AWAY_FROM_CAT;
+            last_seen_cat_Location = cat.getLocation();
+            last_seen_cat = 0;
+        }
+        Util.addToIndicatorString(mode.toString());
+
+        if(!rc.isMovementReady()){
+            return;
+        }
+
+        if (mode == Mode.MINING) {
+            // If you can pick up any cheese, do so.
+            if (rc.getRawCheese() > 50) {
+                mode = Mode.DEPOSITING;
+                targetLocation = null;
+            }
+            else if (bestCheese != null) {
+                nav.goTo(bestCheese, NavigationMode.BUGNAV);
+            }
+            else {
+                this.nav.circle(targetCheeseMine, 1,2);
+            }
+        }
+
+        if (mode == Mode.DEPOSITING) {
+            pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+            if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
+                rc.transferCheese(targetLocation, rc.getRawCheese());
+                mode = Mode.EXPLORING;
+                popLocation();
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
+                // targetLocation = null; // should we set it back to the old cheese mine location?
+            }
+        }
+
+        if(mode == Mode.RETURNING_WITH_INFO) {
+            // If returning with symmetry info but that info is already known, switch back to exploring
+            boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
+            int newSectorInfoIdx = getNewSectorInfo(false);
+            if(!newSymmetryInfo && newSectorInfoIdx == -1) {
+                mode = Mode.EXPLORING;
+                popLocation();
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
+                Util.addToIndicatorString("NO NEW SYM INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
+            } else {
+                targetLocation = findNearestKrat(targetLocation);
+                Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+                this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+                if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+                    if(newSymmetryInfo) {
+                        squeakingComms.sendSymmetryInfo(possibleSymmetries);
+                        Util.addToIndicatorString("Sent Sym Info, Tloc idx: " + targetPointer);
+                    } else {
+                        int newSectorInfoIdx1 = getNewSectorInfo(true);
+                        int newSectorInfoIdx2 = getNewSectorInfo(true);
+                        squeakingComms.sendSectorExplorationInfo(newSectorInfoIdx1, newSectorInfoIdx2);                        
+                    }
+
+                    // Indicates that we're done sending symmetry info / sector info
+                    if(getNewSectorInfo(false) == -1) {
+                        mode = Mode.EXPLORING;
+                        popLocation();
+                        if(targetLocationType == LocationType.CHEESE_MINE) {
+                            mode = Mode.MINING;
+                        }
+                    }
+
+                }
+            }
+        }
+
+        if(mode == Mode.RUN_AWAY_FROM_CAT){
+            Util.addToIndicatorString(mode.toString());
+            run_away_from_cat();
+        }
+
+        Util.logBytecode("Before getting to this explore code");
+
+        if(mode == Mode.EXPLORING) {
+            // Check if we're done exploring whatever we were exploring.
+            // TODO: Give up on sector exploration after some number of rounds (sector might be unreachable).
+            int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
+            Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
+            if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
+                if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
+                    Util.addToIndicatorString("Returning with new sector info");
+                    sectorToExplore = -1;
+                    mode = Mode.RETURNING_WITH_INFO;
+                    pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                    return;
+                }
+                sectorToExplore = -1;
+            }
+
+            Util.logBytecode("After first check");
+
+            // If we are exploring and either have no target or have reached our target, pick a new random target
+
+            if (sectorToExplore == -1){
+                if(rc.getRoundNum() == roundSpawned) {
+                    Util.addToIndicatorString("Getting new sector to explore dummy version cuz just spawned in");
+                    sectorToExplore = rng.nextInt(numSectors);
+                    Util.addToIndicatorString("Random sector 1: " + sectorToExplore);
+                    Util.logBytecode("After rng");
+                } else {
+                    Util.addToIndicatorString("Getting new sector to explore");
+                    // TODO: Get instructions from nearby krat on which sector to explore.
+                    sectorToExplore = Util.getRandomUnexploredSector();
+                    Util.logBytecode("After random unexplored sector");
+                    Util.addToIndicatorString("Random sector 2: " + sectorToExplore);
+
+                    if(sectorToExplore == -1){
+                        Util.addToIndicatorString("ALL SECTORS EXPLORED");
+                        return;
+                    }
+                }
+            }
+
+            Util.logBytecode("After getting new sector");
+
+            if(rc.getRoundNum() == roundSpawned) {
+                targetLocation = Util.getSectorCenter(sectorToExplore);
+            } else {
+                targetLocation = Util.getUnexploredCellInSector(sectorToExplore, targetLocation);
+            }
+
+            Util.logBytecode("After getting new location");
+
+            // Setup scan
+            if(targetLocation == null) {
+                Util.logError("HOW IS IT STILL NULL?? " + sectorToExplore);
+            }
+
+            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+            Util.addToIndicatorString(targetLocation.toString());
+
+            Util.logBytecode("Done");
+        }
+    }
+
+    public void updateNearbyRobots() {
+        nearbyRobots = rc.senseNearbyRobots();
+        friendlies = 0;
+        enemies = 0;
+        cats = 0;
+        friendlyKratNearby = false;
+        enemyKratNearby = false;
+        for (RobotInfo ri : nearbyRobots) {
+            if (ri.getTeam() == Team.NEUTRAL) {
+                nearbyCats[cats] = ri;
+                cats += 1;
+            } else if (ri.getTeam() == myTeam) {
+                if (ri.type == UnitType.RAT_KING) {
+                    friendlyKratNearby = true;
+                }
+                nearbyFriendlies[friendlies] = ri;
+                friendlies += 1;
+            } else {
+                if (ri.type == UnitType.RAT_KING) {
+                    enemyKratNearby = true;
+                }
+                nearbyEnemies[enemies] = ri;
+                enemies += 1;
+            }
+        }
+        nearbyCats[cats] = null;
+        nearbyFriendlies[friendlies] = null;
+        nearbyEnemies[enemies] = null;
+    }
+
+    public boolean shouldGoCheeseMine(MapLocation cheesemine, int sectorId) throws GameActionException {
+        if (myLoc.distanceSquaredTo(cheesemine) <= 6) {
+            ignoringCheeseMines[sectorId] = 0;
+            return true;
+        }
+        if (friendlies > 2 && rc.senseNearbyRobots(cheesemine, 6, myTeam).length > 2) {
+            ignoringCheeseMines[sectorId] = rc.getRoundNum();
+            return false;
+        }
+        ignoringCheeseMines[sectorId] = 0;
+        return true;
+    }
+    
+    public void pushLocation(MapLocation newTarget, LocationType type) {
+        // this makes the current target be the top of the stack and makes the arguments the new target
+        targetPointer = (targetPointer+1)%10;
+        targetLocations[targetPointer] = targetLocation;
+        targetLocTypes[targetPointer] = targetLocationType;
+        targetLocation = newTarget;
+        targetLocationType = type;
+    }
+
+
+
+    public void popLocation() {
+        // this makes the new target be the top element of the stack
+        targetLocation = targetLocations[targetPointer];
+        if (targetLocations[targetPointer] == null) {
+            targetLocation = getRandomLocation();
+            targetLocationType = LocationType.EXPLORE;
+        } else {
+            targetLocationType = targetLocTypes[targetPointer];
+        }
+        targetPointer = (targetPointer-1)%10;
+    }
+
+
+
+    public MapLocation getRandomLocation() {
+        return new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+    }
+
+    public boolean kratNeedsCheese() {
+        if (rc.getGlobalCheese() < 2*(2000-rc.getRoundNum())/4) {
+            // can krat survive 1/4 of the remaining game as is
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public int[] numHitsToDie(boolean isOurTeam) {
+        // true if it's us
+        RobotInfo[] visibleTeam;
+        int[] hits = new int[10];
+        if (isOurTeam) {
+            hits[(rc.getHealth()-1)/10] += 1;
+            visibleTeam = nearbyFriendlies;
+        } else {
+            visibleTeam = nearbyEnemies;
+        }
+        
+        for (RobotInfo ri : visibleTeam) {
+            if (ri == null) {
+                break;
+            }
+            if (ri.type == UnitType.BABY_RAT) {
+                hits[(ri.getHealth()-1)/10] += 1;
+            }
+        }
+        return hits;
+    }
+
+    public boolean inLosingFight() {
+        if (enemies <= 0) {
+            return false;
+        }
+        
+        int[] cF = numHitsToDie(true);
+        int[] cE = numHitsToDie(false);
+        int kF = 0;
+        while (cF[kF] == 0) {
+            kF += 1;
+        }
+        int kE = 0;
+        while (cE[kE] == 0) {
+            kE += 1;
+        }
+        int remHitsF = (kF+1) * cF[kF];
+        int remHitsE = (kE+1) * cE[kE];
+
+        int friens = friendlies;
+        int ens = enemies;
+
+        while(true) {
+            if (friens <= 0) {
+                return true;
+            } else if (enemies <= 0) {
+                return true;
+            }
+            int rateF = friens;
+            int rateE = ens;
+
+            if (remHitsE*rateE < remHitsF*rateF) {
+                remHitsE = 0;
+                remHitsF -= rateE*remHitsE/rateF;
+            } else {
+                remHitsE -= rateF*remHitsF/rateE;
+                remHitsF = 0;
+            }
+
+            if (remHitsE == 0) {
+                enemies -= cE[kE];
+                if (enemies <= 0) {
+                    return false;
+                }
+                kE += 1;
+                while (kE < 10 && cE[kE] == 0) {
+                   kE += 1;
+                }
+                if (kE == 10) {
+                    return false;
+                }
+                remHitsE = (kE+1)*cE[kE];
+            }
+            if (remHitsF == 0) {
+                friens -= cF[kF];
+                if (friens <= 0) {
+                    return true;
+                }
+                kF += 1;
+                while (kF < 10 && cF[kF] == 0) {
+                   kF += 1;
+                }
+                if (kF == 10) {
+                    return true;
+                }
+                remHitsF = (kF+1)*cF[kF];
+
+            }
+        }
+    }
+
+    public boolean trappingAllowedForAttacking() throws GameActionException {
+        if (rc.senseNearbyRobots(8,oppTeam).length == 0) {
+            return false;
+        }
+        if (rc.getAllCheese() < 30) {
+            return false;
+        }
+        if (friendlyKratNearby) {// || rc.getHealth() <= 10) {
+            return true;
+        } else if (enemyKratNearby) {
+            if (rc.getRawCheese() >= 30 || !kratNeedsCheese()) {
+                return true;
+            }
+        } else if ((rc.getRawCheese() >= 30 || !kratNeedsCheese()) && inLosingFight()) {
+            return true;
+        }
+
+        return false;
+
+    }
+}
