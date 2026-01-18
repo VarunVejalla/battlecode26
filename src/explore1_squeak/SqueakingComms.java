@@ -37,6 +37,8 @@ public class SqueakingComms {
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
     static int SQUEAK_CODE;
 
+    static final int BRB_PICKING_UP_CHEESE = 573814905;
+
     // Sector exploration constants.
     static final int SECTOR_ID_NUM_BITS = 9; // up to 512 sectors
     static final int SECTOR_STATUS_NUM_BITS = 1;
@@ -214,6 +216,14 @@ public class SqueakingComms {
 
     public int removeSqueakCode(int received) {
         return received >> Constants.CODE_BITS;
+    }
+
+    public void pickingUpCheese() {
+        rc.squeak(BRB_PICKING_UP_CHEESE);
+    }
+
+    public boolean checkPickingUpCheese(int message) {
+        return message == BRB_PICKING_UP_CHEESE;
     }
 
     

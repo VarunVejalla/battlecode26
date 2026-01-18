@@ -621,9 +621,17 @@ public class Brat extends Robot {
         }
         else if (bestCheese != null) {
             nav.goTo(bestCheese, NavigationMode.BUGNAV);
+            squeakingComms.pickingUpCheese();
         }
         else {
-            this.nav.circle(targetCheeseMine, 1,2);
+            myLoc = rc.getLocation();
+            if (myLoc.equals(targetCheeseMine)) {
+                if (rc.canTurn()) {
+                    rc.turn(rc.getDirection().rotateRight());
+                }
+            } else {
+                nav.goTo(targetCheeseMine, NavigationMode.BUGNAV);
+            }
         }
     }
     
@@ -780,6 +788,14 @@ public class Brat extends Robot {
         } else if (centerRobot != null && centerRobot.team == oppTeam) {
             ignoringCheeseMines[sectorId] = 0;
             return true;
+        }
+
+        Message[] squeaks = rc.readSqueaks(-1);
+        for (Message squeak : squeaks) {
+            if (squeakingComms.checkPickingUpCheese(squeak.getBytes())) {
+                ignoringCheeseMines[sectorId] = rc.getRoundNum();
+                return false;
+            }
         }
 
         ignoringCheeseMines[sectorId] = 0;
