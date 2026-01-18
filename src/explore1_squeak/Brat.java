@@ -154,13 +154,69 @@ public class Brat extends Robot {
         // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
+    private boolean strafeBackIfThreatAdjacent() throws GameActionException {
+        if (!rc.isMovementReady()) return false;
+
+        RobotInfo closest = null;
+        int bestD = Integer.MAX_VALUE;
+
+        // Only care about enemy BABY_RAT adjacent (distanceSquared <= 2 in BC grids)
+        for (RobotInfo e : nearbyEnemies) {
+            if (e == null) break;
+            if (e.getType() != UnitType.BABY_RAT) continue;
+
+            int d = myLoc.distanceSquaredTo(e.getLocation());
+            if (d <= 2 && d < bestD) {
+                bestD = d;
+                closest = e;
+            }
+        }
+
+        if (closest == null) return false;
+
+        // "Opposite of enemy direction" (move away from enemy)
+        Direction away = myLoc.directionTo(closest.getLocation()).opposite();
+
+        // Try closest directions around "away" first (strafe-ish but still away)
+        Direction[] opts = Util.closeDirections(away);
+        for (Direction d : opts) {
+            if (rc.canMove(d)) {
+                rc.move(d);
+                Util.addToIndicatorString("STRAFE_BACK");
+                return true;
+            }
+        }
+
+        // Fallback: any move that increases distance from the closest threat
+        int cur = myLoc.distanceSquaredTo(closest.getLocation());
+        Direction bestMove = null;
+        int bestNew = cur;
+
+        for (Direction d : Direction.allDirections()) {
+            if (!rc.canMove(d)) continue;
+            MapLocation n = myLoc.add(d);
+            int nd = n.distanceSquaredTo(closest.getLocation());
+            if (nd > bestNew) {
+                bestNew = nd;
+                bestMove = d;
+            }
+        }
+
+        if (bestMove != null) {
+            rc.move(bestMove);
+            Util.addToIndicatorString("STRAFE_BACK_FALLBACK");
+            return true;
+        }
+
+        return false;
+    }
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
     public boolean attackLogic() throws GameActionException {
         
         // TODO: Run away (i.e. strafe backwards)?
         if(!rc.isActionReady()) {
-            return false;
+            return strafeBackIfThreatAdjacent();
         }
         if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
             // if(ratnapCarrying == Carrying.ENEMY) {
