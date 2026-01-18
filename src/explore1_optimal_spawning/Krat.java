@@ -48,8 +48,8 @@ public class Krat extends Robot{
     static final int RESERVE_RATS = 5;
 
     // Bootstrap: ignore income gating early when you start with 2500
-    static final int EARLY_ROUNDS = 20;
-    static final int EARLY_BANK_THRESHOLD = 1800;
+    static final int EARLY_ROUNDS = 16;
+    static final int EARLY_BANK_THRESHOLD = 1900;
 
     boolean didInitRound2 = false;
 
@@ -58,6 +58,7 @@ public class Krat extends Robot{
     long cheeseMineSumX = 0;
     long cheeseMineSumY = 0;
     MapLocation cheeseMineCOM = null;
+    MapLocation closestCheeseMine;
 
 
     // Define “low income”
@@ -98,27 +99,34 @@ public class Krat extends Robot{
         didInitRound2 = true;
     }
 
-    // public void onCheeseMineSectorDiscovered(int sectorId) throws GameActionException {
-    //     // if (sectorId < 0 || sectorId >= numSectors) return;
-    //     // if (knownCheeseMineSector[sectorId]) return; // already counted
+    public void onCheeseMineSectorDiscovered(int sectorId) throws GameActionException {
+        // if (sectorId < 0 || sectorId >= numSectors) return;
+        // if (knownCheeseMineSector[sectorId]) return; // already counted
 
-    //     // knownCheeseMineSector[sectorId] = true;
+        // knownCheeseMineSector[sectorId] = true;
 
-    //     // Get a representative location for that sector (center is best)
-    //     MapLocation c = Util.getSectorCenter(sectorId);
-    //     if (c == null) return;
+        // Get a representative location for that sector (center is best)
+        MapLocation c = Util.getSectorCenter(sectorId);
+        if (c == null) return;
 
-    //     cheeseMineCount++;
-    //     cheeseMineSumX += c.x;
-    //     cheeseMineSumY += c.y;
+        cheeseMineCount++;
+        cheeseMineSumX += c.x;
+        cheeseMineSumY += c.y;
 
-    //     cheeseMineCOM = new MapLocation(
-    //         (int)Math.round((double)cheeseMineSumX / cheeseMineCount),
-    //         (int)Math.round((double)cheeseMineSumY / cheeseMineCount)
-    //     );
+        cheeseMineCOM = new MapLocation(
+            (int)Math.round((double)cheeseMineSumX / cheeseMineCount),
+            (int)Math.round((double)cheeseMineSumY / cheeseMineCount)
+        );
 
-    //     Util.addToIndicatorString("CHEESE_COM=" + cheeseMineCOM);
-    // }
+        if (closestCheeseMine == null ||
+            rc.getLocation().distanceSquaredTo(c) < rc.getLocation().distanceSquaredTo(closestCheeseMine)) {
+            closestCheeseMine = c;
+        }
+
+        Util.addToIndicatorString("CHEESE_CLOSEST=" + closestCheeseMine);
+        Util.addToIndicatorString("CHEESE_COM=" + cheeseMineCOM);
+
+    }
 
 
 
@@ -431,7 +439,7 @@ public class Krat extends Robot{
             }
         } else{
             if(didInitRound2 && cheeseMineCOM != null && rc.isMovementReady()){
-                nav.goTo(cheeseMineCOM, NavigationMode.BUGNAV);
+                nav.goTo(closestCheeseMine, NavigationMode.BUGNAV);
                 Util.addToIndicatorString("GO_CHEESE_COM");
             }
         }
