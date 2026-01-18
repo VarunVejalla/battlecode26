@@ -577,12 +577,15 @@ public class Brat extends Robot {
             }
 
             // also want to adjust cheese mine if we already see enough friendlies there
-            if (mi.hasCheeseMine() && (ignoringCheeseMines[sectorId] == 0 || rc.getRoundNum() - ignoringCheeseMines[sectorId] > 50) && shouldGoCheeseMine(mapLoc, sectorId)) { //targetCheeseMine == null && 
+            if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
+                Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
                     pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
                 }
+            } else if(mi.hasCheeseMine()) {
+                Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
             }
             if(mi.getCheeseAmount() == 0){
                 continue;
@@ -599,16 +602,26 @@ public class Brat extends Robot {
     public void runWaitingForAssignmentLogic() {
         Message[] incomingSqueaks = rc.readSqueaks(-1);
         for (Message msg : incomingSqueaks) {
-            SqueakProcessReturn processReturn = squeakingComms.processSqueak(msg.getBytes());
-            if(processReturn == null) continue;
-            if(processReturn.returnType == SqueakProcessReturnType.ASSIGNMENT_RESPONSE){
-                mode = (processReturn.assignmentResponseType == BratAssignmentType.MINER) ? Mode.MINING : Mode.EXPLORING;
-                if(processReturn.assignmentResponseType == BratAssignmentType.MINER) {
-                    targetLocation = Util.getSectorCenter(processReturn.assignmentResponseSectorId);
-                    targetCheeseMine = targetLocation;
-                } else {
-                    targetLocation = null;
-                }
+            int message = msg.getBytes();
+            if(!squeakingComms.verifyMessage(message)) {
+                continue;
+            }
+            message = squeakingComms.removeSqueakCode(message);
+            switch(squeakingComms.getSqueakType(message)) {
+                case SqueakingComms.ASSIGNMENT_RESPONSE_MESSAGE_TYPE:
+                    int[] response = squeakingComms.processAssignmentResponse(message);
+                    if(response != null) {
+                        BratAssignmentType assignmentType = BratAssignmentType.fromCode(response[0]);
+                        int sectorId = response[1];
+                        mode = (assignmentType == BratAssignmentType.MINER) ? Mode.MINING : Mode.EXPLORING;
+                        if(assignmentType == BratAssignmentType.MINER) {
+                            targetLocation = Util.getSectorCenter(sectorId);
+                            targetCheeseMine = targetLocation;
+                        } else {
+                            targetLocation = null;
+                        }
+                    }
+                    break;
             }
         }
     }
@@ -621,13 +634,37 @@ public class Brat extends Robot {
         }
         else if (bestCheese != null) {
             nav.goTo(bestCheese, NavigationMode.BUGNAV);
-            squeakingComms.pickingUpCheese();
+            // squeakingComms.pickingUpCheese();
+        }
+        else if(!shouldGoCheeseMine(Util.getSectorIdFromLocation(targetCheeseMine))) {
+            Util.addToIndicatorString("SHOULD LEAVE CHEESE MINE, SOMEONE ELSE TOOK OVER");
+            MapLocation closestNewTarget = null;
+            int closestNewTargetDist = Integer.MAX_VALUE;
+            for(int i = 0; i < ignoringCheeseMines.length; i++) {
+                if(Util.sectorIsMarkedCheeseMine(i) && shouldGoCheeseMine(i)) {
+                    if(ignoringCheeseMines[i] < closestNewTargetDist) {
+                        closestNewTargetDist = ignoringCheeseMines[i];
+                        closestNewTarget = Util.getSectorCenter(i);
+                    }
+                }
+            }
+            if(closestNewTarget == null) {
+                mode = Mode.EXPLORING;
+                popLocation();
+                return;
+            } else {
+                targetCheeseMine = closestNewTarget;
+            }
         }
         else {
             myLoc = rc.getLocation();
             if (myLoc.equals(targetCheeseMine)) {
                 if (rc.canTurn()) {
-                    rc.turn(rc.getDirection().rotateRight());
+                    if(Util.isCardinalDirection(rc.getDirection())) {
+                        rc.turn(rc.getDirection().rotateRight());
+                    } else {
+                        rc.turn(rc.getDirection().rotateRight().rotateRight());
+                    }
                 }
             } else {
                 nav.goTo(targetCheeseMine, NavigationMode.BUGNAV);
@@ -696,13 +733,13 @@ public class Brat extends Robot {
         int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
         Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
         if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
-            if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
-                Util.addToIndicatorString("Returning with new sector info");
-                sectorToExplore = -1;
-                mode = Mode.RETURNING_WITH_INFO;
-                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
-                return;
-            }
+            // if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
+            //     Util.addToIndicatorString("Returning with new sector info");
+            //     sectorToExplore = -1;
+            //     mode = Mode.RETURNING_WITH_INFO;
+            //     pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+            //     return;
+            // }
             sectorToExplore = -1;
         }
 
@@ -777,9 +814,10 @@ public class Brat extends Robot {
         nearbyEnemies[enemies] = null;
     }
 
-    public boolean shouldGoCheeseMine(MapLocation cheesemine, int sectorId) throws GameActionException {
+    public boolean shouldGoCheeseMineVisible(MapLocation cheesemine) throws GameActionException {
         RobotInfo centerRobot = rc.senseRobotAtLocation(cheesemine);
-        if (centerRobot != null && centerRobot.team == myTeam) {
+        int sectorId = Util.getSectorIdFromLocation(cheesemine);
+        if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
             ignoringCheeseMines[sectorId] = rc.getRoundNum();
             return false;
         } else if (centerRobot != null && centerRobot.team == Team.NEUTRAL) { // cat!
@@ -790,29 +828,14 @@ public class Brat extends Robot {
             return true;
         }
 
-        Message[] squeaks = rc.readSqueaks(-1);
-        for (Message squeak : squeaks) {
-            if (squeakingComms.checkPickingUpCheese(squeak.getBytes())) {
-                ignoringCheeseMines[sectorId] = rc.getRoundNum();
-                return false;
-            }
+        return shouldGoCheeseMine(sectorId);
+    }
+    
+    public boolean shouldGoCheeseMine(int sectorId) throws GameActionException {
+        if(ignoringCheeseMines[sectorId] == 0 || (rc.getRoundNum() - ignoringCheeseMines[sectorId] >= Constants.NUM_ROUNDS_TO_IGNORE_CHEESE_MINE)){
+            return true;
         }
-
-        ignoringCheeseMines[sectorId] = 0;
-        return true;
-        // // now there is no robot in the center
-
-
-        // if (myLoc.distanceSquaredTo(cheesemine) <= 6) {
-        //     ignoringCheeseMines[sectorId] = 0;
-        //     return true;
-        // }
-        // if (friendlies > 2 && rc.senseNearbyRobots(cheesemine, 6, myTeam).length > 2) {
-        //     ignoringCheeseMines[sectorId] = rc.getRoundNum();
-        //     return false;
-        // }
-        // ignoringCheeseMines[sectorId] = 0;
-        // return true;
+        return false;
     }
     
     public void pushLocation(MapLocation newTarget, LocationType type) {

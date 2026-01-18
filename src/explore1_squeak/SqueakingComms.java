@@ -5,6 +5,7 @@ import battlecode.common.*;
 enum SqueakProcessReturnType {
     ASSIGNMENT_REQUEST,
     ASSIGNMENT_RESPONSE,
+    PATROLLING_CHEESE_MINE
 }
 
 class SqueakProcessReturn {
@@ -25,6 +26,10 @@ class SqueakProcessReturn {
     public static SqueakProcessReturn createAssignmentResponseReturn(BratAssignmentType assignmentType, int sectorId) {
         return new SqueakProcessReturn(SqueakProcessReturnType.ASSIGNMENT_RESPONSE, assignmentType, sectorId);
     }
+
+    public static SqueakProcessReturn createPickingUpCheese(int sectorId) {
+        return new SqueakProcessReturn(SqueakProcessReturnType.PATROLLING_CHEESE_MINE, null, sectorId);
+    }
 }
 
 public class SqueakingComms {
@@ -35,9 +40,13 @@ public class SqueakingComms {
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
+    // static final int MESSAGE_TYPE_NUM_BITS = 3;
+    // static final int SYMMETRY_MESSAGE_TYPE = 0;
+    // static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
+    // static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
+    // static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
+    // static final int PATROLLING_CHEESE_MINE_MESSAGE_TYPE = 4;
     static int SQUEAK_CODE;
-
-    static final int BRB_PICKING_UP_CHEESE = 573814905;
 
     // Sector exploration constants.
     static final int SECTOR_ID_NUM_BITS = 9; // up to 512 sectors
@@ -85,23 +94,8 @@ public class SqueakingComms {
         return (message >> startBit) & ((1 << length) - 1);
     }
 
-    public SqueakProcessReturn processSqueak(int message) {
-        if(!verifyMessage(message)) {
-            return null;
-        }
-        message = removeSqueakCode(message);
-        if(extractMessage(message, 0, MESSAGE_TYPE_NUM_BITS) == SYMMETRY_MESSAGE_TYPE) {
-            processSymmetryInfo(message);
-            return null;
-        } else if(extractMessage(message, 0, MESSAGE_TYPE_NUM_BITS) == SECTOR_EXPLORATION_MESSAGE_TYPE) {
-            processExplorationInfo(message);
-            return null;
-        } else if(extractMessage(message, 0, MESSAGE_TYPE_NUM_BITS) == ASSIGNMENT_REQUEST_MESSAGE_TYPE) {
-            return SqueakProcessReturn.createAssignmentRequestReturn();
-        } else if(extractMessage(message, 0, MESSAGE_TYPE_NUM_BITS) == ASSIGNMENT_RESPONSE_MESSAGE_TYPE) {
-            return processAssignmentResponse(message);
-        }
-        return null;
+    public int getSqueakType(int message) {
+        return extractMessage(message, 0, MESSAGE_TYPE_NUM_BITS);
     }
 
     // Message type, horizontal symmetry, vertical symmetry, rotational symmetry (4 bits)
@@ -186,18 +180,36 @@ public class SqueakingComms {
         squeakEncoded(message);
     }
 
-    public SqueakProcessReturn processAssignmentResponse(int message) {
+    public int[] processAssignmentResponse(int message) {
         int assignmentTypeCode = extractMessage(message, MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS);
         BratAssignmentType assignmentType = BratAssignmentType.fromCode(assignmentTypeCode);
         int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS, SECTOR_ID_NUM_BITS);
         int robotIdMod = extractMessage(message, MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS);
 
         if(rc.getID() % BRAT_ASSIGNMENT_ROBOT_ID_MOD == robotIdMod) {
-            return SqueakProcessReturn.createAssignmentResponseReturn(assignmentType, sectorId);
+            // return SqueakProcessReturn.createAssignmentResponseReturn(assignmentType, sectorId);
+            return new int[] {assignmentType.getCode(), sectorId};
         }
 
         return null;
     }
+
+    // public void sendPatrollingCheeseMine(int mineSectorId) {
+    //     int[] messageData = {
+    //         PATROLLING_CHEESE_MINE_MESSAGE_TYPE,
+    //         mineSectorId
+    //     };
+    //     int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS, SECTOR_ID_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS};
+    //     int message = constructMessage(messageData, messageBitCounts);
+    //     Util.addToIndicatorString("Squeaking assignment response: " + message);
+    //     squeakEncoded(message);
+    //     rc.squeak(BRB_PATROLLING_CHEESE_MINE);
+    // }
+
+    // public int processPatrollingCheeseMine(int message) {
+    //     int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
+    //     return sectorId;
+    // }
 
     public boolean squeakEncoded(int message) {
         if (message < (1 << (32-Constants.CODE_BITS))) {
@@ -216,15 +228,5 @@ public class SqueakingComms {
 
     public int removeSqueakCode(int received) {
         return received >> Constants.CODE_BITS;
-    }
-
-    public void pickingUpCheese() {
-        rc.squeak(BRB_PICKING_UP_CHEESE);
-    }
-
-    public boolean checkPickingUpCheese(int message) {
-        return message == BRB_PICKING_UP_CHEESE;
-    }
-
-    
+    }    
 }

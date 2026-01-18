@@ -6,6 +6,10 @@ public class Util {
     static RobotController rc;
     static Robot robot;
 
+    public static boolean isCardinalDirection(Direction dir) {
+        return dir == Direction.NORTH || dir == Direction.EAST || dir == Direction.SOUTH || dir == Direction.WEST;
+}
+
     public static int minMovesToReach(MapLocation a, MapLocation b) {
         int dx = a.x - b.x;
         int dy = a.y - b.y;
