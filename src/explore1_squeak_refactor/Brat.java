@@ -1065,13 +1065,10 @@ public class Brat extends Robot {
 
     private void maybeStartMineDetour(MapLocation exploreTarget, int exploreSector, int now) throws GameActionException {
         // Only consider detours when the exploration target is far enough to justify.
-        final int FAR_TARGET_MIN_MOVES = 10;
-        final int MAX_DETOUR_EXTRA = 6;
-        final int MAX_MINE_MOVES = 12;
-        final int MIN_MINE_AGE = 35;
-
+        
+        
         int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
-        if (baseDist < FAR_TARGET_MIN_MOVES) return;
+        if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
 
         int[] mineCandidates = sharedComms.readGuidanceMinePatrolSectors();
         if (mineCandidates == null || mineCandidates.length == 0) return;
@@ -1087,15 +1084,15 @@ public class Brat extends Robot {
 
             MapLocation mineCenter = Util.getSectorCenter(mineSector);
             int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
-            if (dToMine > MAX_MINE_MOVES) continue;
+            if (dToMine > Constants.MAX_MINE_MOVES) continue;
 
             int age = localMineAge(mineSector, now);
-            if (age < MIN_MINE_AGE) continue;
+            if (age < Constants.MIN_MINE_AGE) continue;
 
             // Detour cost approximation.
             int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
             int detourExtra = dToMine + mineToExplore - baseDist;
-            if (detourExtra > MAX_DETOUR_EXTRA) continue;
+            if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
 
             // If we can sense center and it is already claimed by a friendly, skip.
             if (rc.canSenseLocation(mineCenter)) {
@@ -1106,7 +1103,7 @@ public class Brat extends Robot {
             }
 
             // Score: prefer older mines and cheaper detours.
-            int score = age * 2 - detourExtra * 10 - dToMine;
+            int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
             if (score > bestScore) {
                 bestScore = score;
                 bestMine = mineSector;

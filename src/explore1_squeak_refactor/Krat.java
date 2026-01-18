@@ -41,18 +41,7 @@ public class Krat extends Robot{
     double incomeEwma = 0.0;
     int lowIncomeStreak = 0;
 
-    static final double EWMA_ALPHA = 0.25;
-    static final int LOW_STREAK_LIMIT = 6;
-
-    // Reserve policy: only spawn if you can still afford 7 rats after the spawn
-    static final int RESERVE_RATS = 5;
-
-    // Bootstrap: ignore income gating early when you start with 2500
-    static final int EARLY_ROUNDS = 20;
-    static final int EARLY_BANK_THRESHOLD = 1900;
-
-    // Define “low income”
-    static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
+    
     MapLocation mySpawn;
     boolean wroteEnemyKratFromSymmetry = false;
 
@@ -95,10 +84,10 @@ public class Krat extends Robot{
         // treat only positive delta as "income"
         int income = Math.max(0, delta);
 
-        incomeEwma = EWMA_ALPHA * income + (1.0 - EWMA_ALPHA) * incomeEwma;
+        incomeEwma = Constants.EWMA_ALPHA * income + (1.0 - Constants.EWMA_ALPHA) * incomeEwma;
 
         int ratCost = rc.getCurrentRatCost();
-        double lowThreshold = Math.max(1.0, ratCost * LOW_INCOME_FRACTION);
+        double lowThreshold = Math.max(1.0, ratCost * Constants.LOW_INCOME_FRACTION);
 
         if (incomeEwma < lowThreshold) lowIncomeStreak++;
         else lowIncomeStreak = 0;
@@ -109,14 +98,14 @@ public class Krat extends Robot{
         int ratCost = rc.getCurrentRatCost();
 
         // must be able to pay 1 rat and still keep RESERVE_RATS rats worth afterwards
-        int required = (RESERVE_RATS + 1) * ratCost;
+        int required = (Constants.RESERVE_RATS + 1) * ratCost;
         if (g < required) return false;
 
-        boolean bootstrap = (rc.getRoundNum() <= EARLY_ROUNDS) || (g >= EARLY_BANK_THRESHOLD);
+        boolean bootstrap = (rc.getRoundNum() <= Constants.EARLY_ROUNDS) || (g >= Constants.EARLY_BANK_THRESHOLD);
         if (bootstrap) return true;
 
-        double lowThreshold = Math.max(1.0, ratCost * LOW_INCOME_FRACTION);
-        boolean incomeHealthy = lowIncomeStreak < LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
+        double lowThreshold = Math.max(1.0, ratCost * Constants.LOW_INCOME_FRACTION);
+        boolean incomeHealthy = lowIncomeStreak < Constants.LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
         return incomeHealthy;
     }
     
