@@ -86,7 +86,7 @@ public class Brat extends Robot {
         if(last_seen_cat_Location == null){
             mode = Mode.EXPLORING;
         }   
-        if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
+        else if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
             // move away in opposite direction of the cat 
             // System.out.println(last_seen_cat_Location);
             this.nav.moveAwayFrom(last_seen_cat_Location);
