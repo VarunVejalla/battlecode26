@@ -34,9 +34,9 @@ public class RobotPlayer {
                 // }
 
                 // End early for debugging.
-            //    if (currentTurn > 20) {
-            //        Util.logError("Resigning early for debugging!");
-            //    }
+               if (currentTurn > 200) {
+                   Util.logError("Resigning early for debugging!");
+               }
             } catch (Exception e) {
                 e.printStackTrace();
             } finally {

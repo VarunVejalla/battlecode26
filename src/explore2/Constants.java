@@ -5,7 +5,7 @@ import battlecode.common.Direction;
 public class Constants {
     final static int INF = 1000000000;
 
-    final static int DEBUG_BUGPATH = 0;
+    final static boolean DEBUG_BUGPATH = true;
     /**
      * Array containing all the possible movement directions.
      */

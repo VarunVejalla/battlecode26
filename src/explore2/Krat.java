@@ -108,16 +108,18 @@ public class Krat extends Robot{
         int g = rc.getGlobalCheese();
         int ratCost = rc.getCurrentRatCost();
 
-        // must be able to pay 1 rat and still keep RESERVE_RATS rats worth afterwards
-        int required = (RESERVE_RATS + 1) * ratCost;
-        if (g < required) return false;
+        return ratCost <= 20;
 
-        boolean bootstrap = (rc.getRoundNum() <= EARLY_ROUNDS) || (g >= EARLY_BANK_THRESHOLD);
-        if (bootstrap) return true;
+        // // must be able to pay 1 rat and still keep RESERVE_RATS rats worth afterwards
+        // int required = (RESERVE_RATS + 1) * ratCost;
+        // if (g < required) return false;
 
-        double lowThreshold = Math.max(1.0, ratCost * LOW_INCOME_FRACTION);
-        boolean incomeHealthy = lowIncomeStreak < LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
-        return incomeHealthy;
+        // boolean bootstrap = (rc.getRoundNum() <= EARLY_ROUNDS) || (g >= EARLY_BANK_THRESHOLD);
+        // if (bootstrap) return true;
+
+        // double lowThreshold = Math.max(1.0, ratCost * LOW_INCOME_FRACTION);
+        // boolean incomeHealthy = lowIncomeStreak < LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;
+        // return incomeHealthy;
     }
     
     private void tryPanic(){
@@ -321,27 +323,37 @@ public class Krat extends Robot{
 
         MapLocation ratBuiltLocation = null;
         if (shouldSpawnOneRat()) {
+            // Spawn close to center direction.
+            MapLocation bestLocToBuild = null;
+            int bestLocHeuristic = Integer.MAX_VALUE;
+            MapLocation mapCenter = new MapLocation(mapWidth / 2, mapHeight / 2);
             for (MapLocation relLoc : relativeBuildLocs) {
                 MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
                 if (rc.canBuildRat(buildLoc)) {
-                    ratBuiltLocation = buildLoc;
-                    rc.buildRat(buildLoc); // ONLY ONE per turn
-                    bratsWaitingForAssignment.add(rc.senseRobotAtLocation(ratBuiltLocation).getID());
-                    break;
+                    int heuristic = buildLoc.distanceSquaredTo(mapCenter);
+                    if(heuristic < bestLocHeuristic) {
+                        bestLocHeuristic = heuristic;
+                        bestLocToBuild = buildLoc;
+                    } else if(heuristic == bestLocHeuristic && Robot.rng.nextBoolean()) {
+                        bestLocToBuild = buildLoc;
+                    }
                 }
+            }
+            if (bestLocToBuild != null) {
+                ratBuiltLocation = bestLocToBuild;
+                rc.buildRat(bestLocToBuild); // ONLY ONE per turn
+                bratsWaitingForAssignment.add(rc.senseRobotAtLocation(ratBuiltLocation).getID());
             }
         }
 
         // Krat attack logic.
         runAttackLogic();
-
         
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
 
         // Krat assignment logic.
         runAssignmentLogic();
-
     }
 
     public void runAssignmentLogic() throws GameActionException {

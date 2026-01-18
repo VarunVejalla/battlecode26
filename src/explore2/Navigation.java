@@ -13,16 +13,14 @@ public class Navigation {
 
     Fuzzynav fuzzynav; // Realistically shouldn't ever be used.
     Bugnav bugnav;
+    CombinedNav combinednav;
 
     public Navigation(RobotController rc, Robot robot) {
         this.rc = rc;
         this.robot = robot;
         fuzzynav = new Fuzzynav(rc, robot);
         bugnav = new Bugnav(rc, robot);
-    }
-
-    public void resetBugNav() {
-        bugnav.resetPathfinding();
+        combinednav = new CombinedNav(rc, robot);
     }
 
     public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
@@ -38,7 +36,8 @@ public class Navigation {
             if(mode == NavigationMode.FUZZYNAV){
                 fuzzynav.goTo(target);
             } else {
-                bugnav.goTo(target);
+                // bugnav.goTo(target);
+                combinednav.goTo(target);
             }
         }
 

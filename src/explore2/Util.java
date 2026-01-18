@@ -212,33 +212,22 @@ public class Util {
         return null;
     }
 
-    public static MapLocation getRotationalReflection(MapLocation location) {
-        double vx = rc.getMapWidth()/2.0 - location.x;
-        double vy = rc.getMapHeight()/2.0 - location.y;
-
-        double t = Double.MAX_VALUE;
-
-        if (vx > 0) {
-            t = Math.min(t, (rc.getMapWidth()-2-location.x)/vx);
+    // If queryLocation is a krat, returns it, otherwise finds nearest krat.
+    public static MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
+        int minDist = 61;
+        MapLocation bestLoc = null;
+        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            AllyKratInfo kratInfo = robot.sharedComms.getAllyKratLoc(i);
+            if (kratInfo == null) continue;
+            if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
+            int dist = Util.minMovesToReach(rc.getLocation(), kratInfo.location);
+            if (dist < minDist) {
+                minDist = dist;
+                bestLoc = kratInfo.location;
+            }
         }
-        if (vx < 0) {
-            t = Math.min(t, (1-location.x)/vx);
-        }
-        if (vy > 0) {
-            t = Math.min(t, (rc.getMapHeight()-2-location.y)/vy);
-        }
-        if (vy < 0) {
-            t = Math.min(t, (1-location.y)/vy);
-        }
-        return new MapLocation((int)(location.x + vx * t), (int)(location.y + vy * t));
-    }
-
-    public static MapLocation getVerticalReflection(MapLocation current) {
-        return new MapLocation(current.x, rc.getMapHeight()-1-current.y);
-    }
-
-    public static MapLocation getHorizontalReflection(MapLocation current) {
-        return new MapLocation(rc.getMapWidth()-1-current.x, current.y);
+        if (bestLoc == null) rc.resign(); //shouldn't happen
+        return bestLoc;
     }
 
     public static void addToIndicatorString(String str) {
