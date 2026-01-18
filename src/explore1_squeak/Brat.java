@@ -67,6 +67,8 @@ public class Brat extends Robot {
 
     MapLocation bestCheese;
 
+    int[] lastRoundDirectionSeen = new int[9];
+
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -84,7 +86,7 @@ public class Brat extends Robot {
         if(last_seen_cat_Location == null){
             mode = Mode.EXPLORING;
         }   
-        if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
+        else if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
             // move away in opposite direction of the cat 
             // System.out.println(last_seen_cat_Location);
             this.nav.moveAwayFrom(last_seen_cat_Location);
@@ -171,8 +173,6 @@ public class Brat extends Robot {
             // }
         }
 
-        
-
         // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
@@ -209,7 +209,6 @@ public class Brat extends Robot {
                 }
             }
         }
-
 
         myLoc = rc.getLocation();
 
@@ -270,7 +269,6 @@ public class Brat extends Robot {
                 rc.attack(bestCatToAttack);
             }
         }
-        
 
         return false;
     }
@@ -292,7 +290,6 @@ public class Brat extends Robot {
 
         Direction cur = rc.getDirection();
         if (cur == null || cur == Direction.CENTER) cur = Direction.NORTH;
-
         
         Direction targetFacing;
         if (evadeClockwise) {
@@ -733,13 +730,13 @@ public class Brat extends Robot {
         int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
         Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
         if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
-            // if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
-            //     Util.addToIndicatorString("Returning with new sector info");
-            //     sectorToExplore = -1;
-            //     mode = Mode.RETURNING_WITH_INFO;
-            //     pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
-            //     return;
-            // }
+            if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
+                Util.addToIndicatorString("Returning with new sector info");
+                sectorToExplore = -1;
+                mode = Mode.RETURNING_WITH_INFO;
+                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                return;
+            }
             sectorToExplore = -1;
         }
 
@@ -780,7 +777,19 @@ public class Brat extends Robot {
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
-        
+
+        if(rc.canTurn()) {
+            // Look around while moving.
+            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
+                rc.turn(leftDir);
+            } else {
+                rc.turn(rightDir);
+            }
+        }
+        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+
         Util.logBytecode("Done");
     }
     
