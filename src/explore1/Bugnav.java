@@ -99,7 +99,7 @@ public class Bugnav {
     void turnAndMove(Direction dir) throws GameActionException {
         Util.addToIndicatorString("Trying to move " + dir);
         if (dir == Direction.CENTER) return;
-        if (rc.canTurn()) rc.turn(dir);
+        if (rc.canTurn() && rc.getDirection() != dir) rc.turn(dir);
         MapLocation adjLoc = rc.getLocation().add(dir);
         if(rc.canRemoveDirt(adjLoc)) {
             lastDigRound = rc.getRoundNum();

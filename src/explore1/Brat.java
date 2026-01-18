@@ -67,6 +67,8 @@ public class Brat extends Robot {
 
     MapLocation bestCheese;
 
+    int[] lastRoundDirectionSeen = new int[9];
+
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -171,8 +173,6 @@ public class Brat extends Robot {
             // }
         }
 
-        
-
         // MapLocation bestBratToPickUp = null;
         MapLocation bestBratToAttack = null;
         int bestBratHealth = Integer.MAX_VALUE;
@@ -209,7 +209,6 @@ public class Brat extends Robot {
                 }
             }
         }
-
 
         myLoc = rc.getLocation();
 
@@ -271,7 +270,6 @@ public class Brat extends Robot {
             }
         }
         
-
         return false;
     }
 
@@ -293,7 +291,6 @@ public class Brat extends Robot {
         Direction cur = rc.getDirection();
         if (cur == null || cur == Direction.CENTER) cur = Direction.NORTH;
 
-        
         Direction targetFacing;
         if (evadeClockwise) {
             if (evadeScanStep == 0) targetFacing = cur.rotateRight().rotateRight(); // +90
@@ -759,6 +756,18 @@ public class Brat extends Robot {
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
+
+        if(rc.canTurn()) {
+            // Look around while moving.
+            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
+                rc.turn(leftDir);
+            } else {
+                rc.turn(rightDir);
+            }
+        }
+        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
         
         Util.logBytecode("Done");
     }
