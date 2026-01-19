@@ -1,4 +1,4 @@
-package explore1_squeak_throwing;
+package explore1_squeak_refactor_throwing;
 
 import battlecode.common.Clock;
 import battlecode.common.RobotController;

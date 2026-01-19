@@ -1,4 +1,4 @@
-package explore1_squeak_throwing;
+package explore1_squeak_refactor_throwing;
 
 import battlecode.common.Direction;
 
@@ -35,4 +35,26 @@ public class Constants {
 
     static final int CHEESE_THRESHOLD_TO_DEPOSIT = 40;
     static final int NUM_ROUNDS_TO_IGNORE_CHEESE_MINE = 50;
+    
+    static final int FAR_TARGET_MIN_MOVES = 10;
+    static final int MAX_DETOUR_EXTRA = 6;
+    static final int MAX_MINE_MOVES = 12;
+    static final int MIN_MINE_AGE = 35;
+
+    static final int MINE_AGE_MULTIPLIER = 2;
+    static final int DETOUR_MULTIPLIER = 10;
+    static final int MINE_DISTANCE_MULTIPLIER = 1;
+
+    static final double EWMA_ALPHA = 0.25;
+    static final int LOW_STREAK_LIMIT = 6;
+
+    // Reserve policy: only spawn if you can still afford 7 rats after the spawn
+    static final int RESERVE_RATS = 5;
+
+    // Bootstrap: ignore income gating early when you start with 2500
+    static final int EARLY_ROUNDS = 20;
+    static final int EARLY_BANK_THRESHOLD = 1900;
+
+    // Define “low income”
+    static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
 }
