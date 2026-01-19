@@ -42,7 +42,6 @@ public class Brat extends Robot {
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
 
-    Carrying ratnapCarrying = Carrying.NONE;
     int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
     MapLocation last_seen_cat_Location;
     int prevHealth = -1;
@@ -265,8 +264,6 @@ public class Brat extends Robot {
         if (myLoc.distanceSquaredTo(loc) > 2) return false;
 
         // Must be able to perform the carry action
-        if (!rc.isActionReady()) return false;
-        if (ratnapCarrying != Carrying.NONE) return false;
         if (!rc.canCarryRat(loc)) return false;
 
         // --- eligibility criteria (ANY of these) ---
@@ -403,12 +400,10 @@ public class Brat extends Robot {
         if(!rc.isActionReady()) {
             return strafeBackIfThreatAdjacent();
         }
-        if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
-            if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
-                if (tryThrowAtEnemyBabyRatWithOneStepReposition()) {
-                    ratnapCarrying = Carrying.NONE;   // important: you are no longer carrying
-                    return true;                      // if your attackLogic expects “I used my action”
-                }
+        if (rc.canThrowRat()) {
+            
+            if (tryThrowAtEnemyBabyRatWithOneStepReposition()) {
+                return true;                      // if your attackLogic expects “I used my action”
             }
 
         }
@@ -443,7 +438,7 @@ public class Brat extends Robot {
                         bestBratToAttack = info.getLocation();
                     }
                     if(checkPossibleRatNap(info)){
-                        if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
+                        if(info.getHealth() > worstBratHealth) {
                             worstBratHealth = info.getHealth();
                             bestBratToRatnap = info.getLocation();
                         }
@@ -457,7 +452,6 @@ public class Brat extends Robot {
         if (bestBratToRatnap != null) {
             if (rc.canCarryRat(bestBratToRatnap)) {
                 rc.carryRat(bestBratToRatnap);
-                ratnapCarrying = Carrying.ENEMY;
                 ratnapStart = rc.getRoundNum();
                 
             }
@@ -533,7 +527,6 @@ public class Brat extends Robot {
 
             if (actionReady && rc.canThrowRat() && wouldThrowHitUseful(d)) {
                 rc.throwRat();
-                ratnapCarrying = Carrying.NONE;
                 ratnapStart = -1;
                 return true;
             }
@@ -549,7 +542,6 @@ public class Brat extends Robot {
         if (rc.getDirection() == candidate) {
             if (actionReady && rc.canThrowRat() && wouldThrowHitUseful(candidate)) {
                 rc.throwRat();
-                ratnapCarrying = Carrying.NONE;
                 ratnapStart = -1;
                 return true;
             }
@@ -571,7 +563,6 @@ public class Brat extends Robot {
                 // So: if facing already, throw now. Else: turn now, plan to evaluate/throw next round.
                 if (rc.getDirection() == panicDir) {
                     rc.throwRat();
-                    ratnapCarrying = Carrying.NONE;
                     ratnapStart = -1;
                     return true;
                 } else if (moveReady && rc.canTurn(panicDir)) {

@@ -41,7 +41,7 @@ public class Brat extends Robot {
 
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
-
+    
     int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
     MapLocation last_seen_cat_Location;
     int prevHealth = -1;
@@ -1694,10 +1694,10 @@ public class Brat extends Robot {
     }
 
     public boolean trappingAllowedForAttacking() throws GameActionException {
-        if (rc.senseNearbyRobots(8,oppTeam).length == 0) {
+        if (rc.getAllCheese() < 30) {
             return false;
         }
-        if (rc.getAllCheese() < 30) {
+        if (rc.senseNearbyRobots(8,oppTeam).length == 0) {
             return false;
         }
         if (friendlyKratNearby) {// || rc.getHealth() <= 10) {
