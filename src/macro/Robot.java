@@ -49,12 +49,31 @@ public class Robot {
         this.myLoc = rc.getLocation();
 
         // Initializing sector stuff: 600 bytecode.
-        numSectors = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH) * (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
+        int numSectorsX = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH);
+        int numSectorsY = (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
+        numSectors = numSectorsX * numSectorsY;
         Util.addToIndicatorString("Num sectors: " + numSectors);
         seenStatuses = new int[numSectors];
         sectorStatusesBuffer = new int[numSectors / 2 + 1]; // +1 for ceiling
         sectorStatusesBufferGloballyUpdated = new int[numSectors / 2 + 1]; // +1 for ceiling
         cheeseMineSectors = new IntLinkedList();
+
+        // Count squares outside the map as "seen".
+        for(int x = mapWidth; x < numSectorsX * Constants.SECTOR_WIDTH; x++) {
+            for(int y = 0; y < numSectorsY * Constants.SECTOR_HEIGHT; y++) {
+                int sectorId = Util.getSectorIdFromLocation(new MapLocation(x, y));
+                int locIdx = Util.getSectorCellIndexFromLocation(new MapLocation(x, y));
+                seenStatuses[sectorId] |= (1 << locIdx);
+            }
+        }
+
+        for(int y = mapHeight; y < numSectorsY * Constants.SECTOR_HEIGHT; y++) {
+            for(int x = 0; x < numSectorsX * Constants.SECTOR_WIDTH; x++) {
+                int sectorId = Util.getSectorIdFromLocation(new MapLocation(x, y));
+                int locIdx = Util.getSectorCellIndexFromLocation(new MapLocation(x, y));
+                seenStatuses[sectorId] |= (1 << locIdx);
+            }
+        }
     }
 
     public void run() throws GameActionException {

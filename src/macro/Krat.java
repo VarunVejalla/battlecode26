@@ -155,7 +155,7 @@ public class Krat extends Robot{
     }
 
     // Macro logic telling rats what to do.
-    // TODO: Tune this!!
+    // TODO: Tune this!! Sike delete this!
 
     public BratAssignmentType getBratModeToAssign(){
         int currentRatCost = rc.getCurrentRatCost();
@@ -207,12 +207,6 @@ public class Krat extends Robot{
         cheeseMineSectors.add(mineSector);
         return mineSector;
     }
-
-    // TODO: Hmm make this better.
-    // public int getExplorationSectorToAssign() {
-        // int explorationSector = Util.getRandomUnexploredSector();
-        // return explorationSector;
-    // }
 
     public void run() throws GameActionException {
         super.run();
@@ -312,12 +306,18 @@ public class Krat extends Robot{
 
         totalNumUnexplored = 0;
         int numBuffers = sectorStatusesBuffer.length;
+        int redColor = rc.getTeam() == Team.A ? 255 : 0;
+        int greenColor = rc.getTeam() == Team.A ? 0 : 255;
         for(int i = 0; i < numBuffers - 1; i++) {
             if((sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[0]) == 0) {
                 totalNumUnexplored += 1;
+                int sectorId = i * 2;
+                if(Constants.DEBUG_MODE) rc.setIndicatorDot(Util.getSectorCenter(sectorId), redColor, greenColor, 0);
             }
             if((sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[1]) == 0) {
                 totalNumUnexplored += 1;
+                int sectorId = i * 2 + 1;
+                if(Constants.DEBUG_MODE) rc.setIndicatorDot(Util.getSectorCenter(sectorId), redColor, greenColor, 0);
             }
         }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);

@@ -48,43 +48,42 @@ public class Util {
     // TODO: Mark symmetrical sectors as explored too.
 
     public static int getRandomUnexploredSector() {
-        int numBuffers = robot.sectorStatusesBuffer.length;
-        // int[] numUnexploredPerBuffer = new int[numBuffers];
+        int[] unexploredSectorIds = new int[robot.numSectors];
         int totalNumUnexplored = 0;
-        for(int i = 0; i < numBuffers - 1; i++) {
-            totalNumUnexplored += Unrolled.getNumUnexplored(robot.sectorStatusesBuffer[i]);
-        }
-        for(int sectorId = (numBuffers - 1) * 5; sectorId < robot.numSectors; sectorId++) {
-            if(sectorIsMarkedUnexplored(sectorId)) {
+        for(int i = 0; i < robot.sectorStatusesBuffer.length - 1; i++) {
+            if((robot.sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[0]) == 0) {
+                unexploredSectorIds[totalNumUnexplored] = i * 2;
+                totalNumUnexplored += 1;
+            }
+            if((robot.sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[1]) == 0) {
+                unexploredSectorIds[totalNumUnexplored] = i * 2 + 1;
                 totalNumUnexplored += 1;
             }
         }
 
-        // TODO: Why is this different from what krats publishing?
-        Util.addToIndicatorString("NUnexp: " + totalNumUnexplored);
-
-        int rng = robot.rng.nextInt(totalNumUnexplored) + 1;
-        int prevRng = rng;
-        for(int i = 0; i < numBuffers; i++) {
-            rng -= Unrolled.getNumUnexplored(robot.sectorStatusesBuffer[i]);
-            // pick from this buffer
-            if(rng <= 0) {
-                // Util.addToIndicatorString("i: " + i + ", Rng: " + rng + ", prevRng: " + prevRng);
-                rng = prevRng;
-                for(int sector = i * 5; sector < (i + 1) * 5; sector++) {
-                    if(Util.sectorIsMarkedUnexplored(sector)) {
-                        Util.addToIndicatorString("SRng: " + rng);
-                        rng -= 1;
-                    }
-                    if(rng == 0) {
-                        return sector;
-                    }
-                }
-                Util.logError("THIS SHOULD NEVER HAPPEN??");
-            }
-            prevRng = rng;
+        if(totalNumUnexplored == 0) {
+            return -1;
         }
-        return -1;
+
+        return unexploredSectorIds[robot.rng.nextInt(totalNumUnexplored)];
+    }
+
+    public static MapLocation getRandomUnexploredCellInSector(int sectorId) {
+        int seenStatus = robot.seenStatuses[sectorId];
+        MapLocation[] unexploredCells = new MapLocation[Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT];
+        int numUnexplored = 0;
+        for(int i = 0; i < Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT; i++) {
+            if((seenStatus & (1 << i)) == 0) {
+                unexploredCells[numUnexplored] = getSectorCell(sectorId, i);
+                numUnexplored += 1;
+            }
+        }
+
+        if(numUnexplored == 0) {
+            return null;
+        }
+
+        return unexploredCells[robot.rng.nextInt(numUnexplored)];
     }
 
     public static MapLocation getUnexploredCellInSector(int sectorId, MapLocation currentTargetLoc) {

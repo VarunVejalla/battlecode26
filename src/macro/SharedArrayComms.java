@@ -54,7 +54,7 @@ public class SharedArrayComms {
     static final int SECTOR_INFO_BITS_PER_SECTOR = 5;
     static final int NUM_SECTORS_PER_INT = 2;
     static final int SECTOR_INFO_UNEXPLORED = 0;
-    static final int SECTOR_INFO_EXPLORED = 0b1111111111111111111111111;    
+    static final int SECTOR_INFO_EXPLORED = 0b11111;    
 
     static final int SYMMETRY_BUFFER_IDX_0 = 637 / BITS_PER_ENTRY;
     static final int SYMMETRY_BUFFER_MASK_0 = 0b0000000100;

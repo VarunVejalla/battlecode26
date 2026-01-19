@@ -6,6 +6,8 @@ public class Constants {
     final static int INF = 1000000000;
 
     final static int DEBUG_BUGPATH = 0;
+    static final boolean DEBUG_MODE = true;
+
     /**
      * Array containing all the possible movement directions.
      */

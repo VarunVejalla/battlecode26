@@ -447,7 +447,7 @@ public class Brat extends Robot {
         
         // handleUnseenBabyRatDamage();
 
-        // tryPickupAdjacentCheese(); // 250 bytecode
+        tryPickupAdjacentCheese(); // 250 bytecode
 
         // updateNearbyRobots(); // 200 bytecode
 
@@ -510,37 +510,58 @@ public class Brat extends Robot {
         }
     }
 
+    public MapLocation getNewExplorationTarget() {
+        // TODO: Change this to pick a random location instead of a random unexplored location.
+        // MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+        int randomSector = Util.getRandomUnexploredSector();
+        if(randomSector == -1) {
+            Util.logError("Done exploring but still in exploring mode!");
+            return null;
+        }
+        MapLocation randomLoc = Util.getRandomUnexploredCellInSector(randomSector);
+        if(randomLoc == null) {
+            Util.logError("Sector marked unexplored but no unexplored loc found in sector " + randomSector);
+        }
+
+        int dx = randomLoc.x - rc.getLocation().x;
+        int dy = randomLoc.y - rc.getLocation().y;
+        MapLocation prevLoc = randomLoc;
+        while(rc.onTheMap(randomLoc)) {
+            prevLoc = randomLoc;
+            randomLoc = new MapLocation(randomLoc.x + dx, randomLoc.y + dy);
+        }
+        if(randomLoc.x < 0) {
+            double percent = (double)prevLoc.x / (double)dx;
+            randomLoc = new MapLocation(0, (int)(prevLoc.y + percent * dy));
+        } else if(randomLoc.x >= mapWidth) {
+            double percent = (double)(mapWidth - 1 - prevLoc.x) / (double)dx;
+            randomLoc = new MapLocation(mapWidth - 1, (int)(prevLoc.y + percent * dy));
+        }
+        
+        if(randomLoc.y < 0) {
+            double percent = (double)prevLoc.y / (double)dy;
+            randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), 0);
+        } else if(randomLoc.y >= mapHeight) {
+            double percent = (double)(mapHeight - 1 - prevLoc.y) / (double)dy;
+            randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), mapHeight - 1);
+        }
+
+        return randomLoc;
+    }
+
     public void runExploringLogic() throws GameActionException {
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.DEPOSITING;
+            targetLocation = null;
+        }
+
         if(targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
-            MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
-            int dx = randomLoc.x - rc.getLocation().x;
-            int dy = randomLoc.y - rc.getLocation().y;
-            MapLocation prevLoc = randomLoc;
-            while(rc.onTheMap(randomLoc)) {
-                prevLoc = randomLoc;
-                randomLoc = new MapLocation(randomLoc.x + dx, randomLoc.y + dy);
-            }
-            if(randomLoc.x < 0) {
-                double percent = (double)prevLoc.x / (double)dx;
-                randomLoc = new MapLocation(0, (int)(prevLoc.y + percent * dy));
-            } else if(randomLoc.x >= mapWidth) {
-                double percent = (double)(mapWidth - 1 - prevLoc.x) / (double)dx;
-                randomLoc = new MapLocation(mapWidth - 1, (int)(prevLoc.y + percent * dy));
-            }
-            
-            if(randomLoc.y < 0) {
-                double percent = (double)prevLoc.y / (double)dy;
-                randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), 0);
-            } else if(randomLoc.y >= mapHeight) {
-                double percent = (double)(mapHeight - 1 - prevLoc.y) / (double)dy;
-                randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), mapHeight - 1);
-            }
-            targetLocation = randomLoc;
+            targetLocation = getNewExplorationTarget();
         }
 
         nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString("TGT: " + targetLocation.toString());
-        rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
+        if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
         if(rc.canTurn()) {
             // Look around while moving.
@@ -645,8 +666,7 @@ public class Brat extends Robot {
                         int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                         seenStatuses[sectorId] |= (1 << locIdx);
                         if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
-                            // TODO: Uncomment this?
-                            // newSectorInfos.push(sectorId);
+                            newSectorInfos.push(sectorId);
                             Util.markSectorExplored(sectorId);
                         }
                     } else {
@@ -666,14 +686,14 @@ public class Brat extends Robot {
             // } else if(mi.hasCheeseMine()) {
             //     Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
             // }
-            // if(mi.getCheeseAmount() == 0){
-            //     continue;
-            // }
-            // int cheeseHeuristic = myLoc.equals(mapLoc) ? Integer.MAX_VALUE : mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
-            // if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
-            //     bestCheese = mapLoc;
-            //     bestCheeseHeuristic = cheeseHeuristic;
-            // }
+            if(mi.getCheeseAmount() == 0){
+                continue;
+            }
+            int cheeseHeuristic = myLoc.equals(mapLoc) ? Integer.MAX_VALUE : mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
+            if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
+                bestCheese = mapLoc;
+                bestCheeseHeuristic = cheeseHeuristic;
+            }
 
         }
     }
@@ -765,14 +785,21 @@ public class Brat extends Robot {
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
             rc.transferCheese(targetLocation, rc.getRawCheese());
-            mode = Mode.EXPLORING;
-            popLocation();
 
-            // TODO: should this be here?
-            if(targetLocationType == LocationType.CHEESE_MINE) {
-                mode = Mode.MINING;
+            boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
+            int newSectorInfoIdx = getNewSectorInfo(false);
+            if(newSymmetryInfo || newSectorInfoIdx != -1) {
+                mode = Mode.RETURNING_WITH_INFO;
+                Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
+            } else {
+                mode = Mode.EXPLORING;
+                popLocation();
+
+                // TODO: should this be here?
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
             }
-            // targetLocation = null; // should we set it back to the old cheese mine location?
         }
     }
     
@@ -798,11 +825,12 @@ public class Brat extends Robot {
                 } else {
                     newSectorInfoIdx = getNewSectorInfo(true);
                     if(newSectorInfoIdx != -1) {
-                        if(!Util.sectorIsMarkedCheeseMine(newSectorInfoIdx)) {
-                            Util.logError("Sector " + newSectorInfoIdx + " is not marked cheese mine!");
+                        if(Util.sectorIsMarkedCheeseMine(newSectorInfoIdx)) {
+                            int locIdx = Util.getSectorCheeseMineIdx(newSectorInfoIdx);
+                            squeakingComms.sendCheeseMineLoc(newSectorInfoIdx, locIdx);
+                        } else {
+                            squeakingComms.sendSectorExplored(newSectorInfoIdx);
                         }
-                        int locIdx = Util.getSectorCheeseMineIdx(newSectorInfoIdx);
-                        squeakingComms.sendCheeseMineLoc(newSectorInfoIdx, locIdx);
                     }
                 }
 

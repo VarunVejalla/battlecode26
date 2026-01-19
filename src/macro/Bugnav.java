@@ -61,12 +61,11 @@ public class Bugnav {
 
         for (Direction dir : Constants.directions){
             MapLocation adjLoc = myLoc.add(dir);
-            canDig = rc.isActionReady();
+            // canDig = rc.isActionReady();
             // canDig &= rc.isActionReady();
-            // canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
+            canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
             // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
 
-            Util.addToIndicatorString("Can dig? " + canDig);
             // if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
             if(canDig) {
                 if(rc.canMove(dir)) {

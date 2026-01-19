@@ -13,9 +13,9 @@ public class SqueakingComms {
     static int SQUEAK_CODE;
 
     // Sector exploration constants.
-    static final int SECTOR_ID_NUM_BITS = 7; // up to 128 sectors (actual is 72)
+    static final int SECTOR_ID_NUM_BITS = 8; // up to 128 sectors (actual is 144)
     static final int SECTOR_LOC_IDX_NUM_BITS = 5; // up to 32 locations per sector (actual is 25)
-    static final int EMPTY_SECTOR_ID = (1 << SECTOR_ID_NUM_BITS) - 1; // all bits 1
+    static final int EXPLORED_SECTOR_VAL = (1 << SECTOR_LOC_IDX_NUM_BITS) - 1; // All bits 1s for loc idx indicates explored sector with no cheese mine.
 
     // Assignment constants.
     static final int BRAT_ASSIGNMENT_NUM_BITS = 1; // Change this if we add more assignments.
@@ -74,6 +74,7 @@ public class SqueakingComms {
     }
 
     public void processSymmetryInfo(int message) {
+        Util.addToIndicatorString("Got symmetry message: " + message);
         for(int i = 0; i < 3; i++){
             if(extractMessage(message, MESSAGE_TYPE_NUM_BITS + i, 1) == 0) {
                 robot.possibleSymmetries[i] = null;
@@ -97,16 +98,40 @@ public class SqueakingComms {
         squeakEncoded(message);
     }
 
+    public void sendSectorExplored(int newSectorExplored) throws GameActionException {
+        int[] messageData = {
+            SECTOR_EXPLORATION_MESSAGE_TYPE,
+            newSectorExplored,
+            EXPLORED_SECTOR_VAL
+        };
+        int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS,
+                                  SECTOR_ID_NUM_BITS,
+                                  SECTOR_LOC_IDX_NUM_BITS};
+        int message = constructMessage(messageData, messageBitCounts);
+        Util.addToIndicatorString("Squeaking sector info: " + message);
+        squeakEncoded(message);
+    }
+
     public void processExplorationInfo(int message) {
+        Util.addToIndicatorString("Got exploration message: " + message);
         int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
         int locIdx = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS, SECTOR_LOC_IDX_NUM_BITS);
-        if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
-            robot.cheeseMineSectors.add(sectorId);
+        if(locIdx == EXPLORED_SECTOR_VAL) {
+            int numSectorsX = (int)Math.ceil((double)robot.mapWidth / Constants.SECTOR_WIDTH);
+            int sectorX = sectorId % numSectorsX;
+            int sectorY = sectorId / numSectorsX;
+            Util.addToIndicatorString("Got explored message: " + sectorId + ", " + sectorX + ", " + sectorY + ", " + locIdx + ", marked: " + Util.sectorIsMarkedExplored(sectorId));
+            Util.markSectorExplored(sectorId);
+        } else {
+            Util.addToIndicatorString("Got cheese mine: " + message);
+            if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
+                robot.cheeseMineSectors.add(sectorId);
+            }
+            Util.markSectorCheeseMine(sectorId, locIdx);
         }
-        Util.markSectorCheeseMine(sectorId, locIdx);
 
         // If symmetry is confirmed, also update the corresponding sector via symmetry.
-        if(robot.confirmedSymmetry != null) {
+        if(robot.confirmedSymmetry != null && locIdx != EXPLORED_SECTOR_VAL) {
             MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
             MapLocation symLoc = Util.applySymmetry(originalLoc, robot.confirmedSymmetry);
             int symSectorId = Util.getSectorIdFromLocation(symLoc);
