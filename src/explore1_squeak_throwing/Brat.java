@@ -1,6 +1,7 @@
 package explore1_squeak_throwing;
 
 import battlecode.common.*;
+import explore1_squeak_throwing.Util;
 
 enum Mode {
     EXPLORING,
@@ -498,11 +499,11 @@ public class Brat extends Robot {
 //       return;
 //   }
 
-// ======= TRY THROW LOGIC (all in one place) =======
     private boolean tryThrowCarriedRat() throws GameActionException {
         // Only do anything if we are carrying a rat
+        
         if (ratnapCarrying != Carrying.ENEMY && ratnapCarrying != Carrying.FRIENDLY) return false;
-
+        Util.addToIndicatorString("throwing rat");
         // If we are NOT action ready, we can't throw anyway. But we *can* turn to line up future throw.
         // Your engine: turning is separate from throwing and consumes the turn's "movement readiness" usually.
         // We'll only turn if movementReady; throwing requires actionReady.
@@ -1205,7 +1206,7 @@ public class Brat extends Robot {
     }
 
     public MapLocation getRandomLocation() {
-        return new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+        return new MapLocation(rng.nextInt((mapWidth/Constants.SECTOR_WIDTH) * Constants.SECTOR_WIDTH), rng.nextInt((mapHeight/Constants.SECTOR_HEIGHT) * Constants.SECTOR_HEIGHT));
     }
 
     public boolean kratNeedsCheese() {

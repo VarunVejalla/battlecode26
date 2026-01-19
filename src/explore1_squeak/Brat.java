@@ -925,7 +925,7 @@ public class Brat extends Robot {
     }
 
     public MapLocation getRandomLocation() {
-        return new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+        return new MapLocation(rng.nextInt((mapWidth/Constants.SECTOR_WIDTH) * Constants.SECTOR_WIDTH), rng.nextInt((mapHeight/Constants.SECTOR_HEIGHT) * Constants.SECTOR_HEIGHT));
     }
 
     public boolean kratNeedsCheese() {
