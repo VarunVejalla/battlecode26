@@ -1578,14 +1578,14 @@ public class Brat extends Robot {
         int remHitsF = (kF+1) * cF[kF];
         int remHitsE = (kE+1) * cE[kE];
 
-        int friens = friendlies;
+        int friens = friendlies+1;
         int ens = enemies;
 
         while(true) {
             if (friens <= 0) {
                 return true;
             } else if (enemies <= 0) {
-                return true;
+                return false;
             }
             int rateF = friens;
             int rateE = ens;
@@ -1596,6 +1596,22 @@ public class Brat extends Robot {
             } else {
                 remHitsE -= rateF*remHitsF/rateE;
                 remHitsF = 0;
+            }
+            
+            if (remHitsF == 0) {
+                friens -= cF[kF];
+                if (friens <= 0) {
+                    return true;
+                }
+                kF += 1;
+                while (kF < 10 && cF[kF] == 0) {
+                   kF += 1;
+                }
+                if (kF == 10) {
+                    return true;
+                }
+                remHitsF = (kF+1)*cF[kF];
+
             }
 
             if (remHitsE == 0) {
@@ -1612,21 +1628,7 @@ public class Brat extends Robot {
                 }
                 remHitsE = (kE+1)*cE[kE];
             }
-            if (remHitsF == 0) {
-                friens -= cF[kF];
-                if (friens <= 0) {
-                    return true;
-                }
-                kF += 1;
-                while (kF < 10 && cF[kF] == 0) {
-                   kF += 1;
-                }
-                if (kF == 10) {
-                    return true;
-                }
-                remHitsF = (kF+1)*cF[kF];
 
-            }
         }
     }
 

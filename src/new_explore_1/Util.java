@@ -355,7 +355,7 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        if(rc.getID() == 14078 && rc.getRoundNum()<= 40 && rc.getRoundNum() >= 15) {
+        if(rc.getID() == 11085) {
             System.out.println(str);
         }
 
