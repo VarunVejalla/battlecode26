@@ -1,4 +1,4 @@
-package explore1;
+package new_explore_1;
 
 import battlecode.common.*;
 

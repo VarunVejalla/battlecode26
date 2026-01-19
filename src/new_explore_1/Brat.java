@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package new_explore_1;
 
 import battlecode.common.*;
 
@@ -43,7 +43,6 @@ public class Brat extends Robot {
     MapLocation closestCheese;
 
     Carrying ratnapCarrying = Carrying.NONE;
-    int ratnapStart; // the round that you picked up the currently ratnapped rat
     int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
     MapLocation last_seen_cat_Location;
     int prevHealth = -1;
@@ -51,6 +50,12 @@ public class Brat extends Robot {
     int evadeTicks = 0;    
     int evadeScanStep = 0;              // how many steps left in the evade routine
     boolean evadeClockwise = true;      // pick a direction so we don't jitter
+
+// --- throwing scan state ---
+    int throwScanStartRound = -1;   // when we started scanning
+    int throwScanStep = 0;                 // 0..3 for 90-deg scan (or 0..7 for 45-deg scan)
+    Direction plannedThrowDir = null;      // if we turned last round, this is the dir we planned to evaluate
+    int ratnapStart = -1;  
 
     boolean friendlyKratNearby;
     boolean enemyKratNearby;
@@ -236,6 +241,162 @@ public class Brat extends Robot {
     }
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
+
+    // For baby rats: treat "can sense me" as being inside their forward 90° cone (dir, left, right).
+    private boolean otherRatCanSenseMe(RobotInfo other) {
+        Direction od = other.getDirection();
+        if (od == null || od == Direction.CENTER) return true; // be conservative
+
+        Direction toMe = other.getLocation().directionTo(myLoc);
+        return (toMe == od) || (toMe == od.rotateLeft()) || (toMe == od.rotateRight());
+    }
+
+    // True if the target is "facing away" from us (i.e., cannot sense us).
+    private boolean targetFacingAway(RobotInfo other) {
+        return !otherRatCanSenseMe(other);
+    }
+
+    private boolean checkPossibleRatNap(RobotInfo other) throws GameActionException {
+        if (other == null) return false;
+        if (other.getType() != UnitType.BABY_RAT) return false;
+
+        // Must be adjacent (including diagonals) and visible (you have RobotInfo so it is visible)
+        MapLocation loc = other.getLocation();
+        if (myLoc.distanceSquaredTo(loc) > 2) return false;
+
+        // Must be able to perform the carry action
+        if (!rc.isActionReady()) return false;
+        if (ratnapCarrying != Carrying.NONE) return false;
+        if (!rc.canCarryRat(loc)) return false;
+
+        // --- eligibility criteria (ANY of these) ---
+        boolean sameTeam = (other.getTeam() == myTeam);
+        boolean lessHealth = other.getHealth() < rc.getHealth();
+        boolean facingAway = targetFacingAway(other);
+
+        return sameTeam || lessHealth || facingAway;
+    }
+
+    // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
+    // Returns true if attacking a rat king.
+
+    private boolean isThrowDir8(Direction d) {
+        return d != null && d != Direction.CENTER;
+    }
+
+    private boolean canDirectlyHitWithThrow(MapLocation from, Direction dir, MapLocation targetLoc)
+        throws GameActionException {
+
+        if (!isThrowDir8(dir)) return false;
+
+        // Step along the ray until we reach target; fail if blocked
+        MapLocation cur = from.add(dir);
+
+        while (!cur.equals(targetLoc)) {
+            if (!rc.canSenseLocation(cur)) return false;
+
+            MapInfo mi = rc.senseMapInfo(cur);
+
+            // TODO: replace these with your engine’s actual blockers.
+            // Keep it conservative if unsure.
+            if (mi.isWall() || mi.isDirt()) {
+                return false;
+            }
+
+            cur = cur.add(dir);
+        }
+
+        return true;
+    }
+
+    private boolean faceAndThrow(Direction desiredDir) throws GameActionException {
+        Direction cur = rc.getDirection();
+        if (cur != desiredDir) {
+            if (!rc.isTurningReady()) return false;
+            if (rc.canTurn(desiredDir)) rc.turn(desiredDir);
+            else return false;
+        }
+
+        if (!rc.canThrowRat()) return false;
+        rc.throwRat(); // throws along current facing
+        return true;
+    }
+
+    private boolean tryThrowAtEnemyBabyRatWithOneStepReposition() throws GameActionException {
+        // Need action to throw. Movement may also be needed if we do 1-step reposition.
+        // Gather visible enemy BABY_RAT targets
+        RobotInfo bestTarget = null;
+        int bestScore = Integer.MAX_VALUE;
+
+        for (int i = 0; i < enemies; i++) {
+            RobotInfo e = nearbyEnemies[i];
+            if (e == null) break;
+            if (e.getType() != UnitType.BABY_RAT) continue;
+
+            // Must be in vision by construction; still okay.
+            int score = myLoc.distanceSquaredTo(e.getLocation());
+            if (score < bestScore) {
+                bestScore = score;
+                bestTarget = e;
+            }
+        }
+
+        if (bestTarget == null) return false;
+
+        MapLocation targetLoc = bestTarget.getLocation();
+
+        // 0-step attempt: can we throw right now and hit it?
+        Direction dir0 = Util.dirToHit(myLoc, targetLoc);
+        if (dir0 != null && canDirectlyHitWithThrow(myLoc, dir0, targetLoc)) {
+            return faceAndThrow(dir0);
+        }
+
+        // 1-step attempt: can we move to ANY adjacent square then throw to hit?
+        if (!rc.isMovementReady()) return false;
+
+        Direction bestMove = null;
+        Direction bestThrowDir = null;
+        boolean bestNeedsTurn = true;
+
+
+        // Pick a move+throw plan: prefer no-turn, otherwise keep last turn-needed fallback
+        for (Direction moveDir : Direction.allDirections()) {
+            if (moveDir == Direction.CENTER) continue;
+            if (!rc.canMove(moveDir)) continue;
+
+            MapLocation newLoc = myLoc.add(moveDir);
+
+            Direction throwDir = Util.dirToHit(newLoc, targetLoc);
+            if (throwDir == null) continue;
+            if (!canDirectlyHitWithThrow(newLoc, throwDir, targetLoc)) continue;
+
+            boolean needsTurn = (throwDir != rc.getDirection());
+
+            // remember this valid option
+            bestMove = moveDir;
+            bestThrowDir = throwDir;
+            bestNeedsTurn = needsTurn;
+
+            // prefer the no-turn option immediately
+            if (!needsTurn) break;
+        }
+
+        if (bestMove == null) return false;
+        // Execute move
+        rc.move(bestMove);
+        myLoc = rc.getLocation();
+
+        // If we need to turn, do it now (only if allowed by your rules)
+        if (bestNeedsTurn) {
+            // If your turn requires movement readiness, this will now be false after moving.
+            if (!rc.canTurn(bestThrowDir)) return false;
+            rc.turn(bestThrowDir);
+        }
+        // If faceAndThrow internally turns, remove that behavior; at this point we're either already facing
+        // or we've turned explicitly.
+        return faceAndThrow(bestThrowDir);
+
+    }
     public boolean attackLogic() throws GameActionException {
         
         // TODO: Run away (i.e. strafe backwards)?
@@ -243,14 +404,13 @@ public class Brat extends Robot {
             return strafeBackIfThreatAdjacent();
         }
         if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
-            // if(ratnapCarrying == Carrying.ENEMY) {
-                // if (rc.getRoundNum() - ratnapStart == 9) {
-                    rc.throwRat();
-                //     ratnapCarrying = Carrying.NONE;
-                // }
-                // TODO: have more advanced logic for if we're near a wall and want to chuck it at the wall
-                // or even if we want to build a wall
-            // }
+            if (ratnapCarrying == Carrying.ENEMY && rc.canThrowRat()) {
+                if (tryThrowAtEnemyBabyRatWithOneStepReposition()) {
+                    ratnapCarrying = Carrying.NONE;   // important: you are no longer carrying
+                    return true;                      // if your attackLogic expects “I used my action”
+                }
+            }
+
         }
 
         // MapLocation bestBratToPickUp = null;
@@ -282,9 +442,11 @@ public class Brat extends Robot {
                         bestBratHealth = info.getHealth();
                         bestBratToAttack = info.getLocation();
                     }
-                    if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
-                        worstBratHealth = info.getHealth();
-                        bestBratToRatnap = info.getLocation();
+                    if(checkPossibleRatNap(info)){
+                        if(info.getHealth() > worstBratHealth && rc.getLocation().distanceSquaredTo(info.getLocation()) <= 2) {
+                            worstBratHealth = info.getHealth();
+                            bestBratToRatnap = info.getLocation();
+                        }
                     }
                 }
             }
@@ -295,12 +457,8 @@ public class Brat extends Robot {
         if (bestBratToRatnap != null) {
             if (rc.canCarryRat(bestBratToRatnap)) {
                 rc.carryRat(bestBratToRatnap);
-                if (rc.canThrowRat()) {
-                    rc.throwRat();
-                } else {
-                    ratnapCarrying = Carrying.ENEMY;
-                    ratnapStart = rc.getRoundNum();
-                }
+                ratnapCarrying = Carrying.ENEMY;
+                ratnapStart = rc.getRoundNum();
                 
             }
         }
@@ -351,6 +509,176 @@ public class Brat extends Robot {
         }
 
         return false;
+    }
+
+    private boolean tryThrowCarriedRat() throws GameActionException {
+        // Only do anything if we are carrying a rat
+        
+        if (rc.getCarrying() == null) return false;
+        
+        // If we are NOT action ready, we can't throw anyway. But we *can* turn to line up future throw.
+        // Your engine: turning is separate from throwing and consumes the turn's "movement readiness" usually.
+        // We'll only turn if movementReady; throwing requires actionReady.
+        boolean actionReady = rc.isActionReady();
+        boolean moveReady = rc.isMovementReady();
+
+        int heldRounds = (ratnapStart >= 0) ? (rc.getRoundNum() - ratnapStart) : 0;
+        Util.addToIndicatorString("throwing rat");
+        //Util.addToIndicatorString(ratnapCarrying.name());
+        // 1) If we turned last round and planned a direction, now we're presumably facing it.
+        //    If actionReady, evaluate and throw if useful.
+        if (plannedThrowDir != null) {
+            Direction d = plannedThrowDir;
+            plannedThrowDir = null; // clear no matter what
+
+            if (actionReady && rc.canThrowRat() && wouldThrowHitUseful(d)) {
+                rc.throwRat();
+                ratnapCarrying = Carrying.NONE;
+                ratnapStart = -1;
+                return true;
+            }
+            // If not useful (or can't throw), fall through and continue scan / panic.
+        }
+
+        // 2) "Useful throw scan": rotate 90 degrees over 4 rounds, checking ONE dir per round.
+        //    If already facing candidate, evaluate+throw now. If not, turn toward it and evaluate next round.
+        //    IMPORTANT: only one turn per round.
+        Direction candidate = pickQuarterDirFromFacing(throwScanStep);
+        throwScanStep = (throwScanStep + 1) & 3;
+
+        if (rc.getDirection() == candidate) {
+            if (actionReady && rc.canThrowRat() && wouldThrowHitUseful(candidate)) {
+                rc.throwRat();
+                ratnapCarrying = Carrying.NONE;
+                ratnapStart = -1;
+                return true;
+            }
+        } else {
+            // Not facing candidate: turn now (if possible) and remember to evaluate next round.
+            if (moveReady && rc.canTurn(candidate)) {
+                rc.turn(candidate);
+                plannedThrowDir = candidate;
+                return true;
+            }
+        }
+
+        // 3) Panic rule: if held > 7 rounds, throw "somewhere" away from our king rat.
+        //    Prefer a direction that is as close as possible to opposite-from-king AND has a valid landing lane.
+        if (heldRounds > 7 && actionReady && rc.canThrowRat()) {
+            Direction panicDir = choosePanicThrowDirOppositeKing();
+            if (panicDir != null) {
+                // If not facing, we cannot both turn+throw in same round (per your constraint).
+                // So: if facing already, throw now. Else: turn now, plan to evaluate/throw next round.
+                if (rc.getDirection() == panicDir) {
+                    rc.throwRat();
+                    ratnapCarrying = Carrying.NONE;
+                    ratnapStart = -1;
+                    return true;
+                } else if (moveReady && rc.canTurn(panicDir)) {
+                    rc.turn(panicDir);
+                    plannedThrowDir = panicDir; // next round, we’ll just throw (even if not “useful”)
+                    // mark a special behavior: next round if plannedThrowDir came from panic, you might throw anyway.
+                    // simplest: we’ll allow plannedThrowDir to throw if heldRounds still > 7 even if not useful.
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // ======= SUPPORT: direction stepping =======
+    private static Direction rotate90(Direction d) {
+        return d.rotateRight().rotateRight();
+    }
+
+    private Direction pickQuarterDirFromFacing(int step) throws GameActionException {
+        Direction d = rc.getDirection();
+        if (d == null || d == Direction.CENTER) d = Direction.NORTH;
+        for (int i = 0; i < step; i++) d = rotate90(d);
+        return d;
+    }
+
+    // ======= SUPPORT: "useful" throw test =======
+    // You said: thrown rat moves 2 tiles/turn for 4 turns (so up to 8 tiles),
+    // stops early if it hits an obstacle (impassable tile or another rat).
+    // Thrown rat requires at least 1 empty/passable/non-occupied space in front to land.
+    //
+    // This function checks: in the chosen direction, is there at least one empty tile first,
+    // and does the ray encounter (in range <=8) a cat, enemy rat, dirt, or wall such that
+    // hitting that obstacle is worthwhile.
+    //
+    // IMPORTANT: implement sensing calls to match your engine API.
+    // - rc.canSenseLocation(loc)
+    // - rc.senseMapInfo(loc) or rc.sensePassability(loc) etc.
+    // - rc.senseRobotAtLocation(loc)
+    // If your API differs, adapt the internal checks accordingly.
+    private boolean wouldThrowHitUseful(Direction dir) throws GameActionException {
+        MapLocation start = rc.getLocation();
+        MapLocation first = start.add(dir);
+
+        // must have at least 1 empty passable non-occupied tile in front
+        if (!isEmptyPassable(first)) return false;
+
+        // simulate up to 8 tiles along the ray (2 tiles per turn * 4 turns)
+        MapLocation cur = start;
+        for (int step = 1; step <= 8; step++) {
+            cur = cur.add(dir);
+
+            // If out of sense range, we can't be sure; stop early (conservative).
+            if (!rc.canSenseLocation(cur)) break;
+
+            // If there's a robot there, it's an obstacle => would hit.
+            RobotInfo ri = rc.senseRobotAtLocation(cur);
+            if (ri != null) {
+                // hitting a cat is great; hitting an enemy baby rat is good; hitting friendly is bad.
+                if (ri.getTeam() == Team.NEUTRAL && ri.getType() == UnitType.CAT) return true;
+                if (ri.getTeam() == oppTeam && ri.getType() == UnitType.BABY_RAT) return true;
+                if (ri.getTeam() == oppTeam && ri.getType() == UnitType.RAT_KING) return true; // if allowed/wanted
+                return false; // don't throw into friendlies/other junk
+            }
+
+            // If tile is impassable, that's a wall/obstacle => would hit.
+            // If tile has dirt (impassable) and you want to clear it, that's useful.
+            MapInfo mi = rc.senseMapInfo(cur);
+            if (!mi.isPassable()) {
+                // useful if it is dirt or a wall (both stop travel). Adjust if you can distinguish.
+                // If you can distinguish dirt vs wall:
+                // if (mi.hasDirt()) return true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isEmptyPassable(MapLocation loc) throws GameActionException {
+        if (!rc.canSenseLocation(loc)) return false;
+        if (rc.senseRobotAtLocation(loc) != null) return false;
+        MapInfo mi = rc.senseMapInfo(loc);
+        return mi.isPassable();
+    }
+
+    // ======= SUPPORT: panic throw direction opposite king rat =======
+    private Direction choosePanicThrowDirOppositeKing() throws GameActionException {
+        MapLocation king = findNearestKrat(rc.getLocation()); // you already have this helper
+        Direction away = king.directionTo(rc.getLocation());  // direction from king to me (i.e., away)
+        if (away == null || away == Direction.CENTER) away = rc.getDirection();
+
+        // Try directions closest to "away" first
+        Direction[] prefs = Util.closeDirections(away); // assumes returns array like [away, slight left/right, ...]
+        for (Direction d : prefs) {
+            if (d == Direction.CENTER) continue;
+            MapLocation first = rc.getLocation().add(d);
+            if (rc.canSenseLocation(first) && isEmptyPassable(first)) return d;
+        }
+
+        // Fallback: any direction with valid first landing tile
+        for (Direction d : Direction.allDirections()) {
+            if (d == Direction.CENTER) continue;
+            MapLocation first = rc.getLocation().add(d);
+            if (rc.canSenseLocation(first) && isEmptyPassable(first)) return d;
+        }
+        return null;
     }
 
     private boolean canSeeAnyEnemyBabyRatNow() throws GameActionException {
@@ -495,13 +823,14 @@ public class Brat extends Robot {
         updateNearbyRobots(); // 200 bytecode
 
         boolean movedWhileAttacking = attackLogic();
-        if(movedWhileAttacking){
-            return;
-        }
+        if (movedWhileAttacking) return;
+
+        // If we didn't move, attempt a throw plan if we're carrying
+        if (tryThrowCarriedRat()) return;
 
         // If still waiting for assignment, and its been 5 rounds since last request sent.
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            adjustKratTarget();
+            targetLocation = findNearestKrat(targetLocation);
             nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getRoundNum() - lastRequestSentRound > 5) {
                 Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
@@ -742,8 +1071,8 @@ public class Brat extends Robot {
             }
         }
     }
-
-    public void adjustKratTarget() throws GameActionException {
+    
+     public void adjustKratTarget() throws GameActionException {
         if (targetLocationType == LocationType.FRIENDLY_KRAT) {
             targetLocation = findNearestKrat(targetLocation);
         } else {
@@ -751,7 +1080,7 @@ public class Brat extends Robot {
             targetLocationType = LocationType.FRIENDLY_KRAT;
         }
     }
-    
+
     public void runDepositingLogic() throws GameActionException {
         adjustKratTarget();
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
@@ -780,7 +1109,7 @@ public class Brat extends Robot {
             }
             Util.addToIndicatorString("NO NEW SYM INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
         } else {
-            adjustKratTarget();
+            targetLocation = findNearestKrat(targetLocation);
             Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
             this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){

@@ -1,4 +1,4 @@
-package explore1_squeak_refactor_throwing;
+package new_explore_1;
 
 import battlecode.common.*;
 

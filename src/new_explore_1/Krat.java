@@ -1,4 +1,4 @@
-package explore1_squeak_refactor;
+package new_explore_1;
 
 import battlecode.common.*;
 
@@ -101,8 +101,10 @@ public class Krat extends Robot{
         int required = (Constants.RESERVE_RATS + 1) * ratCost;
         if (g < required) return false;
 
-        boolean bootstrap = (rc.getRoundNum() <= Constants.EARLY_ROUNDS) || (g >= Constants.EARLY_BANK_THRESHOLD);
-        if (bootstrap) return true;
+        boolean bootstrap = (rc.getRoundNum() > Constants.EARLY_ROUNDS) && (g >= Constants.EARLY_BANK_THRESHOLD);
+        if (bootstrap && ratCost <= 50) return true;
+
+        if (ratCost <= 30) return true;
 
         double lowThreshold = Math.max(1.0, ratCost * Constants.LOW_INCOME_FRACTION);
         boolean incomeHealthy = lowIncomeStreak < Constants.LOW_STREAK_LIMIT && incomeEwma >= lowThreshold;

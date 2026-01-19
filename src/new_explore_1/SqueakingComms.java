@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package new_explore_1;
 
 import battlecode.common.*;
 

@@ -1,4 +1,4 @@
-package explore1_optimal_spawning;
+package new_explore_1;
 
 import battlecode.common.*;
 
