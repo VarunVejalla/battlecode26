@@ -486,7 +486,6 @@ public class Brat extends Robot {
             }
         }
         
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).

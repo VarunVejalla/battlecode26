@@ -52,7 +52,7 @@ public class Constants {
     static final int RESERVE_RATS = 5;
 
     // Bootstrap: ignore income gating early when you start with 2500
-    static final int EARLY_ROUNDS = 20;
+    static final int EARLY_ROUNDS = 100;
     static final int EARLY_BANK_THRESHOLD = 1900;
 
     // Define “low income”
