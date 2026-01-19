@@ -1,10 +1,14 @@
-package explore1_rat_micro;
+package explore1_squeak_throwing;
 
 import battlecode.common.*;
 
 public class Util {
     static RobotController rc;
     static Robot robot;
+
+    public static boolean isCardinalDirection(Direction dir) {
+        return dir == Direction.NORTH || dir == Direction.EAST || dir == Direction.SOUTH || dir == Direction.WEST;
+}
 
     public static int minMovesToReach(MapLocation a, MapLocation b) {
         int dx = a.x - b.x;
@@ -330,5 +334,34 @@ public class Util {
                 dir.opposite()
         };
     }
+
+    public static Direction dirToHit(MapLocation from, MapLocation target) {
+        int dx = target.x - from.x;
+        int dy = target.y - from.y;
+
+        if (dx == 0 && dy == 0) return null;
+
+        int sx = Integer.signum(dx);
+        int sy = Integer.signum(dy);
+
+        // aligned in one of the 8 directions?
+        if (dx == 0) {
+            return (dy > 0) ? Direction.NORTH : Direction.SOUTH;
+        }
+        if (dy == 0) {
+            return (dx > 0) ? Direction.EAST : Direction.WEST;
+        }
+        if (Math.abs(dx) == Math.abs(dy)) {
+            if (sx == 1 && sy == 1) return Direction.NORTHEAST;
+            if (sx == -1 && sy == 1) return Direction.NORTHWEST;
+            if (sx == 1 && sy == -1) return Direction.SOUTHEAST;
+            if (sx == -1 && sy == -1) return Direction.SOUTHWEST;
+        }
+
+        return null;
+    }
+
+    
+
 
 }

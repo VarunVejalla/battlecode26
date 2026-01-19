@@ -1,4 +1,4 @@
-package explore1_rat_micro;
+package explore1_squeak_throwing;
 
 import battlecode.common.*;
 
@@ -245,11 +245,21 @@ public class Krat extends Robot{
         // Update symmetry info.
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
-            SqueakProcessReturn processReturn = squeakingComms.processSqueak(msg.getBytes());
-            if(processReturn == null) continue;
-            if(processReturn.returnType == SqueakProcessReturnType.ASSIGNMENT_REQUEST){
-                Util.addToIndicatorString("Received assignment request from: " + msg.getSenderID() + ", " + msg.getSenderID() % SqueakingComms.BRAT_ASSIGNMENT_ROBOT_ID_MOD);
-                bratsWaitingForAssignment.add(msg.getSenderID());
+            int message = msg.getBytes();
+            if(!squeakingComms.verifyMessage(message)) {
+                continue;
+            }
+            message = squeakingComms.removeSqueakCode(message);
+            switch(squeakingComms.getSqueakType(message)) {
+                case SqueakingComms.SYMMETRY_MESSAGE_TYPE:
+                    squeakingComms.processSymmetryInfo(message);
+                    break;
+                case SqueakingComms.SECTOR_EXPLORATION_MESSAGE_TYPE:
+                    squeakingComms.processExplorationInfo(message);
+                    break;
+                case SqueakingComms.ASSIGNMENT_REQUEST_MESSAGE_TYPE:
+                    bratsWaitingForAssignment.add(msg.getSenderID());
+                    break;
             }
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);

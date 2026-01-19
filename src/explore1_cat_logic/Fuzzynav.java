@@ -1,4 +1,4 @@
-package explore1_rat_micro;
+package explore1_cat_logic;
 
 import battlecode.common.*;
 

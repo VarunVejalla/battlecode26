@@ -1,4 +1,4 @@
-package explore1_rat_micro;
+package explore1_squeak_throwing;
 
 import battlecode.common.*;
 
