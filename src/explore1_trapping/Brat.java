@@ -918,6 +918,10 @@ public class Brat extends Robot {
             return;
         }
 
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.DEPOSITING;
+            targetLocation = null;
+        }
         if (mode == Mode.MINING) {
             runMiningLogic();
         }

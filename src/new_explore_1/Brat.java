@@ -861,6 +861,10 @@ public class Brat extends Robot {
             return;
         }
 
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.DEPOSITING;
+            targetLocation = null;
+        }
         if (mode == Mode.MINING) {
             runMiningLogic();
         }
@@ -1633,10 +1637,10 @@ public class Brat extends Robot {
     }
 
     public boolean trappingAllowedForAttacking() throws GameActionException {
-        if (rc.senseNearbyRobots(8,oppTeam).length == 0) {
+        if (rc.getAllCheese() < 30) {
             return false;
         }
-        if (rc.getAllCheese() < 30) {
+        if (rc.senseNearbyRobots(8,oppTeam).length == 0) {
             return false;
         }
         if (friendlyKratNearby) {// || rc.getHealth() <= 10) {
