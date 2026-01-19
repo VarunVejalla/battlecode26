@@ -313,7 +313,12 @@ public class Krat extends Robot{
         totalNumUnexplored = 0;
         int numBuffers = sectorStatusesBuffer.length;
         for(int i = 0; i < numBuffers - 1; i++) {
-            totalNumUnexplored += Unrolled.getNumUnexplored(sectorStatusesBuffer[i]);
+            if((sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[0]) == 0) {
+                totalNumUnexplored += 1;
+            }
+            if((sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[1]) == 0) {
+                totalNumUnexplored += 1;
+            }
         }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);
 
