@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 
@@ -153,16 +153,6 @@ public class Krat extends Robot{
             rc.move(choice.rotateLeft());
         } else if(rc.canMove(choice.rotateRight())){
             rc.move(choice.rotateRight());
-        // } else if(rc.canMove(choice.rotateRight().rotateRight())){
-        //     rc.move(choice.rotateRight().rotateRight());
-        // } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
-        //     rc.move(choice.rotateLeft().rotateLeft());
-        // } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
-        //     rc.move(choice.rotateRight().rotateRight().rotateRight());
-        // } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
-        //     rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
-        // } else if(rc.canMove(choice.opposite())){
-        //     rc.move(choice.opposite());
         }
     }
 
@@ -220,32 +210,6 @@ public class Krat extends Robot{
         return mineSector;
     }
 
-    /**
-     * Publish "soft" target hints into the shared array.
-     *
-     * Brats should treat these as suggestions only. This keeps the krat in a
-     * guidance role (global coordination) without making it a strict mediator.
-     */
-    private void publishExplorationGuidance() {
-        int epoch = rc.getRoundNum() & ((1 << SharedArrayComms.GUIDANCE_EPOCH_BITS) - 1);
-
-        // Frontier: a handful of globally-unexplored sectors.
-        int[] frontier = Util.sampleUnexploredSectors(SharedArrayComms.GUIDANCE_NUM_FRONTIER);
-
-        // Mine patrols: a handful of known cheese-mine sectors (if any).
-        int[] minePatrols = new int[SharedArrayComms.GUIDANCE_NUM_MINE_PATROLS];
-        for (int i = 0; i < minePatrols.length; i++) minePatrols[i] = -1;
-
-        int kcm = cheeseMineSectors.size();
-        for (int i = 0; i < minePatrols.length && i < kcm; i++) {
-            int s = cheeseMineSectors.pop_front();
-            minePatrols[i] = s;
-            cheeseMineSectors.add(s);
-        }
-
-        sharedComms.writeGuidance(epoch, frontier, minePatrols);
-    }
-
     // TODO: Hmm make this better.
     // public int getExplorationSectorToAssign() {
         // int explorationSector = Util.getRandomUnexploredSector();
@@ -282,13 +246,11 @@ public class Krat extends Robot{
         sharedComms.writeSymmetryInfo(possibleSymmetries);
 
         // If symmetry is determined, write enemy king rat location once
-        if (!wroteEnemyKratFromSymmetry) {
-            // assumes enemy king is slot 0 (adjust if you want a different slot)
-            boolean wrote = sharedComms.maybeWriteEnemyKratFromSymmetry(mySpawn, 0);
-            if (wrote) {
-                wroteEnemyKratFromSymmetry = true;
-                Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
-            }
+        if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
+            MapLocation enemyLoc = Util.applySymmetry(mySpawn, confirmedSymmetry);
+            sharedComms.writeOppKratLoc(enemyLoc, 0);
+            wroteEnemyKratFromSymmetry = true;
+            Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
         }
 
         // Write sector info
@@ -339,10 +301,6 @@ public class Krat extends Robot{
         }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);
 
-        // Publish soft guidance to Brats (best-effort only).
-        // This does NOT assign specific brats; it just advertises good targets.
-        publishExplorationGuidance();
-
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
         sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
@@ -365,14 +323,12 @@ public class Krat extends Robot{
 
         // Krat attack logic.
         runAttackLogic();
-
         
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
 
         // Krat assignment logic.
         runAssignmentLogic();
-
     }
 
     public void runAssignmentLogic() throws GameActionException {

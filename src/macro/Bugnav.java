@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 
@@ -61,12 +61,14 @@ public class Bugnav {
 
         for (Direction dir : Constants.directions){
             MapLocation adjLoc = myLoc.add(dir);
+            canDig = rc.isActionReady();
             // canDig &= rc.isActionReady();
-            canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
+            // canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
             // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
 
-            // TODO: Change this to also consider dirt.
-            if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
+            Util.addToIndicatorString("Can dig? " + canDig);
+            // if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
+            if(canDig) {
                 if(rc.canMove(dir)) {
                     moveArray[dir.ordinal()] = PASSABLE;
                 } else if(!rc.onTheMap(adjLoc)) {
@@ -75,6 +77,7 @@ public class Bugnav {
                     // moveArray[dir.ordinal()] = (robot.localMapInfos[adjLoc.x][adjLoc.y] != null && robot.localMapInfos[adjLoc.x][adjLoc.y].mapInfo.isWall()) ? IMPASSABLE : PASSABLE;
                     int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
                     moveArray[dir.ordinal()] = (robot.localMapInfos[adjLocMapIdx] != null && robot.localMapInfos[adjLocMapIdx].mapInfo != null && robot.localMapInfos[adjLocMapIdx].mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
+                    Util.addToIndicatorString("Dir: " + dir + ", " + moveArray[dir.ordinal()]);
                     // if(rc.canSenseLocation(adjLoc)) {
                     //     RobotInfo info = rc.senseRobotAtLocation(adjLoc);
                     //     if(info != null && info.getType() == UnitType.BABY_RAT && info.getTeam() == robot.myTeam) {

@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 

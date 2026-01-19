@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 
@@ -87,55 +87,6 @@ public class Util {
         return -1;
     }
 
-    /**
-     * Pick an unexplored sector from a krat-provided guidance list.
-     *
-     * Current implementation is deliberately simple: choose the first sector
-     * that is still globally marked as unexplored. Callers should fall back to
-     * getRandomUnexploredSector() if this returns -1.
-     *
-     * TODO: Replace selection with a real score function (frontier age,
-     * travel cost, local congestion, etc.).
-     */
-    public static int pickGuidedUnexploredSector(int[] guidedSectorIds) {
-        if (guidedSectorIds == null) return -1;
-        for (int i = 0; i < guidedSectorIds.length; i++) {
-            int sectorId = guidedSectorIds[i];
-            if (sectorId < 0 || sectorId >= robot.numSectors) continue;
-            if (sectorId == SharedArrayComms.GUIDANCE_EMPTY_SECTOR_ID) continue;
-            if (sectorIsMarkedUnexploredGlobally(sectorId)) {
-                return sectorId;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * Return up to k candidate unexplored sectors (duplicates avoided).
-     *
-     * Current implementation uses repeated random sampling.
-     * TODO: Replace with frontier sampling / oldest-first heuristics.
-     */
-    public static int[] sampleUnexploredSectors(int k) {
-        if (k <= 0) return new int[0];
-        int[] out = new int[k];
-        for (int i = 0; i < k; i++) out[i] = -1;
-
-        // Since numSectors is at most 512 (by your sector-id encoding),
-        // a small boolean array is inexpensive.
-        boolean[] used = new boolean[robot.numSectors];
-        int filled = 0;
-
-        for (int tries = 0; tries < k * 6 && filled < k; tries++) {
-            int sectorId = getRandomUnexploredSector();
-            if (sectorId == -1) break;
-            if (used[sectorId]) continue;
-            used[sectorId] = true;
-            out[filled++] = sectorId;
-        }
-        return out;
-    }
-
     public static MapLocation getUnexploredCellInSector(int sectorId, MapLocation currentTargetLoc) {
         int seenStatus = robot.seenStatuses[sectorId];
         
@@ -174,7 +125,7 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedCheeseMine(int sectorId) {
-        return sectorId != -1 && (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
+        return sectorId != -1 && !sectorIsMarkedExplored(sectorId) && !sectorIsMarkedUnexplored(sectorId);
     }
 
     public static boolean sectorIsMarkedExplored(int sectorId) {
@@ -186,7 +137,7 @@ public class Util {
     }
 
     public static void markSectorCheeseMine(int sectorId) {
-        robot.sectorStatusesBuffer[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
+        // robot.sectorStatusesBuffer[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
     }
 
     public static void markSectorExploredGlobally(int sectorId) {
@@ -194,7 +145,7 @@ public class Util {
     }
 
     public static void markSectorCheeseMineGlobally(int sectorId) {
-        robot.sectorStatusesBufferGloballyUpdated[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
+        // robot.sectorStatusesBufferGloballyUpdated[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
     }
 
     // NOTE: This may have to change if we change sector size.
@@ -212,10 +163,12 @@ public class Util {
         return sectorY * sectorsPerRow + sectorX;
     }
 
-    // Sectors are 3x3 grids. Idxs are as follows:
-    // 6 7 8
-    // 3 4 5
-    // 0 1 2
+    // Sectors are 5x5 grids. Idxs are as follows:
+    // 20 21 22 23 24
+    // 15 16 17 18 19
+    // 10 11 12 13 14
+    // 05 06 07 08 09
+    // 00 01 02 03 04
     public static int getSectorCellIndexFromLocation(MapLocation loc) {
         int sectorX = loc.x % Constants.SECTOR_WIDTH;
         int sectorY = loc.y % Constants.SECTOR_HEIGHT;

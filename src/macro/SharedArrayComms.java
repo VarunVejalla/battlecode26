@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 
@@ -46,16 +46,15 @@ public class SharedArrayComms {
     static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
     static final int OPP_KRAT_INFO_BITS = 12;
 
+    // Each int is two sectors worth of info. If the 5 bits per sector are 0, then unexplored. If non-zero, then cheese mine. If all 1, then fully explored.
     static final int SECTOR_TAB_OFFSET = 128;
     static final int SECTOR_TAB_BITS = 2;
-    static final int SECTOR_INFO_OFFSET = 130;
     static final int SECTOR_INFO_BUFFER_START_IDX = 13;
-    static final int SECTOR_INFO_NUM_SECTORS_PER_TAB = 100;
-    static final int SECTOR_NUM_BUFFER_INTS = SECTOR_INFO_NUM_SECTORS_PER_TAB / 5;
-    static final int SECTOR_INFO_BITS_PER_SECTOR = 2;
+    static final int SECTOR_INFO_NUM_SECTORS_PER_TAB = 48;
+    static final int SECTOR_INFO_BITS_PER_SECTOR = 5;
+    static final int NUM_SECTORS_PER_INT = 2;
     static final int SECTOR_INFO_UNEXPLORED = 0;
-    static final int SECTOR_INFO_EXPLORED = 1;
-    static final int SECTOR_INFO_CHEESE_MINE = 2;
+    static final int SECTOR_INFO_EXPLORED = 0b1111111111111111111111111;    
 
     static final int SYMMETRY_BUFFER_IDX_0 = 637 / BITS_PER_ENTRY;
     static final int SYMMETRY_BUFFER_MASK_0 = 0b0000000100;
@@ -65,60 +64,16 @@ public class SharedArrayComms {
     static final int SYMMETRY_BUFFER_MASK_2 = 0b0000000001;
     static final int PANIC_INFO_BIT_START = 636;
 
-    // --- Guidance (uses currently-unallocated bits) ---
-    // Krats publish "soft" hints; Brats may ignore them.
-    // We store sectorIds (0..511) using 9 bits each.
-    // Sentinel for "empty": 511 (all 1s in 9 bits).
-    static final int GUIDANCE_BIT_OFFSET = 332;
-    static final int GUIDANCE_SECTOR_ID_BITS = 9;
-    static final int GUIDANCE_EMPTY_SECTOR_ID = (1 << GUIDANCE_SECTOR_ID_BITS) - 1; // 511
-
-    // Layout: [epoch:6 bits] [frontier sectors:6*9 bits] [mine patrol sectors:4*9 bits]
-    static final int GUIDANCE_EPOCH_BITS = 6;
-    static final int GUIDANCE_NUM_FRONTIER = 2;
-    static final int GUIDANCE_NUM_MINE_PATROLS = 4;
-
-    static final int GUIDANCE_EPOCH_OFFSET = GUIDANCE_BIT_OFFSET;
-    static final int GUIDANCE_FRONTIER_OFFSET = GUIDANCE_EPOCH_OFFSET + GUIDANCE_EPOCH_BITS;
-    static final int GUIDANCE_MINE_PATROL_OFFSET = GUIDANCE_FRONTIER_OFFSET + GUIDANCE_NUM_FRONTIER * GUIDANCE_SECTOR_ID_BITS;
     // HELPERS
 
-    static final int[] MASKS = {
-        ((1 << 0) - 1),
-        ((1 << 1) - 1),
-        ((1 << 2) - 1),
-        ((1 << 3) - 1),
-        ((1 << 4) - 1),
-        ((1 << 5) - 1),
-        ((1 << 6) - 1),
-        ((1 << 7) - 1),
-        ((1 << 8) - 1),
-        ((1 << 9) - 1),
-        ((1 << 10) - 1)
-    };
-
     static final int[] SECTOR_MASKS = {
-        ((1 << 2) - 1),
-        ((1 << 2) - 1) << 2,
-        ((1 << 2) - 1) << 4,
-        ((1 << 2) - 1) << 6,
-        ((1 << 2) - 1) << 8,
+        ((1 << 5) - 1),
+        ((1 << 5) - 1) << 5,
     };
 
     static final int[] SECTOR_INFO_EXPLORED_MASKS = {
         (SECTOR_INFO_EXPLORED),
-        (SECTOR_INFO_EXPLORED) << 2,
-        (SECTOR_INFO_EXPLORED) << 4,
-        (SECTOR_INFO_EXPLORED) << 6,
-        (SECTOR_INFO_EXPLORED) << 8,
-    };
-
-    static final int[] SECTOR_INFO_CHEESE_MINE_MASKS = {
-        (SECTOR_INFO_CHEESE_MINE),
-        (SECTOR_INFO_CHEESE_MINE) << 2,
-        (SECTOR_INFO_CHEESE_MINE) << 4,
-        (SECTOR_INFO_CHEESE_MINE) << 6,
-        (SECTOR_INFO_CHEESE_MINE) << 8,
+        (SECTOR_INFO_EXPLORED) << 5,
     };
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
@@ -203,112 +158,6 @@ public class SharedArrayComms {
         }
     }
 
-        private MapLocation applySymmetry(MapLocation loc, int symIdx) throws GameActionException {
-        int w = rc.getMapWidth();
-        int h = rc.getMapHeight();
-
-        switch (symIdx) {
-            case 0: // HORIZONTAL (flip over horizontal axis): y -> (h-1-y)
-                return new MapLocation(loc.x, (h - 1) - loc.y);
-            case 1: // VERTICAL (flip over vertical axis): x -> (w-1-x)
-                return new MapLocation((w - 1) - loc.x, loc.y);
-            case 2: // ROTATIONAL (180): x -> (w-1-x), y -> (h-1-y)
-                return new MapLocation((w - 1) - loc.x, (h - 1) - loc.y);
-            default:
-                throw new IllegalArgumentException("Invalid symmetry idx: " + symIdx);
-        }
-    }
-
-    private int getResolvedSymmetryIdx() throws GameActionException {
-        boolean s0 = getSymmetryPossible(0);
-        boolean s1 = getSymmetryPossible(1);
-        boolean s2 = getSymmetryPossible(2);
-
-        int count = (s0 ? 1 : 0) + (s1 ? 1 : 0) + (s2 ? 1 : 0);
-        if (count != 1) return -1;
-
-        if (s0) return 0;
-        if (s1) return 1;
-        return 2;
-    }
-
-    /**
-     * If symmetry has been uniquely determined, compute enemy Rat King location
-     * from our starting Rat King location and write it to opponent krat slot.
-     *
-     * @param ourStartingKratLoc our rat king spawn location
-     * @param oppKratId which opponent krat slot to write (usually 0 if 1v1)
-     * @return true if written, false otherwise
-     */
-    public boolean maybeWriteEnemyKratFromSymmetry(MapLocation ourStartingKratLoc, int oppKratId)
-            throws GameActionException {
-
-        if (ourStartingKratLoc == null) return false;
-
-        int symIdx = getResolvedSymmetryIdx();
-        if (symIdx == -1) return false; // not determined yet (or multiple possible)
-
-        MapLocation enemyLoc = applySymmetry(ourStartingKratLoc, symIdx);
-
-        // Optional: avoid rewriting if already set
-        MapLocation existing = getOppKratLoc(oppKratId);
-        if (existing != null && existing.equals(enemyLoc)) return true;
-
-        writeOppKratLoc(enemyLoc, oppKratId);
-        return true;
-    }
-
-    // ---------------------------------------------------------------------
-    // Guidance: written by Krats, read by Brats. Best-effort only.
-    // ---------------------------------------------------------------------
-
-    /**
-     * Write guidance epoch and sector lists. Call commitWrite() after.
-     * Any slot with sectorId < 0 will be written as GUIDANCE_EMPTY_SECTOR_ID.
-     */
-    public void writeGuidance(int epoch, int[] frontierSectors, int[] minePatrolSectors) {
-        writeBits(GUIDANCE_EPOCH_OFFSET, GUIDANCE_EPOCH_BITS, epoch & ((1 << GUIDANCE_EPOCH_BITS) - 1));
-
-        for (int i = 0; i < GUIDANCE_NUM_FRONTIER; i++) {
-            int sectorId = (frontierSectors != null && i < frontierSectors.length) ? frontierSectors[i] : -1;
-            if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
-            writeBits(GUIDANCE_FRONTIER_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
-        }
-
-        for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
-            int sectorId = (minePatrolSectors != null && i < minePatrolSectors.length) ? minePatrolSectors[i] : -1;
-            if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
-            writeBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
-        }
-    }
-
-    public int getGuidanceEpoch() {
-        return readBits(GUIDANCE_EPOCH_OFFSET, GUIDANCE_EPOCH_BITS);
-    }
-
-    public int[] readGuidanceFrontierSectors() {
-        int[] out = new int[GUIDANCE_NUM_FRONTIER];
-        for (int i = 0; i < GUIDANCE_NUM_FRONTIER; i++) {
-            int v = readBits(GUIDANCE_FRONTIER_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS);
-            // Map sentinel / invalid values to -1 so callers can safely ignore.
-            if (v == GUIDANCE_EMPTY_SECTOR_ID || v < 0 || v >= robot.numSectors) v = -1;
-            out[i] = v;
-        }
-        return out;
-    }
-
-    public int[] readGuidanceMinePatrolSectors() {
-        int[] out = new int[GUIDANCE_NUM_MINE_PATROLS];
-        for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
-            int v = readBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS);
-            // Map sentinel / invalid values to -1 so callers can safely ignore.
-            if (v == GUIDANCE_EMPTY_SECTOR_ID || v < 0 || v >= robot.numSectors) v = -1;
-            out[i] = v;
-        }
-        return out;
-    }
-
-
     // Sector info functions
     public int getSectorTab() {
         return readBits(SECTOR_TAB_OFFSET, SECTOR_TAB_BITS);
@@ -328,12 +177,12 @@ public class SharedArrayComms {
         int tab = getSectorTab();
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
-        int bufferIdx = SECTOR_INFO_BUFFER_START_IDX;
-        int bufferOffset = tab * SECTOR_NUM_BUFFER_INTS - SECTOR_INFO_BUFFER_START_IDX;
-        for(int startSectorId = tabStartSectorId; startSectorId < tabEndSectorId; startSectorId += 5) {
+        int numSectors = tabEndSectorId - tabStartSectorId;
+        int lastBufferIdx = SECTOR_INFO_BUFFER_START_IDX + (numSectors - 1) / 2;
+        int bufferOffset = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT - SECTOR_INFO_BUFFER_START_IDX;
+        for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
             robot.sectorStatusesBuffer[bufferOffset + bufferIdx] |= sharedArrayBuffer[bufferIdx];
             robot.sectorStatusesBufferGloballyUpdated[bufferOffset + bufferIdx] |= (sharedArrayBuffer[bufferIdx]);
-            bufferIdx++;
         }
     }
 
@@ -341,11 +190,11 @@ public class SharedArrayComms {
     public void writeMySectorInfoTab(int tab) {
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
-        int bufferIdx = SECTOR_INFO_BUFFER_START_IDX;
-        int bufferOffset = tab * SECTOR_NUM_BUFFER_INTS - SECTOR_INFO_BUFFER_START_IDX;
-        for(int startSectorId = tabStartSectorId; startSectorId < tabEndSectorId; startSectorId += 5) {
+        int numSectors = tabEndSectorId - tabStartSectorId;
+        int lastBufferIdx = SECTOR_INFO_BUFFER_START_IDX + (numSectors - 1) / 2;
+        int bufferOffset = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT - SECTOR_INFO_BUFFER_START_IDX;
+        for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
             sharedArrayBuffer[bufferIdx] = robot.sectorStatusesBuffer[bufferOffset + bufferIdx];
-            bufferIdx++;
         }
     }
 

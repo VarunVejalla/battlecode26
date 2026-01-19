@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.Direction;
 
@@ -28,9 +28,9 @@ public class Constants {
     static final int A_CODE = 9;
     static final int B_CODE = 107;
     
-    static final int SECTOR_WIDTH = 3;
-    static final int SECTOR_HEIGHT = 3;
-    static final int SECTOR_FULLY_EXPLORED = 0b111111111;
+    static final int SECTOR_WIDTH = 5;
+    static final int SECTOR_HEIGHT = 5;
+    static final int SECTOR_FULLY_EXPLORED = 0b1111111111111111111111111;
     static final int SECTOR_HAS_CHEESE_MINE = -1;
 
     static final int CHEESE_THRESHOLD_TO_DEPOSIT = 40;

@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 
@@ -18,7 +18,7 @@ public class Robot {
     Team oppTeam;
     int roundSpawned;
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
-    boolean symmetryDetermined = false;
+    SymmetryType confirmedSymmetry = null;
     LocalMapInfo[] localMapInfos; 
     // Sector statuses: bit of 1 corresponds to that cell being explored, bit of 0 unexplored. If the sector is -1, then there is a cheese mine there.
     // 0 1 2
@@ -49,10 +49,10 @@ public class Robot {
         this.myLoc = rc.getLocation();
 
         // Initializing sector stuff: 600 bytecode.
-        numSectors = (mapWidth / Constants.SECTOR_WIDTH) * (mapHeight / Constants.SECTOR_HEIGHT);
+        numSectors = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH) * (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
         seenStatuses = new int[numSectors];
-        sectorStatusesBuffer = new int[numSectors / 5 + 1]; // +1 for ceiling
-        sectorStatusesBufferGloballyUpdated = new int[numSectors / 5 + 1]; // +1 for ceiling
+        sectorStatusesBuffer = new int[numSectors / 2 + 1]; // +1 for ceiling
+        sectorStatusesBufferGloballyUpdated = new int[numSectors / 2 + 1]; // +1 for ceiling
         cheeseMineSectors = new IntLinkedList();
     }
 
@@ -64,7 +64,10 @@ public class Robot {
         int numPossSymmetries = (possibleSymmetries[0] != null ? 1 : 0) +
                        (possibleSymmetries[1] != null ? 1 : 0) +
                        (possibleSymmetries[2] != null ? 1 : 0);
-        symmetryDetermined = (numPossSymmetries <= 1);
+        if (numPossSymmetries <= 1) {
+            confirmedSymmetry = possibleSymmetries[0] != null ? possibleSymmetries[0]
+                    : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
+        }
         sharedComms.readSectorInfo(); // 800 bytecode
         Util.addToIndicatorString("READ SECTOR INFO");
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());

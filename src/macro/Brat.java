@@ -1,4 +1,4 @@
-package explore1_ref_spaw;
+package macro;
 
 import battlecode.common.*;
 
@@ -481,77 +481,132 @@ public class Brat extends Robot {
         return -1;
     }
 
+    // public void run() throws GameActionException {
+    //     super.run();
+
+    //     if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+    //         runWaitingForAssignmentLogic();
+    //     }
+        
+    //     handleUnseenBabyRatDamage();
+
+    //     tryPickupAdjacentCheese(); // 250 bytecode
+
+    //     updateNearbyRobots(); // 200 bytecode
+
+    //     boolean movedWhileAttacking = attackLogic();
+    //     if(movedWhileAttacking){
+    //         return;
+    //     }
+
+    //     // If still waiting for assignment, and its been 5 rounds since last request sent.
+    //     if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+    //         adjustKratTarget();
+    //         nav.goTo(targetLocation, NavigationMode.BUGNAV);
+    //         if(rc.getRoundNum() - lastRequestSentRound > 5) {
+    //             Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
+    //             squeakingComms.sendAssignmentRequest();
+    //             lastRequestSentRound = rc.getRoundNum();
+    //         }
+    //     }
+        
+    //     Util.addToIndicatorString("targetLoc: " + targetLocation);
+    //     MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+    //     // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+    //     boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+    //     updateLocalMap(nearLocInfos, scanForSymmetry);
+
+    //     for(RobotInfo cat: nearbyCats){
+    //         if(cat == null) {
+    //             break;
+    //         }
+    //         mode = Mode.RUN_AWAY_FROM_CAT;
+    //         last_seen_cat_Location = cat.getLocation();
+    //         last_seen_cat = 0;
+    //     }
+    //     Util.addToIndicatorString(mode.toString());
+
+
+    //     if(!rc.isMovementReady()){
+    //         return;
+    //     }
+
+    //     if (mode == Mode.MINING) {
+    //         runMiningLogic();
+    //     }
+
+    //     if (mode == Mode.DEPOSITING) {
+    //         runDepositingLogic();
+    //     }
+
+    //     if(mode == Mode.RETURNING_WITH_INFO) {
+    //         runReturningWithInfoLogic();
+
+    //     }
+    //     if(mode == Mode.RUN_AWAY_FROM_CAT){
+    //         Util.addToIndicatorString(mode.toString());
+    //         run_away_from_cat();
+    //     }        
+
+    //     if(mode == Mode.EXPLORING) {
+    //         runExploringLogic();
+    //     }
+    // }
+
     public void run() throws GameActionException {
         super.run();
 
-        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            runWaitingForAssignmentLogic();
-        }
-        
-        handleUnseenBabyRatDamage();
-
-        tryPickupAdjacentCheese(); // 250 bytecode
-
-        updateNearbyRobots(); // 200 bytecode
-
-        boolean movedWhileAttacking = attackLogic();
-        if(movedWhileAttacking){
-            return;
-        }
-
-        // If still waiting for assignment, and its been 5 rounds since last request sent.
-        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            adjustKratTarget();
-            nav.goTo(targetLocation, NavigationMode.BUGNAV);
-            if(rc.getRoundNum() - lastRequestSentRound > 5) {
-                Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
-                squeakingComms.sendAssignmentRequest();
-                lastRequestSentRound = rc.getRoundNum();
-            }
-        }
-        
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && !symmetryDetermined;
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
         updateLocalMap(nearLocInfos, scanForSymmetry);
 
-        for(RobotInfo cat: nearbyCats){
-            if(cat == null) {
-                break;
+        if(targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
+            MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+            int dx = randomLoc.x - rc.getLocation().x;
+            int dy = randomLoc.y - rc.getLocation().y;
+            MapLocation prevLoc = randomLoc;
+            while(rc.onTheMap(randomLoc)) {
+                prevLoc = randomLoc;
+                randomLoc = new MapLocation(randomLoc.x + dx, randomLoc.y + dy);
             }
-            mode = Mode.RUN_AWAY_FROM_CAT;
-            last_seen_cat_Location = cat.getLocation();
-            last_seen_cat = 0;
+            if(randomLoc.x < 0) {
+                double percent = (double)prevLoc.x / (double)dx;
+                randomLoc = new MapLocation(0, (int)(prevLoc.y + percent * dy));
+            } else if(randomLoc.x >= mapWidth) {
+                double percent = (double)(mapWidth - 1 - prevLoc.x) / (double)dx;
+                randomLoc = new MapLocation(mapWidth - 1, (int)(prevLoc.y + percent * dy));
+            }
+            
+            if(randomLoc.y < 0) {
+                double percent = (double)prevLoc.y / (double)dy;
+                randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), 0);
+            } else if(randomLoc.y >= mapHeight) {
+                double percent = (double)(mapHeight - 1 - prevLoc.y) / (double)dy;
+                randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), mapHeight - 1);
+            }
+            targetLocation = randomLoc;
         }
-        Util.addToIndicatorString(mode.toString());
 
+        nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        Util.addToIndicatorString("TGT: " + targetLocation.toString());
+        rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
-        if(!rc.isMovementReady()){
-            return;
+        if(rc.canTurn()) {
+            // Look around while moving.
+            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
+                rc.turn(leftDir);
+            } else {
+                rc.turn(rightDir);
+            }
         }
+        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
 
-        if (mode == Mode.MINING) {
-            runMiningLogic();
-        }
-
-        if (mode == Mode.DEPOSITING) {
-            runDepositingLogic();
-        }
-
-        if(mode == Mode.RETURNING_WITH_INFO) {
-            runReturningWithInfoLogic();
-
-        }
-        if(mode == Mode.RUN_AWAY_FROM_CAT){
-            Util.addToIndicatorString(mode.toString());
-            run_away_from_cat();
-        }        
-
-        if(mode == Mode.EXPLORING) {
-            runExploringLogic();
-        }
+        Util.logBytecode("Done");
     }
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
@@ -585,87 +640,87 @@ public class Brat extends Robot {
                 is_new_info = false;
             }
 
-            // Check for any new symmetry info.
-            if(is_new_info && scanForSymmetry) {
-                // symLoc = Util.applySymmetry(mapLoc, sym);
-                // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
-                if(possibleSymmetries[0] != null) {
-                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
-                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-                    if(symMapInfo != null) {
-                        symFeature = symMapInfo.symInfo;
-                        if (symFeature != -1 && feature != symFeature) {
-                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-                            possibleSymmetries[0] = null;
-                            adjustKratTarget();
-                            mode = Mode.RETURNING_WITH_INFO;
-                        }
-                    }
-                }
-                if(possibleSymmetries[1] != null) {
-                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
-                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-                    if(symMapInfo != null) {
-                        symFeature = symMapInfo.symInfo;
-                        if (symFeature != -1 && feature != symFeature) {
-                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-                            possibleSymmetries[1] = null;
-                            adjustKratTarget();
-                            mode = Mode.RETURNING_WITH_INFO;
-                        }
-                    }
-                }
-                if(possibleSymmetries[2] != null) {
-                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
-                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-                    if(symMapInfo != null) {
-                        symFeature = symMapInfo.symInfo;
-                        if (symFeature != -1 && feature != symFeature) {
-                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-                            possibleSymmetries[2] = null;
-                            adjustKratTarget();
-                            mode = Mode.RETURNING_WITH_INFO;
-                        }
-                    }
-                }
-            }
+            // // Check for any new symmetry info.
+            // if(is_new_info && scanForSymmetry) {
+            //     // symLoc = Util.applySymmetry(mapLoc, sym);
+            //     // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
+            //     if(possibleSymmetries[0] != null) {
+            //         symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
+            //         symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+            //         if(symMapInfo != null) {
+            //             symFeature = symMapInfo.symInfo;
+            //             if (symFeature != -1 && feature != symFeature) {
+            //                 // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+            //                 possibleSymmetries[0] = null;
+            //                 adjustKratTarget();
+            //                 mode = Mode.RETURNING_WITH_INFO;
+            //             }
+            //         }
+            //     }
+            //     if(possibleSymmetries[1] != null) {
+            //         symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
+            //         symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+            //         if(symMapInfo != null) {
+            //             symFeature = symMapInfo.symInfo;
+            //             if (symFeature != -1 && feature != symFeature) {
+            //                 // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+            //                 possibleSymmetries[1] = null;
+            //                 adjustKratTarget();
+            //                 mode = Mode.RETURNING_WITH_INFO;
+            //             }
+            //         }
+            //     }
+            //     if(possibleSymmetries[2] != null) {
+            //         symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
+            //         symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+            //         if(symMapInfo != null) {
+            //             symFeature = symMapInfo.symInfo;
+            //             if (symFeature != -1 && feature != symFeature) {
+            //                 // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+            //                 possibleSymmetries[2] = null;
+            //                 adjustKratTarget();
+            //                 mode = Mode.RETURNING_WITH_INFO;
+            //             }
+            //         }
+            //     }
+            // }
 
-            if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
-                if(mi.hasCheeseMine()) {
-                    newSectorInfos.push(sectorId);
-                    Util.markSectorCheeseMine(sectorId);
-                } else {
-                    // TODO: temporary fix. want this to be 
-                    if (sectorId < seenStatuses.length) {
-                        int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
-                        seenStatuses[sectorId] |= (1 << locIdx);
-                        if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
-                            newSectorInfos.push(sectorId);
-                            Util.markSectorExplored(sectorId);
-                        }
-                    }
-                }
-            }
+            // if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
+            //     if(mi.hasCheeseMine()) {
+            //         newSectorInfos.push(sectorId);
+            //         Util.markSectorCheeseMine(sectorId);
+            //     } else {
+            //         // TODO: temporary fix. want this to be 
+            //         if (sectorId < seenStatuses.length) {
+            //             int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
+            //             seenStatuses[sectorId] |= (1 << locIdx);
+            //             if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
+            //                 newSectorInfos.push(sectorId);
+            //                 Util.markSectorExplored(sectorId);
+            //             }
+            //         }
+            //     }
+            // }
 
-            // also want to adjust cheese mine if we already see enough friendlies there
-            if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
-                Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
-                targetCheeseMine = mapLoc;
-                if (mode == Mode.EXPLORING) {
-                    mode = Mode.MINING;
-                    pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
-                }
-            } else if(mi.hasCheeseMine()) {
-                Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
-            }
-            if(mi.getCheeseAmount() == 0){
-                continue;
-            }
-            int cheeseHeuristic = mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
-            if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
-                bestCheese = mapLoc;
-                bestCheeseHeuristic = cheeseHeuristic;
-            }
+            // // also want to adjust cheese mine if we already see enough friendlies there
+            // if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
+            //     Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
+            //     targetCheeseMine = mapLoc;
+            //     if (mode == Mode.EXPLORING) {
+            //         mode = Mode.MINING;
+            //         pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
+            //     }
+            // } else if(mi.hasCheeseMine()) {
+            //     Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
+            // }
+            // if(mi.getCheeseAmount() == 0){
+            //     continue;
+            // }
+            // int cheeseHeuristic = myLoc.equals(mapLoc) ? Integer.MAX_VALUE : mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
+            // if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
+            //     bestCheese = mapLoc;
+            //     bestCheeseHeuristic = cheeseHeuristic;
+            // }
 
         }
     }
@@ -806,320 +861,94 @@ public class Brat extends Robot {
         }
     }
     
-    public void runExploringLogic() throws GameActionException {
-        final int now = rc.getRoundNum();
 
-        // -----------------------------------------
-        // 0) If we are detouring to patrol a mine, finish that first.
-        // -----------------------------------------
-        if (detouringToMine && detourMineSector >= 0) {
-            MapLocation mineCenter = Util.getSectorCenter(detourMineSector);
+    // // -----------------------------------------
+    // // Local planner helpers (bytecode-light)
+    // // -----------------------------------------
 
-            // If we can see the center, we consider the mine "checked".
-            if (rc.canSenseLocation(mineCenter)) {
-                noteLocalMineChecked(detourMineSector, now);
-
-                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
-                boolean claimedByFriendly = (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID());
-
-                // We only need to "check"; if someone else is there, or we've arrived/seen it,
-                // resume exploration.
-                if (claimedByFriendly || rc.getLocation().equals(mineCenter)) {
-                    detouringToMine = false;
-                    detourMineSector = -1;
-                    // Resume previous exploration target if still relevant.
-                    targetLocation = resumeExploreTarget;
-                    resumeExploreTarget = null;
-                    resumeExploreSector = -1;
-                    // Small commitment so we don't immediately thrash.
-                    exploreCommitUntilRound = now + 20;
-                }
-            }
-
-            if (detouringToMine) {
-                targetLocation = mineCenter;
-                this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-                return;
-            }
-        }
-
-        // TODO: should all of this be commented in?
-        // Check if we're done exploring whatever we were exploring.
-        // TODO: Give up on sector exploration after some number of rounds (sector might be unreachable).
-        int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
-        Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
-        if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
-            if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
-                Util.addToIndicatorString("Returning with new sector info");
-                sectorToExplore = -1;
-                mode = Mode.RETURNING_WITH_INFO;
-                adjustKratTarget();
-                return;
-            }
-            sectorToExplore = -1;
-        }
-
-        // -----------------------------------------
-        // 1) Decide whether to replan exploration target.
-        // We keep targets for a while (commitment), but allow event-driven replans.
-        // -----------------------------------------
-        boolean needNewSector = (sectorToExplore == -1);
-        if (!needNewSector && now >= exploreCommitUntilRound) {
-            needNewSector = true;
-        }
-
-        // If we are exploring and either have no target or our commitment expired, pick a new target.
-        if (needNewSector) {
-            if (now == roundSpawned) {
-                // On spawn, do something cheap to avoid stalling.
-                sectorToExplore = rng.nextInt(numSectors);
-            } else {
-                int[] guided = sharedComms.readGuidanceFrontierSectors();
-                sectorToExplore = chooseExploreSectorWithLocalSpread(guided);
-                if (sectorToExplore == -1) sectorToExplore = Util.getRandomUnexploredSector();
-                if (sectorToExplore == -1) {
-                    Util.addToIndicatorString("ALL SECTORS EXPLORED");
-                    return;
-                }
-            }
-            // Commit to the new sector for a bit.
-            exploreCommitUntilRound = now + 40;
-        } else {
-            // Conflict-based adjustment: if a visible friendly is clearly closer to our target,
-            // and we haven't adjusted recently, pick an alternate candidate.
-            if (now - lastExploreAdjustRound >= 12 && friendlies > 1 && targetLocation != null) {
-                if (isLocalExploreConflict(targetLocation)) {
-                    int[] guided = sharedComms.readGuidanceFrontierSectors();
-                    int alt = chooseExploreSectorWithLocalSpread(guided);
-                    if (alt != -1 && alt != sectorToExplore) {
-                        sectorToExplore = alt;
-                        exploreCommitUntilRound = now + 40;
-                        lastExploreAdjustRound = now;
-                    }
-                }
-            }
-        }
-
-        // -----------------------------------------
-        // 2) Before committing to a far exploration target, consider a mine patrol detour.
-        // This is local: we only take detours that are cheap relative to current plan.
-        // -----------------------------------------
-        if (!detouringToMine && now > roundSpawned && sectorToExplore >= 0) {
-            // Choose the actual exploration cell within the sector first.
-            targetLocation = Util.getUnexploredCellInSector(sectorToExplore, targetLocation);
-            // If target is far, see if there is a stale mine nearby that is a cheap detour.
-            if (targetLocation != null) {
-                maybeStartMineDetour(targetLocation, sectorToExplore, now);
-                if (detouringToMine) {
-                    // Detour started; navigation handled next turn by detour block.
-                    return;
-                }
-            }
-        }
-
-        // Normal target selection when not detouring.
-        if (now == roundSpawned) {
-            targetLocation = Util.getSectorCenter(sectorToExplore);
-        } else if (targetLocation == null) {
-            targetLocation = Util.getSectorCenter(sectorToExplore);
-        }
-
-        // Setup scan
-        if(targetLocation == null) {
-            Util.logError("HOW IS IT STILL NULL?? " + sectorToExplore);
-        }
-
-    // if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
-    //     targetLocation = getRandomLocation();
+    // private void noteLocalMineChecked(int mineSector, int now) {
+    //     // Update an 8-entry linear cache; overwrite oldest.
+    //     int oldestIdx = 0;
+    //     int oldestRound = localMineLastCheckedRound[0];
+    //     for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+    //         if (localMineSectors[i] == mineSector) {
+    //             localMineLastCheckedRound[i] = now;
+    //             return;
+    //         }
+    //         int r = localMineLastCheckedRound[i];
+    //         if (r < oldestRound) {
+    //             oldestRound = r;
+    //             oldestIdx = i;
+    //         }
+    //     }
+    //     localMineSectors[oldestIdx] = mineSector;
+    //     localMineLastCheckedRound[oldestIdx] = now;
     // }
 
-        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        Util.addToIndicatorString(targetLocation.toString());
+    // private int localMineAge(int mineSector, int now) {
+    //     for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+    //         if (localMineSectors[i] == mineSector) {
+    //             return now - localMineLastCheckedRound[i];
+    //         }
+    //     }
+    //     // Unknown mines are treated as very stale.
+    //     return 9999;
+    // }
 
-        if(rc.canTurn()) {
-            // Look around while moving.
-            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
-            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
-            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
-                rc.turn(leftDir);
-            } else {
-                rc.turn(rightDir);
-            }
-        }
-        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
-
-        Util.logBytecode("Done");
-    }
-
-    /**
-     * Pick an unexplored sector, using (optional) Krat guidance as candidates, but breaking ties
-     * locally to avoid clustering with nearby friendlies.
-     *
-     * Heuristic (cheap): among a small candidate set, choose the sector whose center is farthest
-     * (max-min distance) from visible friendly units (excluding self).
-     */
-    private int chooseExploreSectorWithLocalSpread(int[] guided) throws GameActionException {
-        // Build a small candidate set: guided sectors plus a few random unexplored sectors.
-        final int EXTRA_RANDOM = 4;
-        int[] candidates = new int[guided.length + EXTRA_RANDOM];
-        int candCount = 0;
-
-        // 1) Add guided sectors first.
-        for (int i = 0; i < guided.length; i++) {
-            int s = guided[i];
-            if (s < 0) continue;
-            // Only consider sectors that are still unexplored locally.
-            if (!Util.sectorIsMarkedUnexplored(s)) continue;
-            boolean dup = false;
-            for (int j = 0; j < candCount; j++) {
-                if (candidates[j] == s) { dup = true; break; }
-            }
-            if (!dup) candidates[candCount++] = s;
-        }
-
-        // 2) Add a few random unexplored sectors as fallbacks.
-        for (int t = 0; t < EXTRA_RANDOM; t++) {
-            int s = Util.getRandomUnexploredSector();
-            if (s < 0) break;
-            boolean dup = false;
-            for (int j = 0; j < candCount; j++) {
-                if (candidates[j] == s) { dup = true; break; }
-            }
-            if (!dup) candidates[candCount++] = s;
-        }
-
-        if (candCount == 0) return -1;
-
-        // If no visible friendlies (besides self), just take the first candidate.
-        if (friendlies <= 1) return candidates[0];
-
-        int bestSector = candidates[0];
-        int bestScore = -1;
-
-        for (int i = 0; i < candCount; i++) {
-            int s = candidates[i];
-            MapLocation center = Util.getSectorCenter(s);
-            int minDistSq = Integer.MAX_VALUE;
-
-            // Maximize distance from the closest visible friendly (exclude self).
-            for (int k = 0; k < friendlies; k++) {
-                RobotInfo ri = nearbyFriendlies[k];
-                if (ri == null) break;
-                if (ri.getID() == rc.getID()) continue;
-                int d = center.distanceSquaredTo(ri.getLocation());
-                if (d < minDistSq) minDistSq = d;
-            }
-
-            if (minDistSq > bestScore) {
-                bestScore = minDistSq;
-                bestSector = s;
-            }
-        }
-
-        return bestSector;
-    }
-
-    // -----------------------------------------
-    // Local planner helpers (bytecode-light)
-    // -----------------------------------------
-
-    private void noteLocalMineChecked(int mineSector, int now) {
-        // Update an 8-entry linear cache; overwrite oldest.
-        int oldestIdx = 0;
-        int oldestRound = localMineLastCheckedRound[0];
-        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-            if (localMineSectors[i] == mineSector) {
-                localMineLastCheckedRound[i] = now;
-                return;
-            }
-            int r = localMineLastCheckedRound[i];
-            if (r < oldestRound) {
-                oldestRound = r;
-                oldestIdx = i;
-            }
-        }
-        localMineSectors[oldestIdx] = mineSector;
-        localMineLastCheckedRound[oldestIdx] = now;
-    }
-
-    private int localMineAge(int mineSector, int now) {
-        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-            if (localMineSectors[i] == mineSector) {
-                return now - localMineLastCheckedRound[i];
-            }
-        }
-        // Unknown mines are treated as very stale.
-        return 9999;
-    }
-
-    private boolean isLocalExploreConflict(MapLocation target) {
-        // Cheap heuristic: if any visible friendly is closer to our target than we are,
-        // treat it as a potential conflict.
-        int myDist = Util.minMovesToReach(rc.getLocation(), target);
-        for (int i = 0; i < friendlies; i++) {
-            RobotInfo ri = nearbyFriendlies[i];
-            if (ri == null) break;
-            if (ri.getID() == rc.getID()) continue;
-            int d = Util.minMovesToReach(ri.getLocation(), target);
-            if (d + 1 < myDist) return true;
-        }
-        return false;
-    }
-
-    private void maybeStartMineDetour(MapLocation exploreTarget, int exploreSector, int now) throws GameActionException {
-        // Only consider detours when the exploration target is far enough to justify.
+    // private void maybeStartMineDetour(MapLocation exploreTarget, int exploreSector, int now) throws GameActionException {
+    //     // Only consider detours when the exploration target is far enough to justify.
         
         
-        int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
-        if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
+    //     int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
+    //     if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
 
-        int[] mineCandidates = sharedComms.readGuidanceMinePatrolSectors();
-        if (mineCandidates == null || mineCandidates.length == 0) return;
+    //     int[] mineCandidates = sharedComms.readGuidanceMinePatrolSectors();
+    //     if (mineCandidates == null || mineCandidates.length == 0) return;
 
-        int bestMine = -1;
-        int bestScore = -999999;
+    //     int bestMine = -1;
+    //     int bestScore = -999999;
 
-        for (int i = 0; i < mineCandidates.length; i++) {
-            int mineSector = mineCandidates[i];
-            // Guidance slots may be empty (-1) or contain stale/invalid values; ignore safely.
-            if (mineSector < 0 || mineSector >= numSectors) continue;
-            if (!Util.sectorIsMarkedCheeseMine(mineSector)) continue;
+    //     for (int i = 0; i < mineCandidates.length; i++) {
+    //         int mineSector = mineCandidates[i];
+    //         // Guidance slots may be empty (-1) or contain stale/invalid values; ignore safely.
+    //         if (mineSector < 0 || mineSector >= numSectors) continue;
+    //         if (!Util.sectorIsMarkedCheeseMine(mineSector)) continue;
 
-            MapLocation mineCenter = Util.getSectorCenter(mineSector);
-            int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
-            if (dToMine > Constants.MAX_MINE_MOVES) continue;
+    //         MapLocation mineCenter = Util.getSectorCenter(mineSector);
+    //         int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
+    //         if (dToMine > Constants.MAX_MINE_MOVES) continue;
 
-            int age = localMineAge(mineSector, now);
-            if (age < Constants.MIN_MINE_AGE) continue;
+    //         int age = localMineAge(mineSector, now);
+    //         if (age < Constants.MIN_MINE_AGE) continue;
 
-            // Detour cost approximation.
-            int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
-            int detourExtra = dToMine + mineToExplore - baseDist;
-            if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
+    //         // Detour cost approximation.
+    //         int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
+    //         int detourExtra = dToMine + mineToExplore - baseDist;
+    //         if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
 
-            // If we can sense center and it is already claimed by a friendly, skip.
-            if (rc.canSenseLocation(mineCenter)) {
-                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
-                if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
-                    continue;
-                }
-            }
+    //         // If we can sense center and it is already claimed by a friendly, skip.
+    //         if (rc.canSenseLocation(mineCenter)) {
+    //             RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
+    //             if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
+    //                 continue;
+    //             }
+    //         }
 
-            // Score: prefer older mines and cheaper detours.
-            int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
-            if (score > bestScore) {
-                bestScore = score;
-                bestMine = mineSector;
-            }
-        }
+    //         // Score: prefer older mines and cheaper detours.
+    //         int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
+    //         if (score > bestScore) {
+    //             bestScore = score;
+    //             bestMine = mineSector;
+    //         }
+    //     }
 
-        if (bestMine != -1) {
-            detouringToMine = true;
-            detourMineSector = bestMine;
-            resumeExploreTarget = exploreTarget;
-            resumeExploreSector = exploreSector;
-        }
-    }
+    //     if (bestMine != -1) {
+    //         detouringToMine = true;
+    //         detourMineSector = bestMine;
+    //         resumeExploreTarget = exploreTarget;
+    //         resumeExploreSector = exploreSector;
+    //     }
+    // }
     
     public void updateNearbyRobots() {
         nearbyRobots = rc.senseNearbyRobots();
