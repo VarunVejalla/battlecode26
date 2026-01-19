@@ -514,8 +514,8 @@ public class Brat extends Robot {
     private boolean tryThrowCarriedRat() throws GameActionException {
         // Only do anything if we are carrying a rat
         
-        if (ratnapCarrying != Carrying.ENEMY && ratnapCarrying != Carrying.FRIENDLY) return false;
-        Util.addToIndicatorString("throwing rat");
+        if (rc.getCarrying() == null) return false;
+        
         // If we are NOT action ready, we can't throw anyway. But we *can* turn to line up future throw.
         // Your engine: turning is separate from throwing and consumes the turn's "movement readiness" usually.
         // We'll only turn if movementReady; throwing requires actionReady.
@@ -523,7 +523,8 @@ public class Brat extends Robot {
         boolean moveReady = rc.isMovementReady();
 
         int heldRounds = (ratnapStart >= 0) ? (rc.getRoundNum() - ratnapStart) : 0;
-
+        Util.addToIndicatorString("throwing rat");
+        //Util.addToIndicatorString(ratnapCarrying.name());
         // 1) If we turned last round and planned a direction, now we're presumably facing it.
         //    If actionReady, evaluate and throw if useful.
         if (plannedThrowDir != null) {
