@@ -1150,4 +1150,40 @@ public class Brat extends Robot {
         return false;
 
     }
+
+    // TODO: fill out these functions
+    // public void pickTargetLocation() {
+    //     targetLocation = random()
+    //     draw line from us to target, extend that line to the edge of the map, and set that interesection to be the target
+    // }
+    // public void adjustTargetLoc() {
+    //     // TODO: copy code from last year for this
+    // }
+
+    // public MapLocation chooseCheeseMine() {
+    //     relevant cheese mines = four or so closest cheese mines that we have not visited in a while
+
+    //     minVal, argMin = min(a * recency + b * detour factor to cheese mine + c * number of nearby friendlies with low cheese + some randomization);
+    //     if minVal < some threshold {
+    //         return argMin
+    //     }
+    //     return null;
+    // }
+
+    // public void runExploringLogic() {
+    //     if near non-cheesemine target destination {
+    //         pickTargetLocation()
+    //     }
+    //     if near cheesemine target location {
+    //         pickTargetLocation()
+    //     }
+    //     MapLocation cheesemine = chooseCheeseMine();
+    //     if cheesemine isnt null {
+    //         targetLocation = cheesemine;
+    //     } else {
+    //         targetLocation = adjustTargetLoc()
+    //     }
+
+    //     navigate towards target
+    // }
 }
