@@ -477,7 +477,7 @@ public class Brat extends Robot {
 
         // If still waiting for assignment, and its been 5 rounds since last request sent.
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            targetLocation = findNearestKrat(targetLocation);
+            adjustKratTarget();
             nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getRoundNum() - lastRequestSentRound > 5) {
                 Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
@@ -573,9 +573,7 @@ public class Brat extends Robot {
                         if (symFeature != -1 && feature != symFeature) {
                             // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[0] = null;
-                            if(targetLocationType != LocationType.FRIENDLY_KRAT) {
-                                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
-                            }
+                            adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
                     }
@@ -588,9 +586,7 @@ public class Brat extends Robot {
                         if (symFeature != -1 && feature != symFeature) {
                             // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[1] = null;
-                            if(targetLocationType != LocationType.FRIENDLY_KRAT) {
-                                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
-                            }
+                            adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
                     }
@@ -603,9 +599,7 @@ public class Brat extends Robot {
                         if (symFeature != -1 && feature != symFeature) {
                             // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[2] = null;
-                            if(targetLocationType != LocationType.FRIENDLY_KRAT) {
-                                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
-                            }
+                            adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
                     }
@@ -724,9 +718,18 @@ public class Brat extends Robot {
             }
         }
     }
+
+    public void adjustKratTarget() throws GameActionException {
+        if (targetLocationType == LocationType.FRIENDLY_KRAT) {
+            targetLocation = findNearestKrat(targetLocation);
+        } else {
+            pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+            targetLocationType = LocationType.FRIENDLY_KRAT;
+        }
+    }
     
     public void runDepositingLogic() throws GameActionException {
-        pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+        adjustKratTarget();
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
             rc.transferCheese(targetLocation, rc.getRawCheese());
@@ -753,7 +756,7 @@ public class Brat extends Robot {
             }
             Util.addToIndicatorString("NO NEW SYM INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
         } else {
-            targetLocation = findNearestKrat(targetLocation);
+            adjustKratTarget();
             Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
             this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
@@ -790,7 +793,7 @@ public class Brat extends Robot {
                 Util.addToIndicatorString("Returning with new sector info");
                 sectorToExplore = -1;
                 mode = Mode.RETURNING_WITH_INFO;
-                pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+                adjustKratTarget();
                 return;
             }
             sectorToExplore = -1;
