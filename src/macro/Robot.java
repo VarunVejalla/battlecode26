@@ -50,6 +50,7 @@ public class Robot {
 
         // Initializing sector stuff: 600 bytecode.
         numSectors = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH) * (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
+        Util.addToIndicatorString("Num sectors: " + numSectors);
         seenStatuses = new int[numSectors];
         sectorStatusesBuffer = new int[numSectors / 2 + 1]; // +1 for ceiling
         sectorStatusesBufferGloballyUpdated = new int[numSectors / 2 + 1]; // +1 for ceiling

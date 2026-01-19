@@ -71,7 +71,7 @@ public class SharedArrayComms {
         ((1 << 5) - 1) << 5,
     };
 
-    static final int[] SECTOR_INFO_EXPLORED_MASKS = {
+    static final int[] EXPLORED_MASKS = {
         (SECTOR_INFO_EXPLORED),
         (SECTOR_INFO_EXPLORED) << 5,
     };

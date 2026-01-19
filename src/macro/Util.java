@@ -117,11 +117,11 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedUnexplored(int sectorId) {
-        return (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == 0;
+        return (robot.sectorStatusesBuffer[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2]) == 0;
     }
 
     public static boolean sectorIsMarkedUnexploredGlobally(int sectorId) {
-        return (robot.sectorStatusesBufferGloballyUpdated[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == 0;
+        return (robot.sectorStatusesBufferGloballyUpdated[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2]) == 0;
     }
 
     public static boolean sectorIsMarkedCheeseMine(int sectorId) {
@@ -129,23 +129,29 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedExplored(int sectorId) {
-        return sectorId != -1 && (robot.sectorStatusesBuffer[sectorId / 5] & SharedArrayComms.SECTOR_MASKS[sectorId % 5]) == SharedArrayComms.SECTOR_INFO_EXPLORED_MASKS[sectorId % 5];
+        return sectorId != -1 && (robot.sectorStatusesBuffer[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2]) == SharedArrayComms.EXPLORED_MASKS[sectorId % 2];
     }
 
     public static void markSectorExplored(int sectorId) {
-        robot.sectorStatusesBuffer[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_EXPLORED_MASKS[sectorId % 5];
+        robot.sectorStatusesBuffer[sectorId / 2] |= SharedArrayComms.EXPLORED_MASKS[sectorId % 2];
     }
 
-    public static void markSectorCheeseMine(int sectorId) {
-        // robot.sectorStatusesBuffer[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
+    public static void markSectorCheeseMine(int sectorId, int locIdx) {
+        int cheeseMineVal = (sectorId % 2 == 0 ? (locIdx + 1) : (locIdx + 1) << 5);
+        robot.sectorStatusesBuffer[sectorId / 2] |= cheeseMineVal;
     }
 
-    public static void markSectorExploredGlobally(int sectorId) {
-        robot.sectorStatusesBufferGloballyUpdated[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_EXPLORED_MASKS[sectorId % 5];
+    public static int getSectorCheeseMineIdx(int sectorId) {
+        int ret = robot.sectorStatusesBuffer[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2];
+        return (sectorId % 2 == 0) ? ret - 1 : (ret >> 5) - 1;
     }
 
-    public static void markSectorCheeseMineGlobally(int sectorId) {
-        // robot.sectorStatusesBufferGloballyUpdated[sectorId / 5] |= SharedArrayComms.SECTOR_INFO_CHEESE_MINE_MASKS[sectorId % 5];
+    public static MapLocation getSectorCheeseMineLoc(int sectorId) {
+        int locIdx = getSectorCheeseMineIdx(sectorId);
+        if(locIdx < 0 || locIdx >= 25) {
+            return null;
+        }
+        return getSectorCell(sectorId, locIdx);
     }
 
     // NOTE: This may have to change if we change sector size.
@@ -175,29 +181,12 @@ public class Util {
         return sectorY * Constants.SECTOR_WIDTH + sectorX;
     }
 
+    // TODO: Handle non-5x5 square sectors?
     public static MapLocation getSectorCell(int sectorId, int idx) {
         MapLocation center = getSectorCenter(sectorId);
-        switch(idx) {
-            case 0:
-                return new MapLocation(center.x - 1, center.y - 1);
-            case 1:
-                return new MapLocation(center.x, center.y - 1);
-            case 2:
-                return new MapLocation(center.x + 1, center.y - 1);
-            case 3:
-                return new MapLocation(center.x - 1, center.y);
-            case 4:
-                return new MapLocation(center.x, center.y);
-            case 5:
-                return new MapLocation(center.x + 1, center.y);
-            case 6:
-                return new MapLocation(center.x - 1, center.y + 1);
-            case 7:
-                return new MapLocation(center.x, center.y + 1);
-            case 8:
-                return new MapLocation(center.x + 1, center.y + 1);
-        }
-        return null;
+        int dx = idx % Constants.SECTOR_WIDTH - 2;
+        int dy = idx / Constants.SECTOR_WIDTH - 2;
+        return center.translate(dx, dy);
     }
 
     public static int getMapLocationAsInt(MapLocation loc) {
@@ -308,11 +297,11 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        if(rc.getID() == 14078 && rc.getRoundNum()<= 40 && rc.getRoundNum() >= 15) {
-            System.out.println(str);
-        }
+        // if(rc.getID() == 14078 && rc.getRoundNum()<= 40 && rc.getRoundNum() >= 15) {
+        //     System.out.println(str);
+        // }
 
-        // System.out.println(str);
+        System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {

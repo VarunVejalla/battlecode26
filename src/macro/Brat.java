@@ -90,8 +90,8 @@ public class Brat extends Robot {
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
-        // mode = Mode.EXPLORING;
-        mode = Mode.WAITING_FOR_ASSIGNMENT;
+        mode = Mode.EXPLORING;
+        // mode = Mode.WAITING_FOR_ASSIGNMENT;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
         newSectorInfos = new ArrayList(10); // 50 bytecode.
         lastRequestSentRound = rc.getRoundNum();
@@ -139,43 +139,6 @@ public class Brat extends Robot {
         }
         if (bestLoc == null) rc.resign(); //shouldn't happen
         return bestLoc;
-    }
-
-    // Update this to only test new info.
-    // Uses 3k bytecode on spawn round, ~1k bytecode on average.
-    public void testSymmetries(MapInfo[] nearLocInfos, boolean[] newInfos) {
-        // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
-        int feature, symFeature;
-        MapLocation loc, symLoc;
-        SymmetryType sym;
-        LocalMapInfo symMapInfo;
-        for (int j = 0; j < nearLocInfos.length; j++) { //3*22*
-            if (!newInfos[j]) continue;
-
-            loc = nearLocInfos[j].getMapLocation();
-            int mapIdx = Util.getMapLocationAsInt(loc);
-            feature = localMapInfos[mapIdx].symInfo;
-
-            for (int i = 0; i < possibleSymmetries.length; i++) {
-                sym = possibleSymmetries[i];
-                if (sym == null) continue;
-
-                symLoc = Util.applySymmetry(loc, sym);
-                symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-                if(symMapInfo == null) {
-                    continue;
-                }
-                symFeature = symMapInfo.symInfo;
-
-                if (symFeature != -1 && feature != symFeature) {
-                    // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-                    possibleSymmetries[i] = null;
-                    mode = Mode.RETURNING_WITH_INFO;
-                    break;
-                }
-            }
-        }
-        // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
     }
 
     private boolean strafeBackIfThreatAdjacent() throws GameActionException {
@@ -468,12 +431,6 @@ public class Brat extends Robot {
             } else {
                 if(delete) {
                     newSectorInfos.pop();
-                    // Not technically needed but added for peace of mind.
-                    if(Util.sectorIsMarkedExplored(sectorId)) {
-                        Util.markSectorExploredGlobally(sectorId);
-                    } else {
-                        Util.markSectorCheeseMineGlobally(sectorId);
-                    }
                 }
                 return sectorId;
             }
@@ -481,88 +438,79 @@ public class Brat extends Robot {
         return -1;
     }
 
-    // public void run() throws GameActionException {
-    //     super.run();
-
-    //     if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-    //         runWaitingForAssignmentLogic();
-    //     }
-        
-    //     handleUnseenBabyRatDamage();
-
-    //     tryPickupAdjacentCheese(); // 250 bytecode
-
-    //     updateNearbyRobots(); // 200 bytecode
-
-    //     boolean movedWhileAttacking = attackLogic();
-    //     if(movedWhileAttacking){
-    //         return;
-    //     }
-
-    //     // If still waiting for assignment, and its been 5 rounds since last request sent.
-    //     if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-    //         adjustKratTarget();
-    //         nav.goTo(targetLocation, NavigationMode.BUGNAV);
-    //         if(rc.getRoundNum() - lastRequestSentRound > 5) {
-    //             Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
-    //             squeakingComms.sendAssignmentRequest();
-    //             lastRequestSentRound = rc.getRoundNum();
-    //         }
-    //     }
-        
-    //     Util.addToIndicatorString("targetLoc: " + targetLocation);
-    //     MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
-
-    //     // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-    //     boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
-    //     updateLocalMap(nearLocInfos, scanForSymmetry);
-
-    //     for(RobotInfo cat: nearbyCats){
-    //         if(cat == null) {
-    //             break;
-    //         }
-    //         mode = Mode.RUN_AWAY_FROM_CAT;
-    //         last_seen_cat_Location = cat.getLocation();
-    //         last_seen_cat = 0;
-    //     }
-    //     Util.addToIndicatorString(mode.toString());
-
-
-    //     if(!rc.isMovementReady()){
-    //         return;
-    //     }
-
-    //     if (mode == Mode.MINING) {
-    //         runMiningLogic();
-    //     }
-
-    //     if (mode == Mode.DEPOSITING) {
-    //         runDepositingLogic();
-    //     }
-
-    //     if(mode == Mode.RETURNING_WITH_INFO) {
-    //         runReturningWithInfoLogic();
-
-    //     }
-    //     if(mode == Mode.RUN_AWAY_FROM_CAT){
-    //         Util.addToIndicatorString(mode.toString());
-    //         run_away_from_cat();
-    //     }        
-
-    //     if(mode == Mode.EXPLORING) {
-    //         runExploringLogic();
-    //     }
-    // }
-
     public void run() throws GameActionException {
         super.run();
 
+        // if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+        //     runWaitingForAssignmentLogic();
+        // }
+        
+        // handleUnseenBabyRatDamage();
+
+        // tryPickupAdjacentCheese(); // 250 bytecode
+
+        // updateNearbyRobots(); // 200 bytecode
+
+        // boolean movedWhileAttacking = attackLogic();
+        // if(movedWhileAttacking){
+        //     return;
+        // }
+
+        // // If still waiting for assignment, and its been 5 rounds since last request sent.
+        // if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+        //     adjustKratTarget();
+        //     nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        //     if(rc.getRoundNum() - lastRequestSentRound > 5) {
+        //         Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
+        //         squeakingComms.sendAssignmentRequest();
+        //         lastRequestSentRound = rc.getRoundNum();
+        //     }
+        // }
+        
+        Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
         boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
         updateLocalMap(nearLocInfos, scanForSymmetry);
 
+        for(RobotInfo cat: nearbyCats){
+            if(cat == null) {
+                break;
+            }
+            mode = Mode.RUN_AWAY_FROM_CAT;
+            last_seen_cat_Location = cat.getLocation();
+            last_seen_cat = 0;
+        }
+        Util.addToIndicatorString(mode.toString());
+
+        if(!rc.isMovementReady()){
+            return;
+        }
+
+        if (mode == Mode.MINING) {
+            runMiningLogic();
+        }
+
+        if (mode == Mode.DEPOSITING) {
+            runDepositingLogic();
+        }
+
+        if(mode == Mode.RETURNING_WITH_INFO) {
+            runReturningWithInfoLogic();
+
+        }
+        if(mode == Mode.RUN_AWAY_FROM_CAT){
+            Util.addToIndicatorString(mode.toString());
+            run_away_from_cat();
+        }        
+
+        if(mode == Mode.EXPLORING) {
+            runExploringLogic();
+        }
+    }
+
+    public void runExploringLogic() throws GameActionException {
         if(targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
             MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
             int dx = randomLoc.x - rc.getLocation().x;
@@ -605,8 +553,6 @@ public class Brat extends Robot {
             }
         }
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
-
-        Util.logBytecode("Done");
     }
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
@@ -640,67 +586,74 @@ public class Brat extends Robot {
                 is_new_info = false;
             }
 
-            // // Check for any new symmetry info.
-            // if(is_new_info && scanForSymmetry) {
-            //     // symLoc = Util.applySymmetry(mapLoc, sym);
-            //     // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
-            //     if(possibleSymmetries[0] != null) {
-            //         symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
-            //         symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-            //         if(symMapInfo != null) {
-            //             symFeature = symMapInfo.symInfo;
-            //             if (symFeature != -1 && feature != symFeature) {
-            //                 // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-            //                 possibleSymmetries[0] = null;
-            //                 adjustKratTarget();
-            //                 mode = Mode.RETURNING_WITH_INFO;
-            //             }
-            //         }
-            //     }
-            //     if(possibleSymmetries[1] != null) {
-            //         symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
-            //         symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-            //         if(symMapInfo != null) {
-            //             symFeature = symMapInfo.symInfo;
-            //             if (symFeature != -1 && feature != symFeature) {
-            //                 // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-            //                 possibleSymmetries[1] = null;
-            //                 adjustKratTarget();
-            //                 mode = Mode.RETURNING_WITH_INFO;
-            //             }
-            //         }
-            //     }
-            //     if(possibleSymmetries[2] != null) {
-            //         symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
-            //         symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-            //         if(symMapInfo != null) {
-            //             symFeature = symMapInfo.symInfo;
-            //             if (symFeature != -1 && feature != symFeature) {
-            //                 // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-            //                 possibleSymmetries[2] = null;
-            //                 adjustKratTarget();
-            //                 mode = Mode.RETURNING_WITH_INFO;
-            //             }
-            //         }
-            //     }
-            // }
+            // Check for any new symmetry info.
+            if(is_new_info && scanForSymmetry) {
+                // symLoc = Util.applySymmetry(mapLoc, sym);
+                // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
+                if(possibleSymmetries[0] != null) {
+                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
+                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[0] = null;
+                            adjustKratTarget();
+                            mode = Mode.RETURNING_WITH_INFO;
+                        }
+                    }
+                }
+                if(possibleSymmetries[1] != null) {
+                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
+                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[1] = null;
+                            adjustKratTarget();
+                            mode = Mode.RETURNING_WITH_INFO;
+                        }
+                    }
+                }
+                if(possibleSymmetries[2] != null) {
+                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
+                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
+                            possibleSymmetries[2] = null;
+                            adjustKratTarget();
+                            mode = Mode.RETURNING_WITH_INFO;
+                        }
+                    }
+                }
+            }
 
-            // if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
-            //     if(mi.hasCheeseMine()) {
-            //         newSectorInfos.push(sectorId);
-            //         Util.markSectorCheeseMine(sectorId);
-            //     } else {
-            //         // TODO: temporary fix. want this to be 
-            //         if (sectorId < seenStatuses.length) {
-            //             int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
-            //             seenStatuses[sectorId] |= (1 << locIdx);
-            //             if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
-            //                 newSectorInfos.push(sectorId);
-            //                 Util.markSectorExplored(sectorId);
-            //             }
-            //         }
-            //     }
-            // }
+            if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
+                if(mi.hasCheeseMine()) {
+                    newSectorInfos.push(sectorId);
+                    int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
+                    Util.markSectorCheeseMine(sectorId, sectorLocIdx);
+                    Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
+                    adjustKratTarget();
+                    mode = Mode.RETURNING_WITH_INFO;
+                } else {
+                    // TODO: temporary fix. want this to be 
+                    if (sectorId < seenStatuses.length) {
+                        int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
+                        seenStatuses[sectorId] |= (1 << locIdx);
+                        if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
+                            // TODO: Uncomment this?
+                            // newSectorInfos.push(sectorId);
+                            Util.markSectorExplored(sectorId);
+                        }
+                    } else {
+                        Util.logError("Weird?? " + sectorId + " >= " + seenStatuses.length);
+                    }
+                }
+            }
 
             // // also want to adjust cheese mine if we already see enough friendlies there
             // if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
@@ -843,9 +796,14 @@ public class Brat extends Robot {
                     squeakingComms.sendSymmetryInfo(possibleSymmetries);
                     Util.addToIndicatorString("Sent Sym Info, Tloc idx: " + targetPointer);
                 } else {
-                    int newSectorInfoIdx1 = getNewSectorInfo(true);
-                    int newSectorInfoIdx2 = getNewSectorInfo(true);
-                    squeakingComms.sendSectorExplorationInfo(newSectorInfoIdx1, newSectorInfoIdx2);                        
+                    newSectorInfoIdx = getNewSectorInfo(true);
+                    if(newSectorInfoIdx != -1) {
+                        if(!Util.sectorIsMarkedCheeseMine(newSectorInfoIdx)) {
+                            Util.logError("Sector " + newSectorInfoIdx + " is not marked cheese mine!");
+                        }
+                        int locIdx = Util.getSectorCheeseMineIdx(newSectorInfoIdx);
+                        squeakingComms.sendCheeseMineLoc(newSectorInfoIdx, locIdx);
+                    }
                 }
 
                 // Indicates that we're done sending symmetry info / sector info
