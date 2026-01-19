@@ -13,11 +13,8 @@ public class SqueakingComms {
     static int SQUEAK_CODE;
 
     // Sector exploration constants.
-    static final int SECTOR_ID_NUM_BITS = 9; // up to 512 sectors
-    static final int SECTOR_STATUS_NUM_BITS = 1;
-    static final int SECTOR_EXPLORED = 0;
-    static final int SECTOR_CHEESE_MINE = 1;
-    static final int NUM_SECTOR_INFOS_PER_MESSAGE = 2;
+    static final int SECTOR_ID_NUM_BITS = 7; // up to 128 sectors (actual is 72)
+    static final int SECTOR_LOC_IDX_NUM_BITS = 5; // up to 32 locations per sector (actual is 25)
     static final int EMPTY_SECTOR_ID = (1 << SECTOR_ID_NUM_BITS) - 1; // all bits 1
 
     // Assignment constants.
@@ -84,40 +81,44 @@ public class SqueakingComms {
         }
     }
 
-    // Message type, sector id, sector status, sector id, sector status, sector id, sector status (31 bits)
-    public void sendSectorExplorationInfo(int newSectorInfoIdx1, int newSectorInfoIdx2) throws GameActionException {
+    // Message type, map loc, sector status, map loc, sector status (2 + 12 + 1 bits).
+    // TODO: Rn this assumes the info is a cheese mine lol.
+    public void sendCheeseMineLoc(int newCheeseMineSector, int newCheeseMineLocIdx) throws GameActionException {
         int[] messageData = {
             SECTOR_EXPLORATION_MESSAGE_TYPE,
-            newSectorInfoIdx1 != -1 ? newSectorInfoIdx1 : EMPTY_SECTOR_ID,
-            Util.sectorIsMarkedCheeseMine(newSectorInfoIdx1) ? SECTOR_CHEESE_MINE : SECTOR_EXPLORED,            
-            newSectorInfoIdx2 != -1 ? newSectorInfoIdx2 : EMPTY_SECTOR_ID,
-            Util.sectorIsMarkedCheeseMine(newSectorInfoIdx2) ? SECTOR_CHEESE_MINE : SECTOR_EXPLORED,
+            newCheeseMineSector,
+            newCheeseMineLocIdx
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS,
-                                  SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS,
-                                  SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS,
-                                  SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS};
+                                  SECTOR_ID_NUM_BITS,
+                                  SECTOR_LOC_IDX_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking sector info: " + message);
         squeakEncoded(message);
     }
 
     public void processExplorationInfo(int message) {
-        for(int i = 0; i < NUM_SECTOR_INFOS_PER_MESSAGE; i++) {
-            int startbit = MESSAGE_TYPE_NUM_BITS + i * (SECTOR_ID_NUM_BITS + SECTOR_STATUS_NUM_BITS);
-            if(extractMessage(message, startbit, SECTOR_ID_NUM_BITS) != EMPTY_SECTOR_ID) {
-                int sectorId = extractMessage(message, startbit, SECTOR_ID_NUM_BITS);
-                int sectorStatusBit = extractMessage(message, startbit + SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS);
-                if(sectorStatusBit == SECTOR_EXPLORED) {
-                    Util.markSectorExplored(sectorId);
-                } else if(sectorStatusBit == SECTOR_CHEESE_MINE) {
-                    if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
-                        robot.cheeseMineSectors.add(sectorId);
-                    }
-                    Util.markSectorCheeseMine(sectorId);
-                }
+        int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
+        int locIdx = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS, SECTOR_LOC_IDX_NUM_BITS);
+        if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
+            robot.cheeseMineSectors.add(sectorId);
+        }
+        Util.markSectorCheeseMine(sectorId, locIdx);
+
+        // If symmetry is confirmed, also update the corresponding sector via symmetry.
+        if(robot.confirmedSymmetry != null) {
+            MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
+            MapLocation symLoc = Util.applySymmetry(originalLoc, robot.confirmedSymmetry);
+            int symSectorId = Util.getSectorIdFromLocation(symLoc);
+            int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
+
+            if(Util.sectorIsMarkedUnexplored(symSectorId)) {
+                Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
+                robot.cheeseMineSectors.add(symSectorId);
+                Util.log("Updated cheesemine via symmetry: " + symLoc);
             }
         }
+
     }
 
     // Message type, horizontal symmetry, vertical symmetry, rotational symmetry (4 bits)

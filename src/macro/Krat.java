@@ -44,6 +44,7 @@ public class Krat extends Robot{
     
     MapLocation mySpawn;
     boolean wroteEnemyKratFromSymmetry = false;
+    boolean updatedCheeseMinesWithSymmetry = false;
 
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
@@ -115,9 +116,6 @@ public class Krat extends Robot{
         int num = sharedComms.numberKrats();
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
-        Util.log("My health is " + Integer.toString(curHealth));
-        Util.log("Number of krats is " + Integer.toString(num));
-        Util.log("Dhealth is " + Integer.toString(dhealth));
         if(num == 1){
             if(sharedComms.panicked() == 0){
                 if(curHealth <= 100){
@@ -245,6 +243,24 @@ public class Krat extends Robot{
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);
 
+        if(!updatedCheeseMinesWithSymmetry && confirmedSymmetry != null){
+            int kcm = cheeseMineSectors.size();
+            for(int i = 0; i < kcm; i++){
+                int sectorId = cheeseMineSectors.pop_front();
+                cheeseMineSectors.add(sectorId);
+                MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
+                MapLocation symLoc = Util.applySymmetry(originalLoc, confirmedSymmetry);
+                int symSectorId = Util.getSectorIdFromLocation(symLoc);
+                int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
+                if(Util.sectorIsMarkedUnexplored(symSectorId)) {
+                    Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
+                    cheeseMineSectors.add(symSectorId);
+                    Util.log("Updated cheesemine via symmetry: " + symLoc);
+                }
+            }
+            updatedCheeseMinesWithSymmetry = true;
+        }
+
         // If symmetry is determined, write enemy king rat location once
         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
             MapLocation enemyLoc = Util.applySymmetry(mySpawn, confirmedSymmetry);
@@ -329,17 +345,21 @@ public class Krat extends Robot{
 
         // Krat assignment logic.
         runAssignmentLogic();
+
+        int kcm = cheeseMineSectors.size();
+        Util.addToIndicatorString("KCM: " + kcm);
+        String logString = "KCM: " + kcm;
+        for(int i = 0; i < kcm; i++){
+            int sectorId = cheeseMineSectors.pop_front();
+            MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
+            logString += ", CMS: " + i + "->" + cheeseMineLoc;
+            cheeseMineSectors.add(sectorId);
+        }
+        Util.log(logString);
     }
 
     public void runAssignmentLogic() throws GameActionException {
         Util.addToIndicatorString("BWFA Size: " + bratsWaitingForAssignment.size());
-        int kcm = cheeseMineSectors.size();
-        Util.addToIndicatorString("KCM: " + kcm);
-        for(int i = 0; i < kcm; i++){
-            int sectorId = cheeseMineSectors.pop_front();
-            Util.addToIndicatorString("CMS " + i + ": " + Util.getSectorCenter(sectorId));
-            cheeseMineSectors.add(sectorId);
-        }
         if(bratsWaitingForAssignment.size() > 0){
             int bratToAssignId = bratsWaitingForAssignment.pop_front();
             BratAssignmentType modeToAssign = getBratModeToAssign();
