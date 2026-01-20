@@ -23,6 +23,8 @@ public class RobotPlayer {
             default -> new Brat(rc);
         };
 
+        int spawnRound = rc.getRoundNum();
+
         while (true) {
             int currentTurn = rc.getRoundNum();
             // if (currentTurn > 100) {
@@ -31,10 +33,10 @@ public class RobotPlayer {
 
             try {
                 robot.run();
-                // if (rc.getRoundNum() != currentTurn) {
-                //     // System.out.println("BYTECODE EXCEEDED");
-                //     Util.logError("BYTECODE EXCEEDED!!");
-                // }
+                if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
+                    System.out.println("BYTECODE EXCEEDED");
+                    // Util.logError("BYTECODE EXCEEDED!!");
+                }
 
                 // End early for debugging.
             //    if (currentTurn > 20) {
