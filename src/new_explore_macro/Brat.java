@@ -849,26 +849,40 @@ public class Brat extends Robot {
             mode = Mode.DEPOSITING;
             targetLocation = null;
         }
+
+        Util.logBytecode("MStart: " + Clock.getBytecodesLeft());
+
         if (mode == Mode.MINING) {
             runMiningLogic();
         }
+
+        Util.logBytecode("MEnd: " + Clock.getBytecodesLeft());
 
         if (mode == Mode.DEPOSITING) {
             runDepositingLogic();
         }
 
+        Util.logBytecode("DEnd: " + Clock.getBytecodesLeft());
+
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
 
         }
+
+        Util.logBytecode("REnd: " + Clock.getBytecodesLeft());
+
         if(mode == Mode.RUN_AWAY_FROM_CAT){
             Util.addToIndicatorString(mode.toString());
             run_away_from_cat();
         }        
 
+        Util.logBytecode("CEnd: " + Clock.getBytecodesLeft());
+
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
+
+        Util.logBytecode("EEnd: " + Clock.getBytecodesLeft());
     }
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
@@ -1022,6 +1036,7 @@ public class Brat extends Robot {
 
     public void runMiningLogic() throws GameActionException {
         // If you can pick up any cheese, do so.
+        Util.addToIndicatorString("MStart: " + Clock.getBytecodesLeft());
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
             mode = Mode.DEPOSITING;
             targetLocation = null;
@@ -1031,7 +1046,7 @@ public class Brat extends Robot {
             // squeakingComms.pickingUpCheese();
         }
         else if(!shouldGoCheeseMine(Util.getSectorIdFromLocation(targetCheeseMine))) {
-            Util.addToIndicatorString("SHOULD LEAVE CHEESE MINE, SOMEONE ELSE TOOK OVER");
+            Util.addToIndicatorString("LEAVE CM"); // Someone else took it over!
             MapLocation closestNewTarget = null;
             int closestNewTargetDist = Integer.MAX_VALUE;
             for(int i = 0; i < ignoringCheeseMines.length; i++) {
@@ -1042,6 +1057,7 @@ public class Brat extends Robot {
                     }
                 }
             }
+            Util.addToIndicatorString("After: " + Clock.getBytecodesLeft());
             if(closestNewTarget == null) {
                 mode = Mode.EXPLORING;
                 popLocation();
@@ -1250,74 +1266,6 @@ public class Brat extends Robot {
             }
         }
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
-    }
-
-    /**
-     * Pick an unexplored sector, using (optional) Krat guidance as candidates, but breaking ties
-     * locally to avoid clustering with nearby friendlies.
-     *
-     * Heuristic (cheap): among a small candidate set, choose the sector whose center is farthest
-     * (max-min distance) from visible friendly units (excluding self).
-     */
-    private int chooseExploreSectorWithLocalSpread(int[] guided) throws GameActionException {
-        // Build a small candidate set: guided sectors plus a few random unexplored sectors.
-        final int EXTRA_RANDOM = 4;
-        int[] candidates = new int[guided.length + EXTRA_RANDOM];
-        int candCount = 0;
-
-        // 1) Add guided sectors first.
-        for (int i = 0; i < guided.length; i++) {
-            int s = guided[i];
-            if (s < 0) continue;
-            // Only consider sectors that are still unexplored locally.
-            if (!Util.sectorIsMarkedUnexplored(s)) continue;
-            boolean dup = false;
-            for (int j = 0; j < candCount; j++) {
-                if (candidates[j] == s) { dup = true; break; }
-            }
-            if (!dup) candidates[candCount++] = s;
-        }
-
-        // 2) Add a few random unexplored sectors as fallbacks.
-        for (int t = 0; t < EXTRA_RANDOM; t++) {
-            int s = Util.getRandomUnexploredSector();
-            if (s < 0) break;
-            boolean dup = false;
-            for (int j = 0; j < candCount; j++) {
-                if (candidates[j] == s) { dup = true; break; }
-            }
-            if (!dup) candidates[candCount++] = s;
-        }
-
-        if (candCount == 0) return -1;
-
-        // If no visible friendlies (besides self), just take the first candidate.
-        if (friendlies <= 1) return candidates[0];
-
-        int bestSector = candidates[0];
-        int bestScore = -1;
-
-        for (int i = 0; i < candCount; i++) {
-            int s = candidates[i];
-            MapLocation center = Util.getSectorCenter(s);
-            int minDistSq = Integer.MAX_VALUE;
-
-            // Maximize distance from the closest visible friendly (exclude self).
-            for (int k = 0; k < friendlies; k++) {
-                RobotInfo ri = nearbyFriendlies[k];
-                if (ri == null) break;
-                if (ri.getID() == rc.getID()) continue;
-                int d = center.distanceSquaredTo(ri.getLocation());
-                if (d < minDistSq) minDistSq = d;
-            }
-
-            if (minDistSq > bestScore) {
-                bestScore = minDistSq;
-                bestSector = s;
-            }
-        }
-
-        return bestSector;
     }
 
     // -----------------------------------------

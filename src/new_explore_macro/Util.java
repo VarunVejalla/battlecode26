@@ -44,28 +44,7 @@ public class Util {
         return 0;
     }
 
-    public static int getRandomUnexploredSector() {
-        int[] unexploredSectorIds = new int[robot.numSectors];
-
-        int totalNumUnexplored = 0;
-        for(int i = 0; i < robot.sectorStatusesBuffer.length - 1; i++) {
-            if((robot.sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[0]) == 0) {
-                unexploredSectorIds[totalNumUnexplored] = i * 2;
-                totalNumUnexplored += 1;
-            }
-            if((robot.sectorStatusesBuffer[i] & SharedArrayComms.SECTOR_MASKS[1]) == 0) {
-                unexploredSectorIds[totalNumUnexplored] = i * 2 + 1;
-                totalNumUnexplored += 1;
-            }
-        }
-
-        if(totalNumUnexplored == 0) {
-            return -1;
-        }
-
-        return unexploredSectorIds[robot.rng.nextInt(totalNumUnexplored)];
-    }
-
+    
     public static MapLocation getRandomUnexploredCellInSector(int sectorId) {
         int seenStatus = robot.seenStatuses[sectorId];
         MapLocation[] unexploredCells = new MapLocation[Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT];
@@ -85,54 +64,6 @@ public class Util {
         return unexploredCells[robot.rng.nextInt(numUnexplored)];
     }
 
-    /**
-     * Pick an unexplored sector from a krat-provided guidance list.
-     *
-     * Current implementation is deliberately simple: choose the first sector
-     * that is still globally marked as unexplored. Callers should fall back to
-     * getRandomUnexploredSector() if this returns -1.
-     *
-     * TODO: Replace selection with a real score function (frontier age,
-     * travel cost, local congestion, etc.).
-     */
-    public static int pickGuidedUnexploredSector(int[] guidedSectorIds) {
-        if (guidedSectorIds == null) return -1;
-        for (int i = 0; i < guidedSectorIds.length; i++) {
-            int sectorId = guidedSectorIds[i];
-            if (sectorId < 0 || sectorId >= robot.numSectors) continue;
-            if (sectorId == SharedArrayComms.GUIDANCE_EMPTY_SECTOR_ID) continue;
-            if (sectorIsMarkedUnexploredGlobally(sectorId)) {
-                return sectorId;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * Return up to k candidate unexplored sectors (duplicates avoided).
-     *
-     * Current implementation uses repeated random sampling.
-     * TODO: Replace with frontier sampling / oldest-first heuristics.
-     */
-    public static int[] sampleUnexploredSectors(int k) {
-        if (k <= 0) return new int[0];
-        int[] out = new int[k];
-        for (int i = 0; i < k; i++) out[i] = -1;
-
-        // Since numSectors is at most 512 (by your sector-id encoding),
-        // a small boolean array is inexpensive.
-        boolean[] used = new boolean[robot.numSectors];
-        int filled = 0;
-
-        for (int tries = 0; tries < k * 6 && filled < k; tries++) {
-            int sectorId = getRandomUnexploredSector();
-            if (sectorId == -1) break;
-            if (used[sectorId]) continue;
-            used[sectorId] = true;
-            out[filled++] = sectorId;
-        }
-        return out;
-    }
 
     public static MapLocation getUnexploredCellInSector(int sectorId, MapLocation currentTargetLoc) {
         int seenStatus = robot.seenStatuses[sectorId];

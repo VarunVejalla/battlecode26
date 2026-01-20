@@ -223,9 +223,26 @@ public class SharedArrayComms {
         int numSectors = tabEndSectorId - tabStartSectorId;
         int lastBufferIdx = SECTOR_INFO_BUFFER_START_IDX + (numSectors - 1) / 2;
         int bufferOffset = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT - SECTOR_INFO_BUFFER_START_IDX;
+        int bufferVal;
+        int cheeseMineLocIdx, knownCheeseMineLocIdx, sectorIdx;
         for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
-            robot.sectorStatusesBuffer[bufferOffset + bufferIdx] |= sharedArrayBuffer[bufferIdx];
-            robot.sectorStatusesBufferGloballyUpdated[bufferOffset + bufferIdx] |= (sharedArrayBuffer[bufferIdx]);
+            bufferVal = sharedArrayBuffer[bufferIdx];
+
+            // cheeseMineLocIdx = Unrolled.getCheeseMineLocIdxFirst(bufferVal);
+            // if(cheeseMineLocIdx != -1) {
+            //     knownCheeseMineLocIdx = Unrolled.getCheeseMineLocIdxFirst(robot.sectorStatusesBuffer[bufferOffset + bufferIdx]);
+            //     if(knownCheeseMineLocIdx == -1) {
+            //         sectorIdx = 
+            //         robot.cheeseMineSectors.add(sectorIdx);
+            //     }
+            // }
+            // cheeseMineLocIdx != -1 && robot.cheeseMineSectors.addIfNotPresent(cheeseMineLocIdx);
+                
+            // }
+
+            robot.sectorStatusesBuffer[bufferOffset + bufferIdx] |= bufferVal;
+            robot.sectorStatusesBufferGloballyUpdated[bufferOffset + bufferIdx] |= bufferVal;
+
         }
     }
 

@@ -89,9 +89,9 @@ t1_noncoin=0; t1_coin=0; t2_noncoin=0; t2_coin=0; t1_resign=0; t2_resign=0; unkn
 while IFS=$'\t' read -r map A B winner kind; do
   if [[ "$winner" == "UNKNOWN" ]]; then unknown=$((unknown+1)); continue; fi
   if [[ "$winner" == "$TEAM1" ]]; then
-    [[ "$kind" == "COIN" ]] && t1_coin=$((t1_coin+1)) || [[ "$kind" == "RESIGN" ]] && t1_resign=$((t1_resign+1)) || t1_noncoin=$((t1_noncoin+1))
+    ([[ "$kind" == "COIN" ]] && t1_coin=$((t1_coin+1))) || ([[ "$kind" == "RESIGN" ]] && t1_resign=$((t1_resign+1))) || t1_noncoin=$((t1_noncoin+1))
   elif [[ "$winner" == "$TEAM2" ]]; then
-    [[ "$kind" == "COIN" ]] && t2_coin=$((t2_coin+1)) || [[ "$kind" == "RESIGN" ]] && t2_resign=$((t2_resign+1)) || t2_noncoin=$((t2_noncoin+1))
+    ([[ "$kind" == "COIN" ]] && t2_coin=$((t2_coin+1))) || ([[ "$kind" == "RESIGN" ]] && t2_resign=$((t2_resign+1))) || t2_noncoin=$((t2_noncoin+1))
   else
     unknown=$((unknown+1))
   fi
