@@ -292,7 +292,7 @@ public class Krat extends Robot{
         sharedComms.writeSectorTab(currentSectorTab);
         sharedComms.writeMySectorInfoTab(currentSectorTab);
         prevRoundSectorInfoTab = currentSectorTab;
-        Util.addToIndicatorString("Wrote sector tab: " + currentSectorTab);
+        Util.addToIndicatorString("Wrote tab: " + currentSectorTab);
 
         // Check for dead krats.
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {

@@ -108,6 +108,7 @@ echo "$TEAM2: coin flip wins $t2_coin"
 echo "UNKNOWN/failed parses: $unknown"
 echo "Results: $RESULTS"
 
+sort $RESULTS -o $RESULTS
 
 END_TIME=$(date +%s)
 ELAPSED=$((END_TIME - START_TIME))

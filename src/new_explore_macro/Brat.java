@@ -852,39 +852,27 @@ public class Brat extends Robot {
             targetLocation = null;
         }
 
-        Util.logBytecode("MStart: " + Clock.getBytecodesLeft());
-
         if (mode == Mode.MINING) {
             runMiningLogic();
         }
 
-        Util.logBytecode("MEnd: " + Clock.getBytecodesLeft());
-
         if (mode == Mode.DEPOSITING) {
             runDepositingLogic();
         }
-
-        Util.logBytecode("DEnd: " + Clock.getBytecodesLeft());
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
 
         }
 
-        Util.logBytecode("REnd: " + Clock.getBytecodesLeft());
-
         if(mode == Mode.RUN_AWAY_FROM_CAT){
             Util.addToIndicatorString(mode.toString());
             run_away_from_cat();
         }        
 
-        Util.logBytecode("CEnd: " + Clock.getBytecodesLeft());
-
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
-
-        Util.logBytecode("EEnd: " + Clock.getBytecodesLeft());
     }
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
@@ -1037,8 +1025,6 @@ public class Brat extends Robot {
     }
 
     public void runMiningLogic() throws GameActionException {
-        // If you can pick up any cheese, do so.
-        Util.addToIndicatorString("MStart: " + Clock.getBytecodesLeft());
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
             mode = Mode.DEPOSITING;
             targetLocation = null;

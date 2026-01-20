@@ -95,7 +95,7 @@ public class SharedArrayComms {
        Our Krat locations: bits 0-64
        Enemy Krat locations: bits 65-124
        Sector tab: bits 128-129 (tab 0, 1, 2, 3. Each tab has 100 sectors, i.e. 200 bits).
-       Sector information: bits 130-330, 2 bits per sector for 100 sectors in the tab.
+       Sector information: bits 130-370, 2 bits per sector for 100 sectors in the tab.
        Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
        Panic bit: 636
     */
@@ -214,9 +214,8 @@ public class SharedArrayComms {
         return tab;
     }
 
-    // Can unroll this for speedup?
+    // Can unroll this for speedup? 1.5k bytecode.
     public void readSectorInfo() {
-        Util.logBytecode("Bytecode before reading");
         int tab = getSectorTab();
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
@@ -238,14 +237,10 @@ public class SharedArrayComms {
 
             sectorId += 1;
         }
-
-        Util.logBytecode("Bytecode after reading");
     }
 
-    // 550 bytecode. Can unroll this for speedup.
+    // 550 bytecode. Can unroll this for speedup. // 1k bytecode
     public void writeMySectorInfoTab(int tab) {
-        Util.logBytecode("Bytecode before writing");
-
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
 
@@ -254,14 +249,10 @@ public class SharedArrayComms {
         // int bufferOffset = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT - SECTOR_INFO_BUFFER_START_IDX;
         int sectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
-            sharedArrayBuffer[bufferIdx] |= robot.sectorStatuses[sectorId];
+            sharedArrayBuffer[bufferIdx] = robot.sectorStatuses[sectorId];
             sharedArrayBuffer[bufferIdx] |= Unrolled.shiftByFive(robot.sectorStatuses[sectorId + 1]);
             sectorId += 2;
-
-            // sharedArrayBuffer[bufferIdx] = robot.sectorStatusesBuffer[bufferOffset + bufferIdx];
         }
-
-        Util.logBytecode("Bytecode after writing");
     }
 
     // Symmetry functions

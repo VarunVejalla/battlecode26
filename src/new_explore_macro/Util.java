@@ -99,7 +99,7 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedCheeseMine(int sectorId) {
-        return sectorId != -1 && !sectorIsMarkedExplored(sectorId) && !sectorIsMarkedUnexplored(sectorId);
+        return !sectorIsMarkedExplored(sectorId) && !sectorIsMarkedUnexplored(sectorId);
     }
 
     public static boolean sectorIsMarkedExplored(int sectorId) {

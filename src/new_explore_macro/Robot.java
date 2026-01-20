@@ -90,7 +90,6 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
         sharedComms.readSectorInfo(); // 800 bytecode
-        Util.addToIndicatorString("WHA");
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 
