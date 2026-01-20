@@ -1,4 +1,4 @@
-package new_explore1_micro;
+package micro;
 
 import battlecode.common.Direction;
 
