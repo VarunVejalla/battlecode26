@@ -26,8 +26,8 @@ public class Robot {
     // 6 7 8
     int numSectors;
     int[] seenStatuses;
-    int[] sectorStatusesBuffer;
-    int[] sectorStatusesBufferGloballyUpdated;
+    int[] sectorStatuses;
+    boolean[] sectorStatusesGloballyUpdated;
     int total_squares;
     IntLinkedList cheeseMineSectors;
     int totalNumUnexplored;
@@ -58,8 +58,8 @@ public class Robot {
         numSectors = numSectorsX * numSectorsY;
         totalNumUnexplored = numSectors;
         seenStatuses = new int[numSectors];
-        sectorStatusesBuffer = new int[numSectors / 2 + 1]; // +1 for ceiling
-        sectorStatusesBufferGloballyUpdated = new int[numSectors / 2 + 1]; // +1 for ceiling
+        sectorStatuses = new int[numSectors + 1]; // +1 to avoid out of bounds
+        sectorStatusesGloballyUpdated = new boolean[numSectors + 1]; // +1 to avoid out of bounds
         cheeseMineSectors = new IntLinkedList();
         Util.addToIndicatorString("Num sectors: " + numSectors);
         Util.addToIndicatorString("RCS 3: " + Clock.getBytecodesLeft());

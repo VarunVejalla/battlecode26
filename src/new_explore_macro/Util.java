@@ -44,7 +44,7 @@ public class Util {
         return 0;
     }
 
-    
+
     public static MapLocation getRandomUnexploredCellInSector(int sectorId) {
         int seenStatus = robot.seenStatuses[sectorId];
         MapLocation[] unexploredCells = new MapLocation[Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT];
@@ -95,11 +95,7 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedUnexplored(int sectorId) {
-        return (robot.sectorStatusesBuffer[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2]) == 0;
-    }
-
-    public static boolean sectorIsMarkedUnexploredGlobally(int sectorId) {
-        return (robot.sectorStatusesBufferGloballyUpdated[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2]) == 0;
+        return robot.sectorStatuses[sectorId] == 0;
     }
 
     public static boolean sectorIsMarkedCheeseMine(int sectorId) {
@@ -107,21 +103,19 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedExplored(int sectorId) {
-        return sectorId != -1 && (robot.sectorStatusesBuffer[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2]) == SharedArrayComms.EXPLORED_MASKS[sectorId % 2];
+        return robot.sectorStatuses[sectorId] == SharedArrayComms.EXPLORED_MASKS[0];
     }
 
     public static void markSectorExplored(int sectorId) {
-        robot.sectorStatusesBuffer[sectorId / 2] |= SharedArrayComms.EXPLORED_MASKS[sectorId % 2];
+        robot.sectorStatuses[sectorId] = SharedArrayComms.EXPLORED_MASKS[0];
     }
 
     public static void markSectorCheeseMine(int sectorId, int locIdx) {
-        int cheeseMineVal = (sectorId % 2 == 0 ? (locIdx + 1) : (locIdx + 1) << 5);
-        robot.sectorStatusesBuffer[sectorId / 2] |= cheeseMineVal;
+        robot.sectorStatuses[sectorId] = locIdx + 1;
     }
 
     public static int getSectorCheeseMineIdx(int sectorId) {
-        int ret = robot.sectorStatusesBuffer[sectorId / 2] & SharedArrayComms.SECTOR_MASKS[sectorId % 2];
-        return (sectorId % 2 == 0) ? ret - 1 : (ret >> 5) - 1;
+        return robot.sectorStatuses[sectorId] - 1;
     }
 
     public static MapLocation getSectorCheeseMineLoc(int sectorId) {

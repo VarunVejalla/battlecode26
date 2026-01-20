@@ -781,10 +781,12 @@ public class Brat extends Robot {
         int sectorId;
         while(!newSectorInfos.isEmpty()) {
             sectorId = newSectorInfos.peek();
-            if(!Util.sectorIsMarkedUnexploredGlobally(sectorId)) {
+            if(sectorStatusesGloballyUpdated[sectorId]) {
+                Util.addToIndicatorString("Pop1 " + sectorId + " " + sectorStatusesGloballyUpdated[sectorId]);
                 newSectorInfos.pop();
             } else {
                 if(delete) {
+                    Util.addToIndicatorString("Pop2");
                     newSectorInfos.pop();
                 }
                 return sectorId;
@@ -1125,7 +1127,7 @@ public class Brat extends Robot {
             if(targetLocationType == LocationType.CHEESE_MINE) {
                 mode = Mode.MINING;
             }
-            Util.addToIndicatorString("NO NEW SYM INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
+            Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
         } else {
             targetLocation = findNearestKrat(targetLocation);
             Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
