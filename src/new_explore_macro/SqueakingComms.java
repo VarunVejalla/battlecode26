@@ -13,13 +13,9 @@ public class SqueakingComms {
     static int SQUEAK_CODE;
 
     // Sector exploration constants.
-    static final int SECTOR_ID_NUM_BITS = 9; // up to 512 sectors
-    static final int SECTOR_STATUS_NUM_BITS = 1;
-    static final int SECTOR_EXPLORED = 0;
-    static final int SECTOR_CHEESE_MINE = 1;
-    static final int NUM_SECTOR_INFOS_PER_MESSAGE = 2;
-    static final int EMPTY_SECTOR_ID = (1 << SECTOR_ID_NUM_BITS) - 1; // all bits 1
-
+    static final int SECTOR_ID_NUM_BITS = 8; // up to 256 sectors (actual is 144)
+    static final int SECTOR_LOC_IDX_NUM_BITS = 5; // up to 32 locations per sector (actual is 25)
+    static final int EXPLORED_SECTOR_VAL = (1 << SECTOR_LOC_IDX_NUM_BITS) - 1; // All bits 1s for loc idx indicates explored sector with no cheese mine.
     // Assignment constants.
     static final int BRAT_ASSIGNMENT_NUM_BITS = 1; // Change this if we add more assignments.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS + Constants.CODE_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
@@ -84,37 +80,70 @@ public class SqueakingComms {
         }
     }
 
-    // Message type, sector id, sector status, sector id, sector status, sector id, sector status (31 bits)
-    public void sendSectorExplorationInfo(int newSectorInfoIdx1, int newSectorInfoIdx2) throws GameActionException {
+    // Message type, map loc, sector status, map loc, sector status (2 + 12 + 1 bits).
+    // TODO: Rn this assumes the info is a cheese mine lol.
+    public void sendCheeseMineLoc(int newCheeseMineSector, int newCheeseMineLocIdx) throws GameActionException {
         int[] messageData = {
             SECTOR_EXPLORATION_MESSAGE_TYPE,
-            newSectorInfoIdx1 != -1 ? newSectorInfoIdx1 : EMPTY_SECTOR_ID,
-            Util.sectorIsMarkedCheeseMine(newSectorInfoIdx1) ? SECTOR_CHEESE_MINE : SECTOR_EXPLORED,            
-            newSectorInfoIdx2 != -1 ? newSectorInfoIdx2 : EMPTY_SECTOR_ID,
-            Util.sectorIsMarkedCheeseMine(newSectorInfoIdx2) ? SECTOR_CHEESE_MINE : SECTOR_EXPLORED,
+            newCheeseMineSector,
+            newCheeseMineLocIdx
+        };
+        int[] messageBitCounts = {
+            MESSAGE_TYPE_NUM_BITS,
+            SECTOR_ID_NUM_BITS,
+            SECTOR_LOC_IDX_NUM_BITS
+        };
+        int message = constructMessage(messageData, messageBitCounts);
+        Util.addToIndicatorString("Squeaking sector info: " + message);
+        squeakEncoded(message);
+    }
+
+    public void sendSectorExplored(int newSectorExplored) throws GameActionException {
+        int[] messageData = {
+            SECTOR_EXPLORATION_MESSAGE_TYPE,
+            newSectorExplored,
+            EXPLORED_SECTOR_VAL
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS,
-                                  SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS,
-                                  SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS,
-                                  SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS};
+                                  SECTOR_ID_NUM_BITS,
+                                  SECTOR_LOC_IDX_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking sector info: " + message);
         squeakEncoded(message);
     }
 
     public void processExplorationInfo(int message) {
-        for(int i = 0; i < NUM_SECTOR_INFOS_PER_MESSAGE; i++) {
-            int startbit = MESSAGE_TYPE_NUM_BITS + i * (SECTOR_ID_NUM_BITS + SECTOR_STATUS_NUM_BITS);
-            if(extractMessage(message, startbit, SECTOR_ID_NUM_BITS) != EMPTY_SECTOR_ID) {
-                int sectorId = extractMessage(message, startbit, SECTOR_ID_NUM_BITS);
-                int sectorStatusBit = extractMessage(message, startbit + SECTOR_ID_NUM_BITS, SECTOR_STATUS_NUM_BITS);
-                if(sectorStatusBit == SECTOR_EXPLORED) {
-                    Util.markSectorExplored(sectorId);
-                } else if(sectorStatusBit == SECTOR_CHEESE_MINE) {
-                    if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
-                        robot.cheeseMineSectors.add(sectorId);
-                    }
-                    Util.markSectorCheeseMine(sectorId);
+        int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
+        int locIdx = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS, SECTOR_LOC_IDX_NUM_BITS);
+        robot.isExplored[sectorId] = true;
+
+        if(locIdx == EXPLORED_SECTOR_VAL && !Util.sectorIsMarkedExplored(sectorId)) {
+            // Update that sector as explored.
+            Util.markSectorExplored(sectorId);
+            robot.totalNumUnexplored -= 1;
+        } else if(locIdx != EXPLORED_SECTOR_VAL) {
+            // Update that sector as having a cheese mine.
+            if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
+                Util.log("Adding sector ID: " + sectorId);
+                robot.cheeseMineSectors.add(sectorId);
+                robot.totalNumUnexplored -= 1;
+            }
+            Util.log("Adding sector ID: " + sectorId + " loc idx: " + locIdx);
+            Util.markSectorCheeseMine(sectorId, locIdx);
+
+            // If symmetry is confirmed, also update the corresponding sector via symmetry.
+            if(robot.confirmedSymmetry != null) {
+                MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
+                MapLocation symLoc = Util.applySymmetry(originalLoc, robot.confirmedSymmetry);
+                int symSectorId = Util.getSectorIdFromLocation(symLoc);
+                int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
+
+                robot.isExplored[symSectorId] = true;
+                if(Util.sectorIsMarkedUnexplored(symSectorId)) {
+                    Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
+                    Util.log("Adding sym sector ID: " + symSectorId + " loc idx: " + symSectorLocIdx);
+                    robot.cheeseMineSectors.add(symSectorId);
+                    robot.totalNumUnexplored -= 1;
                 }
             }
         }

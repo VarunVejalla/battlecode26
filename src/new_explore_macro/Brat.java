@@ -83,7 +83,6 @@ public class Brat extends Robot {
     boolean detouringToMine = false;
     int detourMineSector = -1;
     MapLocation resumeExploreTarget = null;
-    int resumeExploreSector = -1;
 
     // Small local cache: last time *this* Brat had a mine center in vision.
     // (We do not attempt a global per-mine timestamp table to stay bytecode-cheap.)
@@ -787,12 +786,6 @@ public class Brat extends Robot {
             } else {
                 if(delete) {
                     newSectorInfos.pop();
-                    // Not technically needed but added for peace of mind.
-                    if(Util.sectorIsMarkedExplored(sectorId)) {
-                        Util.markSectorExploredGlobally(sectorId);
-                    } else {
-                        Util.markSectorCheeseMineGlobally(sectorId);
-                    }
                 }
                 return sectorId;
             }
@@ -834,7 +827,7 @@ public class Brat extends Robot {
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && !symmetryDetermined;
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
         updateLocalMap(nearLocInfos, scanForSymmetry);
 
         for(RobotInfo cat: nearbyCats){
@@ -957,9 +950,13 @@ public class Brat extends Robot {
             if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
                 if(mi.hasCheeseMine()) {
                     newSectorInfos.push(sectorId);
-                    Util.markSectorCheeseMine(sectorId);
+                    int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
+                    Util.markSectorCheeseMine(sectorId, sectorLocIdx);
+                    Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
+                    adjustKratTarget();
+                    mode = Mode.RETURNING_WITH_INFO;
                 } else {
-                    // TODO: temporary fix. want this to be 
+                    // TODO: Is if statement still needed??
                     if (sectorId < seenStatuses.length) {
                         int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                         seenStatuses[sectorId] |= (1 << locIdx);
@@ -967,6 +964,8 @@ public class Brat extends Robot {
                             newSectorInfos.push(sectorId);
                             Util.markSectorExplored(sectorId);
                         }
+                    } else {
+                        Util.logError("Weird?? " + sectorId + " >= " + seenStatuses.length);
                     }
                 }
             }
@@ -1039,7 +1038,7 @@ public class Brat extends Robot {
                 if(Util.sectorIsMarkedCheeseMine(i) && shouldGoCheeseMine(i)) {
                     if(ignoringCheeseMines[i] < closestNewTargetDist) {
                         closestNewTargetDist = ignoringCheeseMines[i];
-                        closestNewTarget = Util.getSectorCenter(i);
+                        closestNewTarget = Util.getSectorCheeseMineLoc(i);
                     }
                 }
             }
@@ -1049,6 +1048,7 @@ public class Brat extends Robot {
                 return;
             } else {
                 targetCheeseMine = closestNewTarget;
+                targetLocation = closestNewTarget;
             }
         }
         else {
@@ -1081,14 +1081,21 @@ public class Brat extends Robot {
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
             rc.transferCheese(targetLocation, rc.getRawCheese());
-            mode = Mode.EXPLORING;
-            popLocation();
 
-            // TODO: should this be here?
-            if(targetLocationType == LocationType.CHEESE_MINE) {
-                mode = Mode.MINING;
+            boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
+            int newSectorInfoIdx = getNewSectorInfo(false);
+            if(newSymmetryInfo || newSectorInfoIdx != -1) {
+                mode = Mode.RETURNING_WITH_INFO;
+                Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
+            } else {
+                mode = Mode.EXPLORING;
+                popLocation();
+
+                // TODO: should this be here?
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
             }
-            // targetLocation = null; // should we set it back to the old cheese mine location?
         }
     }
     
@@ -1112,9 +1119,15 @@ public class Brat extends Robot {
                     squeakingComms.sendSymmetryInfo(possibleSymmetries);
                     Util.addToIndicatorString("Sent Sym Info, Tloc idx: " + targetPointer);
                 } else {
-                    int newSectorInfoIdx1 = getNewSectorInfo(true);
-                    int newSectorInfoIdx2 = getNewSectorInfo(true);
-                    squeakingComms.sendSectorExplorationInfo(newSectorInfoIdx1, newSectorInfoIdx2);                        
+                    newSectorInfoIdx = getNewSectorInfo(true);
+                    if(newSectorInfoIdx != -1) {
+                        if(Util.sectorIsMarkedCheeseMine(newSectorInfoIdx)) {
+                            int locIdx = Util.getSectorCheeseMineIdx(newSectorInfoIdx);
+                            squeakingComms.sendCheeseMineLoc(newSectorInfoIdx, locIdx);
+                        } else {
+                            squeakingComms.sendSectorExplored(newSectorInfoIdx);
+                        }
+                    }
                 }
 
                 // Indicates that we're done sending symmetry info / sector info
@@ -1129,7 +1142,35 @@ public class Brat extends Robot {
             }
         }
     }
-    
+
+    public MapLocation getBestTargetLocationToExplore() throws GameActionException {
+        MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+        int dx = randomLoc.x - rc.getLocation().x;
+        int dy = randomLoc.y - rc.getLocation().y;
+        MapLocation prevLoc = randomLoc;
+        while(rc.onTheMap(randomLoc)) {
+            prevLoc = randomLoc;
+            randomLoc = new MapLocation(randomLoc.x + dx, randomLoc.y + dy);
+        }
+        if(randomLoc.x < 0) {
+            double percent = (double)prevLoc.x / (double)dx;
+            randomLoc = new MapLocation(0, (int)(prevLoc.y + percent * dy));
+        } else if(randomLoc.x >= mapWidth) {
+            double percent = (double)(mapWidth - 1 - prevLoc.x) / (double)dx;
+            randomLoc = new MapLocation(mapWidth - 1, (int)(prevLoc.y + percent * dy));
+        }
+        
+        if(randomLoc.y < 0) {
+            double percent = (double)prevLoc.y / (double)dy;
+            randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), 0);
+        } else if(randomLoc.y >= mapHeight) {
+            double percent = (double)(mapHeight - 1 - prevLoc.y) / (double)dy;
+            randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), mapHeight - 1);
+        }
+        targetLocation = randomLoc;
+        return randomLoc;
+    }
+
     public void runExploringLogic() throws GameActionException {
         final int now = rc.getRoundNum();
 
@@ -1154,7 +1195,6 @@ public class Brat extends Robot {
                     // Resume previous exploration target if still relevant.
                     targetLocation = resumeExploreTarget;
                     resumeExploreTarget = null;
-                    resumeExploreSector = -1;
                     // Small commitment so we don't immediately thrash.
                     exploreCommitUntilRound = now + 20;
                 }
@@ -1167,73 +1207,22 @@ public class Brat extends Robot {
             }
         }
 
-        // TODO: should all of this be commented in?
-        // Check if we're done exploring whatever we were exploring.
-        // TODO: Give up on sector exploration after some number of rounds (sector might be unreachable).
-        int sectorToExplore = (targetLocation == null) ? -1 : Util.getSectorIdFromLocation(targetLocation);
-        Util.addToIndicatorString("Sector at beginning: " + sectorToExplore);
-        if(sectorToExplore != -1 && !Util.sectorIsMarkedUnexplored(sectorToExplore)){
-            if(Util.sectorIsMarkedUnexploredGlobally(sectorToExplore)) { // Need to return new info to krat.
-                Util.addToIndicatorString("Returning with new sector info");
-                sectorToExplore = -1;
-                mode = Mode.RETURNING_WITH_INFO;
-                adjustKratTarget();
-                return;
-            }
-            sectorToExplore = -1;
-        }
-
         // -----------------------------------------
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
         // -----------------------------------------
-        boolean needNewSector = (sectorToExplore == -1);
-        if (!needNewSector && now >= exploreCommitUntilRound) {
-            needNewSector = true;
-        }
-
-        // If we are exploring and either have no target or our commitment expired, pick a new target.
-        if (needNewSector) {
-            if (now == roundSpawned) {
-                // On spawn, do something cheap to avoid stalling.
-                sectorToExplore = rng.nextInt(numSectors);
-            } else {
-                int[] guided = sharedComms.readGuidanceFrontierSectors();
-                sectorToExplore = chooseExploreSectorWithLocalSpread(guided);
-                if (sectorToExplore == -1) sectorToExplore = Util.getRandomUnexploredSector();
-                if (sectorToExplore == -1) {
-                    Util.addToIndicatorString("ALL SECTORS EXPLORED");
-                    return;
-                }
-            }
-            // Commit to the new sector for a bit.
-            exploreCommitUntilRound = now + 40;
-        } else {
-            // Conflict-based adjustment: if a visible friendly is clearly closer to our target,
-            // and we haven't adjusted recently, pick an alternate candidate.
-            if (now - lastExploreAdjustRound >= 12 && friendlies > 1 && targetLocation != null) {
-                if (isLocalExploreConflict(targetLocation)) {
-                    int[] guided = sharedComms.readGuidanceFrontierSectors();
-                    int alt = chooseExploreSectorWithLocalSpread(guided);
-                    if (alt != -1 && alt != sectorToExplore) {
-                        sectorToExplore = alt;
-                        exploreCommitUntilRound = now + 40;
-                        lastExploreAdjustRound = now;
-                    }
-                }
-            }
+        if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
+            targetLocation = getBestTargetLocationToExplore();
         }
 
         // -----------------------------------------
         // 2) Before committing to a far exploration target, consider a mine patrol detour.
         // This is local: we only take detours that are cheap relative to current plan.
         // -----------------------------------------
-        if (!detouringToMine && now > roundSpawned && sectorToExplore >= 0) {
-            // Choose the actual exploration cell within the sector first.
-            targetLocation = Util.getUnexploredCellInSector(sectorToExplore, targetLocation);
+        if (!detouringToMine && now > roundSpawned && targetLocation != null) {
             // If target is far, see if there is a stale mine nearby that is a cheap detour.
             if (targetLocation != null) {
-                maybeStartMineDetour(targetLocation, sectorToExplore, now);
+                maybeStartMineDetour(targetLocation, now);
                 if (detouringToMine) {
                     // Detour started; navigation handled next turn by detour block.
                     return;
@@ -1242,23 +1231,13 @@ public class Brat extends Robot {
         }
 
         // Normal target selection when not detouring.
-        if (now == roundSpawned) {
-            targetLocation = Util.getSectorCenter(sectorToExplore);
-        } else if (targetLocation == null) {
-            targetLocation = Util.getSectorCenter(sectorToExplore);
-        }
-
-        // Setup scan
         if(targetLocation == null) {
-            Util.logError("HOW IS IT STILL NULL?? " + sectorToExplore);
+            targetLocation = getBestTargetLocationToExplore();
         }
-
-    // if (targetLocation == null || mode == Mode.EXPLORING && rc.canSenseLocation(targetLocation)) {
-    //     targetLocation = getRandomLocation();
-    // }
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
+        if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
         if(rc.canTurn()) {
             // Look around while moving.
@@ -1271,8 +1250,6 @@ public class Brat extends Robot {
             }
         }
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
-
-        Util.logBytecode("Done");
     }
 
     /**
@@ -1390,7 +1367,7 @@ public class Brat extends Robot {
         return false;
     }
 
-    private void maybeStartMineDetour(MapLocation exploreTarget, int exploreSector, int now) throws GameActionException {
+    private void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
         // Only consider detours when the exploration target is far enough to justify.
         
         
@@ -1441,7 +1418,6 @@ public class Brat extends Robot {
             detouringToMine = true;
             detourMineSector = bestMine;
             resumeExploreTarget = exploreTarget;
-            resumeExploreSector = exploreSector;
         }
     }
     

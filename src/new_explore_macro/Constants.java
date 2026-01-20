@@ -6,6 +6,8 @@ public class Constants {
     final static int INF = 1000000000;
 
     final static int DEBUG_BUGPATH = 0;
+    static final boolean DEBUG_MODE = true;
+
     /**
      * Array containing all the possible movement directions.
      */
@@ -30,7 +32,7 @@ public class Constants {
     
     static final int SECTOR_WIDTH = 5;
     static final int SECTOR_HEIGHT = 5;
-    static final int SECTOR_FULLY_EXPLORED = 0b1111111111111111111111111;
+    static final int SECTOR_FULLY_EXPLORED = (1 << (SECTOR_WIDTH * SECTOR_HEIGHT)) - 1;
 
     static final int CHEESE_THRESHOLD_TO_DEPOSIT = 40;
     static final int NUM_ROUNDS_TO_IGNORE_CHEESE_MINE = 50;

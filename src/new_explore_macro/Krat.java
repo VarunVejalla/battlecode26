@@ -31,7 +31,6 @@ public class Krat extends Robot{
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
     int prevRoundSectorInfoTab = -1;
-    int totalNumUnexplored;
 
     int[] bratIds;
     int[] bratCheeseCounts;
@@ -44,6 +43,7 @@ public class Krat extends Robot{
     
     MapLocation mySpawn;
     boolean wroteEnemyKratFromSymmetry = false;
+    boolean updatedCheeseMinesWithSymmetry = false;
 
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
@@ -64,7 +64,6 @@ public class Krat extends Robot{
             rc.resign(); // should never happen
         }
         this.mySpawn = rc.getLocation(); 
-        totalNumUnexplored = numSectors;
         bratsWaitingForAssignment = new IntLinkedList();
 
     }
@@ -115,9 +114,6 @@ public class Krat extends Robot{
         int num = sharedComms.numberKrats();
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
-        Util.log("My health is " + Integer.toString(curHealth));
-        Util.log("Number of krats is " + Integer.toString(num));
-        Util.log("Dhealth is " + Integer.toString(dhealth));
         if(num == 1){
             if(sharedComms.panicked() == 0){
                 if(curHealth <= 100){
@@ -153,30 +149,18 @@ public class Krat extends Robot{
             rc.move(choice.rotateLeft());
         } else if(rc.canMove(choice.rotateRight())){
             rc.move(choice.rotateRight());
-        // } else if(rc.canMove(choice.rotateRight().rotateRight())){
-        //     rc.move(choice.rotateRight().rotateRight());
-        // } else if(rc.canMove(choice.rotateLeft().rotateLeft())){
-        //     rc.move(choice.rotateLeft().rotateLeft());
-        // } else if(rc.canMove(choice.rotateRight().rotateRight().rotateRight())){
-        //     rc.move(choice.rotateRight().rotateRight().rotateRight());
-        // } else if(rc.canMove(choice.rotateLeft().rotateLeft().rotateLeft())){
-        //     rc.move(choice.rotateLeft().rotateLeft().rotateLeft());
-        // } else if(rc.canMove(choice.opposite())){
-        //     rc.move(choice.opposite());
         }
     }
 
     // Macro logic telling rats what to do.
-    // TODO: Tune this!!
+    // TODO: Tune this!! Sike delete this!
 
     public BratAssignmentType getBratModeToAssign(){
         int currentRatCost = rc.getCurrentRatCost();
         int numRatsLowerBound = (currentRatCost - GameConstants.BUILD_ROBOT_BASE_COST) * GameConstants.NUM_ROBOTS_FOR_COST_INCREASE / GameConstants.BUILD_ROBOT_COST_INCREASE;
         numRatsLowerBound = Math.max(numRatsLowerBound, 1);
-        Util.addToIndicatorString("Num Rats: " + numRatsLowerBound);
 
         int numKnownCheeseMines = cheeseMineSectors.size();
-        Util.addToIndicatorString("Known cheese mines: " + numKnownCheeseMines);
 
         int numMiningRats, numExplorationRats;
 
@@ -246,12 +230,6 @@ public class Krat extends Robot{
         sharedComms.writeGuidance(epoch, frontier, minePatrols);
     }
 
-    // TODO: Hmm make this better.
-    // public int getExplorationSectorToAssign() {
-        // int explorationSector = Util.getRandomUnexploredSector();
-        // return explorationSector;
-    // }
-
     public void run() throws GameActionException {
         super.run();
 
@@ -281,14 +259,30 @@ public class Krat extends Robot{
         }
         sharedComms.writeSymmetryInfo(possibleSymmetries);
 
-        // If symmetry is determined, write enemy king rat location once
-        if (!wroteEnemyKratFromSymmetry) {
-            // assumes enemy king is slot 0 (adjust if you want a different slot)
-            boolean wrote = sharedComms.maybeWriteEnemyKratFromSymmetry(mySpawn, 0);
-            if (wrote) {
-                wroteEnemyKratFromSymmetry = true;
-                Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
+        if(!updatedCheeseMinesWithSymmetry && confirmedSymmetry != null){
+            int kcm = cheeseMineSectors.size();
+            for(int i = 0; i < kcm; i++){
+                int sectorId = cheeseMineSectors.pop_front();
+                cheeseMineSectors.add(sectorId);
+                MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
+                MapLocation symLoc = Util.applySymmetry(originalLoc, confirmedSymmetry);
+                int symSectorId = Util.getSectorIdFromLocation(symLoc);
+                int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
+                if(Util.sectorIsMarkedUnexplored(symSectorId)) {
+                    Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
+                    cheeseMineSectors.add(symSectorId);
+                    Util.log("Updated cheesemine via symmetry: " + symLoc);
+                }
             }
+            updatedCheeseMinesWithSymmetry = true;
+        }
+
+        // If symmetry is determined, write enemy king rat location once
+        if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
+            MapLocation enemyLoc = Util.applySymmetry(mySpawn, confirmedSymmetry);
+            sharedComms.writeOppKratLoc(enemyLoc, 0);
+            wroteEnemyKratFromSymmetry = true;
+            Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
         }
 
         // Write sector info
@@ -302,7 +296,6 @@ public class Krat extends Robot{
         Util.addToIndicatorString("Wrote sector tab: " + currentSectorTab);
 
         // Check for dead krats.
-        String otherKratLocations = "";
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if(i == kratIndex) continue; // skip self
             AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
@@ -316,7 +309,6 @@ public class Krat extends Robot{
                 kratIndicatorRepetitions[i] = 0;
                 aliveIndices[i] = kratInfo.aliveBit;
             }
-            otherKratLocations += "Krat " + i + ": " + kratInfo.location + " | ";
         }
 
         // If there's a krat that's been unresponsive for 5 rounds, mark it as dead.
@@ -326,22 +318,29 @@ public class Krat extends Robot{
                 aliveIndices[i] = 0;
                 kratIndicatorRepetitions[i] = 0;
                 sharedComms.writeDeadAllyKrat(i);
-                otherKratLocations += "Krat " + i + ": DEAD | ";
             }
         }
 
-        Util.addToIndicatorString("AK: " + otherKratLocations);
+        Util.addToIndicatorString("BC0: " + Clock.getBytecodesLeft());
 
-        totalNumUnexplored = 0;
-        int numBuffers = sectorStatusesBuffer.length;
-        for(int i = 0; i < numBuffers - 1; i++) {
-            totalNumUnexplored += Unrolled.getNumUnexplored(sectorStatusesBuffer[i]);
-        }
+        // totalNumUnexplored = 0;
+        int redColor = rc.getTeam() == Team.A ? 255 : 0;
+        int greenColor = rc.getTeam() == Team.A ? 0 : 255;
+        // for(int i = 0; i < numSectors; i++) {
+        //     // if(Util.sectorIsMarkedUnexplored(i)) {
+        //     if(!isExplored[i]) {
+        //         // totalNumUnexplored += 1;
+        //         if(Constants.DEBUG_MODE) rc.setIndicatorDot(Util.getSectorCenter(i), redColor, greenColor, 0);
+        //     }
+        // }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);
+        Util.addToIndicatorString("BC1: " + Clock.getBytecodesLeft());
 
         // Publish soft guidance to Brats (best-effort only).
         // This does NOT assign specific brats; it just advertises good targets.
         publishExplorationGuidance();
+
+        Util.addToIndicatorString("BC2: " + Clock.getBytecodesLeft());
 
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
@@ -349,6 +348,8 @@ public class Krat extends Robot{
         sharedComms.commitWrite();
 
         updateIncomeModel();
+
+        Util.addToIndicatorString("BC3: " + Clock.getBytecodesLeft());
 
         MapLocation ratBuiltLocation = null;
         if (shouldSpawnOneRat()) {
@@ -363,32 +364,36 @@ public class Krat extends Robot{
             }
         }
 
+        Util.addToIndicatorString("BC4: " + Clock.getBytecodesLeft());
+
         // Krat attack logic.
         runAttackLogic();
 
-        
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
 
         // Krat assignment logic.
         runAssignmentLogic();
 
+        int kcm = cheeseMineSectors.size();
+        Util.addToIndicatorString("KCM: " + kcm);
+        String logString = "KCM: " + kcm;
+        for(int i = 0; i < kcm; i++){
+            int sectorId = cheeseMineSectors.pop_front();
+            MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
+            logString += ", CMS: " + i + "->" + cheeseMineLoc;
+            cheeseMineSectors.add(sectorId);
+        }
+        Util.log(logString);
     }
 
     public void runAssignmentLogic() throws GameActionException {
         Util.addToIndicatorString("BWFA Size: " + bratsWaitingForAssignment.size());
-        int kcm = cheeseMineSectors.size();
-        Util.addToIndicatorString("KCM: " + kcm);
-        for(int i = 0; i < kcm; i++){
-            int sectorId = cheeseMineSectors.pop_front();
-            Util.addToIndicatorString("CMS " + i + ": " + Util.getSectorCenter(sectorId));
-            cheeseMineSectors.add(sectorId);
-        }
         if(bratsWaitingForAssignment.size() > 0){
             int bratToAssignId = bratsWaitingForAssignment.pop_front();
             BratAssignmentType modeToAssign = getBratModeToAssign();
             int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
-            Util.addToIndicatorString("Assigning mode " + modeToAssign + " to robot ID " + bratToAssignId + " with sector " + sectorToAssign);
+            Util.addToIndicatorString("Assign " + modeToAssign + " to " + bratToAssignId + " sector " + sectorToAssign);
             squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
         }
     }
@@ -429,7 +434,7 @@ public class Krat extends Robot{
             agg_x+=(enemy.getLocation().x * danger_rat);
             agg_y+=(enemy.getLocation().y * danger_rat);
         }
-        Util.log("num threats is " + Integer.toString(num_threats));
+        // Util.log("num threats is " + Integer.toString(num_threats));
         if(num_threats > 0){
             agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
             agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue

@@ -79,7 +79,6 @@ public class Brat extends Robot {
     boolean detouringToMine = false;
     int detourMineSector = -1;
     MapLocation resumeExploreTarget = null;
-    int resumeExploreSector = -1;
 
     // Small local cache: last time *this* Brat had a mine center in vision.
     // (We do not attempt a global per-mine timestamp table to stay bytecode-cheap.)
@@ -295,6 +294,7 @@ public class Brat extends Robot {
                 return true;
             }
         }
+
         if (rc.isActionReady() && cats > 0) {
             // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
             MapLocation bestCatToAttack = null;
@@ -441,31 +441,31 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
         super.run();
 
-        // if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-        //     runWaitingForAssignmentLogic();
-        // }
+        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+            runWaitingForAssignmentLogic();
+        }
         
-        // handleUnseenBabyRatDamage();
+        handleUnseenBabyRatDamage();
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
-        // updateNearbyRobots(); // 200 bytecode
+        updateNearbyRobots(); // 200 bytecode
 
-        // boolean movedWhileAttacking = attackLogic();
-        // if(movedWhileAttacking){
-        //     return;
-        // }
+        boolean movedWhileAttacking = attackLogic();
+        if(movedWhileAttacking){
+            return;
+        }
 
-        // // If still waiting for assignment, and its been 5 rounds since last request sent.
-        // if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-        //     adjustKratTarget();
-        //     nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        //     if(rc.getRoundNum() - lastRequestSentRound > 5) {
-        //         Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
-        //         squeakingComms.sendAssignmentRequest();
-        //         lastRequestSentRound = rc.getRoundNum();
-        //     }
-        // }
+        // If still waiting for assignment, and its been 5 rounds since last request sent.
+        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+            adjustKratTarget();
+            nav.goTo(targetLocation, NavigationMode.BUGNAV);
+            if(rc.getRoundNum() - lastRequestSentRound > 5) {
+                Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
+                squeakingComms.sendAssignmentRequest();
+                lastRequestSentRound = rc.getRoundNum();
+            }
+        }
         
         Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
@@ -512,16 +512,16 @@ public class Brat extends Robot {
 
     public MapLocation getNewExplorationTarget() {
         // TODO: Change this to pick a random location instead of a random unexplored location.
-        // MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
-        int randomSector = Util.getRandomUnexploredSector();
-        if(randomSector == -1) {
-            Util.logError("Done exploring but still in exploring mode!");
-            return null;
-        }
-        MapLocation randomLoc = Util.getRandomUnexploredCellInSector(randomSector);
-        if(randomLoc == null) {
-            Util.logError("Sector marked unexplored but no unexplored loc found in sector " + randomSector);
-        }
+        MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+        // int randomSector = Util.getRandomUnexploredSector();
+        // if(randomSector == -1) {
+        //     Util.logError("Done exploring but still in exploring mode!");
+        //     return null;
+        // }
+        // MapLocation randomLoc = Util.getRandomUnexploredCellInSector(randomSector);
+        // if(randomLoc == null) {
+        //     Util.logError("Sector marked unexplored but no unexplored loc found in sector " + randomSector);
+        // }
 
         int dx = randomLoc.x - rc.getLocation().x;
         int dy = randomLoc.y - rc.getLocation().y;
@@ -549,32 +549,32 @@ public class Brat extends Robot {
         return randomLoc;
     }
 
-    public void runExploringLogic() throws GameActionException {
-        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
-            mode = Mode.DEPOSITING;
-            targetLocation = null;
-        }
+    // public void runExploringLogic() throws GameActionException {
+    //     if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+    //         mode = Mode.DEPOSITING;
+    //         targetLocation = null;
+    //     }
 
-        if(targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
-            targetLocation = getNewExplorationTarget();
-        }
+    //     if(targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
+    //         targetLocation = getNewExplorationTarget();
+    //     }
 
-        nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        Util.addToIndicatorString("TGT: " + targetLocation.toString());
-        if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
+    //     nav.goTo(targetLocation, NavigationMode.BUGNAV);
+    //     Util.addToIndicatorString("TGT: " + targetLocation.toString());
+    //     if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
-        if(rc.canTurn()) {
-            // Look around while moving.
-            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
-            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
-            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
-                rc.turn(leftDir);
-            } else {
-                rc.turn(rightDir);
-            }
-        }
-        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
-    }
+    //     if(rc.canTurn()) {
+    //         // Look around while moving.
+    //         Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+    //         Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+    //         if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
+    //             rc.turn(leftDir);
+    //         } else {
+    //             rc.turn(rightDir);
+    //         }
+    //     }
+    //     lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+    // }
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
         bestCheese = null;
@@ -675,17 +675,18 @@ public class Brat extends Robot {
                 }
             }
 
-            // // also want to adjust cheese mine if we already see enough friendlies there
-            // if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
-            //     Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
-            //     targetCheeseMine = mapLoc;
-            //     if (mode == Mode.EXPLORING) {
-            //         mode = Mode.MINING;
-            //         pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
-            //     }
-            // } else if(mi.hasCheeseMine()) {
-            //     Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
-            // }
+            // also want to adjust cheese mine if we already see enough friendlies there
+            if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
+                Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
+                targetCheeseMine = mapLoc;
+                if (mode == Mode.EXPLORING) {
+                    mode = Mode.MINING;
+                    pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
+                }
+            } else if(mi.hasCheeseMine()) {
+                Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
+            }
+            
             if(mi.getCheeseAmount() == 0){
                 continue;
             }
@@ -715,6 +716,7 @@ public class Brat extends Robot {
                         mode = (assignmentType == BratAssignmentType.MINER) ? Mode.MINING : Mode.EXPLORING;
                         if(assignmentType == BratAssignmentType.MINER) {
                             targetLocation = Util.getSectorCenter(sectorId);
+                            Util.addToIndicatorString("Got assigned miner " + sectorId + ", " + targetLocation);
                             targetCheeseMine = targetLocation;
                         } else {
                             targetLocation = null;
@@ -848,93 +850,181 @@ public class Brat extends Robot {
     }
     
 
-    // // -----------------------------------------
-    // // Local planner helpers (bytecode-light)
-    // // -----------------------------------------
+    public void runExploringLogic() throws GameActionException {
+        final int now = rc.getRoundNum();
 
-    // private void noteLocalMineChecked(int mineSector, int now) {
-    //     // Update an 8-entry linear cache; overwrite oldest.
-    //     int oldestIdx = 0;
-    //     int oldestRound = localMineLastCheckedRound[0];
-    //     for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-    //         if (localMineSectors[i] == mineSector) {
-    //             localMineLastCheckedRound[i] = now;
-    //             return;
-    //         }
-    //         int r = localMineLastCheckedRound[i];
-    //         if (r < oldestRound) {
-    //             oldestRound = r;
-    //             oldestIdx = i;
-    //         }
-    //     }
-    //     localMineSectors[oldestIdx] = mineSector;
-    //     localMineLastCheckedRound[oldestIdx] = now;
-    // }
+        // -----------------------------------------
+        // 0) If we are detouring to patrol a mine, finish that first.
+        // -----------------------------------------
+        if (detouringToMine && detourMineSector >= 0) {
+            MapLocation mineCenter = Util.getSectorCenter(detourMineSector);
 
-    // private int localMineAge(int mineSector, int now) {
-    //     for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-    //         if (localMineSectors[i] == mineSector) {
-    //             return now - localMineLastCheckedRound[i];
-    //         }
-    //     }
-    //     // Unknown mines are treated as very stale.
-    //     return 9999;
-    // }
+            // If we can see the center, we consider the mine "checked".
+            if (rc.canSenseLocation(mineCenter)) {
+                noteLocalMineChecked(detourMineSector, now);
 
-    // private void maybeStartMineDetour(MapLocation exploreTarget, int exploreSector, int now) throws GameActionException {
-    //     // Only consider detours when the exploration target is far enough to justify.
-        
-        
-    //     int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
-    //     if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
+                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
+                boolean claimedByFriendly = (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID());
 
-    //     int[] mineCandidates = sharedComms.readGuidanceMinePatrolSectors();
-    //     if (mineCandidates == null || mineCandidates.length == 0) return;
+                // We only need to "check"; if someone else is there, or we've arrived/seen it,
+                // resume exploration.
+                if (claimedByFriendly || rc.getLocation().equals(mineCenter)) {
+                    detouringToMine = false;
+                    detourMineSector = -1;
+                    // Resume previous exploration target if still relevant.
+                    targetLocation = resumeExploreTarget;
+                    resumeExploreTarget = null;
+                    // Small commitment so we don't immediately thrash.
+                    exploreCommitUntilRound = now + 20;
+                }
+            }
 
-    //     int bestMine = -1;
-    //     int bestScore = -999999;
+            if (detouringToMine) {
+                targetLocation = mineCenter;
+                this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+                return;
+            }
+        }
 
-    //     for (int i = 0; i < mineCandidates.length; i++) {
-    //         int mineSector = mineCandidates[i];
-    //         // Guidance slots may be empty (-1) or contain stale/invalid values; ignore safely.
-    //         if (mineSector < 0 || mineSector >= numSectors) continue;
-    //         if (!Util.sectorIsMarkedCheeseMine(mineSector)) continue;
 
-    //         MapLocation mineCenter = Util.getSectorCenter(mineSector);
-    //         int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
-    //         if (dToMine > Constants.MAX_MINE_MOVES) continue;
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.DEPOSITING;
+            targetLocation = null;
+        }
 
-    //         int age = localMineAge(mineSector, now);
-    //         if (age < Constants.MIN_MINE_AGE) continue;
+        if(targetLocation != null && rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
+            targetLocation = null;
+        }
 
-    //         // Detour cost approximation.
-    //         int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
-    //         int detourExtra = dToMine + mineToExplore - baseDist;
-    //         if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
+        // -----------------------------------------
+        // 2) Before committing to a far exploration target, consider a mine patrol detour.
+        // This is local: we only take detours that are cheap relative to current plan.
+        // -----------------------------------------
+        if (!detouringToMine && now > roundSpawned && targetLocation == null) {
+            targetLocation = getNewExplorationTarget();
+            // If target is far, see if there is a stale mine nearby that is a cheap detour.
+            if (targetLocation != null) {
+                maybeStartMineDetour(targetLocation, now);
+                if (detouringToMine) {
+                    // Detour started; navigation handled next turn by detour block.
+                    return;
+                }
+            }
+        }
 
-    //         // If we can sense center and it is already claimed by a friendly, skip.
-    //         if (rc.canSenseLocation(mineCenter)) {
-    //             RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
-    //             if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
-    //                 continue;
-    //             }
-    //         }
+        if(targetLocation == null) {
+            targetLocation = getNewExplorationTarget();
+        }
 
-    //         // Score: prefer older mines and cheaper detours.
-    //         int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
-    //         if (score > bestScore) {
-    //             bestScore = score;
-    //             bestMine = mineSector;
-    //         }
-    //     }
 
-    //     if (bestMine != -1) {
-    //         detouringToMine = true;
-    //         detourMineSector = bestMine;
-    //         resumeExploreTarget = exploreTarget;
-    //         resumeExploreSector = exploreSector;
-    //     }
-    // }
+        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        Util.addToIndicatorString(targetLocation.toString());
+
+        if(rc.canTurn()) {
+            // Look around while moving.
+            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
+                rc.turn(leftDir);
+            } else {
+                rc.turn(rightDir);
+            }
+        }
+        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+    }
+
+
+
+    // -----------------------------------------
+    // Local planner helpers (bytecode-light)
+    // -----------------------------------------
+
+    private void noteLocalMineChecked(int mineSector, int now) {
+        // Update an 8-entry linear cache; overwrite oldest.
+        int oldestIdx = 0;
+        int oldestRound = localMineLastCheckedRound[0];
+        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+            if (localMineSectors[i] == mineSector) {
+                localMineLastCheckedRound[i] = now;
+                return;
+            }
+            int r = localMineLastCheckedRound[i];
+            if (r < oldestRound) {
+                oldestRound = r;
+                oldestIdx = i;
+            }
+        }
+        localMineSectors[oldestIdx] = mineSector;
+        localMineLastCheckedRound[oldestIdx] = now;
+    }
+
+    private int localMineAge(int mineSector, int now) {
+        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+            if (localMineSectors[i] == mineSector) {
+                return now - localMineLastCheckedRound[i];
+            }
+        }
+        // Unknown mines are treated as very stale.
+        return 9999;
+    }
+
+    private void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
+        // Only consider detours when the exploration target is far enough to justify.
+        int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
+        if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
+
+        int numCheeseMines = 0;
+        int[] mineCandidates = new int[numSectors];
+        for(int i = 0; i < numSectors; i++) {
+            if(Util.sectorIsMarkedCheeseMine(i)) {
+                mineCandidates[numCheeseMines] = i;
+                numCheeseMines += 1;
+            }
+        }
+
+        int bestMine = -1;
+        int bestScore = -999999;
+
+        for (int i = 0; i < numCheeseMines; i++) {
+            int mineSector = mineCandidates[i];
+            // Guidance slots may be empty (-1) or contain stale/invalid values; ignore safely.
+            if (mineSector < 0 || mineSector >= numSectors) continue;
+            if (!Util.sectorIsMarkedCheeseMine(mineSector)) continue;
+
+            MapLocation mineCenter = Util.getSectorCenter(mineSector);
+            int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
+            if (dToMine > Constants.MAX_MINE_MOVES) continue;
+
+            int age = localMineAge(mineSector, now);
+            if (age < Constants.MIN_MINE_AGE) continue;
+
+            // Detour cost approximation.
+            int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
+            int detourExtra = dToMine + mineToExplore - baseDist;
+            if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
+
+            // If we can sense center and it is already claimed by a friendly, skip.
+            if (rc.canSenseLocation(mineCenter)) {
+                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
+                if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
+                    continue;
+                }
+            }
+
+            // Score: prefer older mines and cheaper detours.
+            int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
+            if (score > bestScore) {
+                bestScore = score;
+                bestMine = mineSector;
+            }
+        }
+
+        if (bestMine != -1) {
+            detouringToMine = true;
+            detourMineSector = bestMine;
+            resumeExploreTarget = exploreTarget;
+        }
+    }
     
     public void updateNearbyRobots() {
         nearbyRobots = rc.senseNearbyRobots();

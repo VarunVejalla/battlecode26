@@ -114,7 +114,7 @@ public class Navigation {
         for(Direction tryDirection: oppDirections){
             boolean check = Util.tryMove(tryDirection);
             if(check){
-                rc.setIndicatorString("Checking if robotmoved");
+                Util.addToIndicatorString("Checking if robotmoved");
                 break;
             }
         }

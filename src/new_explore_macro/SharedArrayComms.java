@@ -48,14 +48,12 @@ public class SharedArrayComms {
 
     static final int SECTOR_TAB_OFFSET = 128;
     static final int SECTOR_TAB_BITS = 2;
-    static final int SECTOR_INFO_OFFSET = 130;
     static final int SECTOR_INFO_BUFFER_START_IDX = 13;
-    static final int SECTOR_INFO_NUM_SECTORS_PER_TAB = 100;
-    static final int SECTOR_NUM_BUFFER_INTS = SECTOR_INFO_NUM_SECTORS_PER_TAB / 5;
-    static final int SECTOR_INFO_BITS_PER_SECTOR = 2;
+    static final int SECTOR_INFO_NUM_SECTORS_PER_TAB = 48;
+    static final int SECTOR_INFO_BITS_PER_SECTOR = 5;
+    static final int NUM_SECTORS_PER_INT = 2;
     static final int SECTOR_INFO_UNEXPLORED = 0;
-    static final int SECTOR_INFO_EXPLORED = 1;
-    static final int SECTOR_INFO_CHEESE_MINE = 2;
+    static final int SECTOR_INFO_EXPLORED = 0b11111;
 
     static final int SYMMETRY_BUFFER_IDX_0 = 637 / BITS_PER_ENTRY;
     static final int SYMMETRY_BUFFER_MASK_0 = 0b0000000100;
@@ -83,52 +81,24 @@ public class SharedArrayComms {
     static final int GUIDANCE_MINE_PATROL_OFFSET = GUIDANCE_FRONTIER_OFFSET + GUIDANCE_NUM_FRONTIER * GUIDANCE_SECTOR_ID_BITS;
     // HELPERS
 
-    static final int[] MASKS = {
-        ((1 << 0) - 1),
-        ((1 << 1) - 1),
-        ((1 << 2) - 1),
-        ((1 << 3) - 1),
-        ((1 << 4) - 1),
-        ((1 << 5) - 1),
-        ((1 << 6) - 1),
-        ((1 << 7) - 1),
-        ((1 << 8) - 1),
-        ((1 << 9) - 1),
-        ((1 << 10) - 1)
-    };
-
     static final int[] SECTOR_MASKS = {
-        ((1 << 2) - 1),
-        ((1 << 2) - 1) << 2,
-        ((1 << 2) - 1) << 4,
-        ((1 << 2) - 1) << 6,
-        ((1 << 2) - 1) << 8,
+        ((1 << 5) - 1),
+        ((1 << 5) - 1) << 5,
     };
 
-    static final int[] SECTOR_INFO_EXPLORED_MASKS = {
-        (SECTOR_INFO_EXPLORED),
-        (SECTOR_INFO_EXPLORED) << 2,
-        (SECTOR_INFO_EXPLORED) << 4,
-        (SECTOR_INFO_EXPLORED) << 6,
-        (SECTOR_INFO_EXPLORED) << 8,
-    };
-
-    static final int[] SECTOR_INFO_CHEESE_MINE_MASKS = {
-        (SECTOR_INFO_CHEESE_MINE),
-        (SECTOR_INFO_CHEESE_MINE) << 2,
-        (SECTOR_INFO_CHEESE_MINE) << 4,
-        (SECTOR_INFO_CHEESE_MINE) << 6,
-        (SECTOR_INFO_CHEESE_MINE) << 8,
+    static final int[] EXPLORED_MASKS = {
+        ((1 << 5) - 1),
+        ((1 << 5) - 1) << 5,
     };
 
     /* SHARED ARRAY FUNCTIONS (640 bits)
-        Our Krat locations: bits 0-64
-        Enemy Krat locations: bits 65-124
-        Sector tab: bits 128-129 (tab 0, 1, 2, 3. Each tab has 100 sectors, i.e. 200 bits).
-        Sector information: bits 130-330, 2 bits per sector for 100 sectors in the tab.
-        Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
-        Panic bit: 636
-     */
+       Our Krat locations: bits 0-64
+       Enemy Krat locations: bits 65-124
+       Sector tab: bits 128-129 (tab 0, 1, 2, 3. Each tab has 100 sectors, i.e. 200 bits).
+       Sector information: bits 130-330, 2 bits per sector for 100 sectors in the tab.
+       Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
+       Panic bit: 636
+    */
     private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
     private int[] sharedArrayBufferPrev = new int[ARRAY_LENGTH];
 
@@ -164,7 +134,6 @@ public class SharedArrayComms {
         return num;
     }
 
-    
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
     }
@@ -201,61 +170,6 @@ public class SharedArrayComms {
         } else {
             sharedArrayBuffer[SYMMETRY_BUFFER_IDX_2] |= SYMMETRY_BUFFER_MASK_2;
         }
-    }
-
-        private MapLocation applySymmetry(MapLocation loc, int symIdx) throws GameActionException {
-        int w = rc.getMapWidth();
-        int h = rc.getMapHeight();
-
-        switch (symIdx) {
-            case 0: // HORIZONTAL (flip over horizontal axis): y -> (h-1-y)
-                return new MapLocation(loc.x, (h - 1) - loc.y);
-            case 1: // VERTICAL (flip over vertical axis): x -> (w-1-x)
-                return new MapLocation((w - 1) - loc.x, loc.y);
-            case 2: // ROTATIONAL (180): x -> (w-1-x), y -> (h-1-y)
-                return new MapLocation((w - 1) - loc.x, (h - 1) - loc.y);
-            default:
-                throw new IllegalArgumentException("Invalid symmetry idx: " + symIdx);
-        }
-    }
-
-    private int getResolvedSymmetryIdx() throws GameActionException {
-        boolean s0 = getSymmetryPossible(0);
-        boolean s1 = getSymmetryPossible(1);
-        boolean s2 = getSymmetryPossible(2);
-
-        int count = (s0 ? 1 : 0) + (s1 ? 1 : 0) + (s2 ? 1 : 0);
-        if (count != 1) return -1;
-
-        if (s0) return 0;
-        if (s1) return 1;
-        return 2;
-    }
-
-    /**
-     * If symmetry has been uniquely determined, compute enemy Rat King location
-     * from our starting Rat King location and write it to opponent krat slot.
-     *
-     * @param ourStartingKratLoc our rat king spawn location
-     * @param oppKratId which opponent krat slot to write (usually 0 if 1v1)
-     * @return true if written, false otherwise
-     */
-    public boolean maybeWriteEnemyKratFromSymmetry(MapLocation ourStartingKratLoc, int oppKratId)
-            throws GameActionException {
-
-        if (ourStartingKratLoc == null) return false;
-
-        int symIdx = getResolvedSymmetryIdx();
-        if (symIdx == -1) return false; // not determined yet (or multiple possible)
-
-        MapLocation enemyLoc = applySymmetry(ourStartingKratLoc, symIdx);
-
-        // Optional: avoid rewriting if already set
-        MapLocation existing = getOppKratLoc(oppKratId);
-        if (existing != null && existing.equals(enemyLoc)) return true;
-
-        writeOppKratLoc(enemyLoc, oppKratId);
-        return true;
     }
 
     // ---------------------------------------------------------------------
@@ -328,12 +242,13 @@ public class SharedArrayComms {
         int tab = getSectorTab();
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
-        int bufferIdx = SECTOR_INFO_BUFFER_START_IDX;
-        int bufferOffset = tab * SECTOR_NUM_BUFFER_INTS - SECTOR_INFO_BUFFER_START_IDX;
-        for(int startSectorId = tabStartSectorId; startSectorId < tabEndSectorId; startSectorId += 5) {
+
+        int numSectors = tabEndSectorId - tabStartSectorId;
+        int lastBufferIdx = SECTOR_INFO_BUFFER_START_IDX + (numSectors - 1) / 2;
+        int bufferOffset = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT - SECTOR_INFO_BUFFER_START_IDX;
+        for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
             robot.sectorStatusesBuffer[bufferOffset + bufferIdx] |= sharedArrayBuffer[bufferIdx];
             robot.sectorStatusesBufferGloballyUpdated[bufferOffset + bufferIdx] |= (sharedArrayBuffer[bufferIdx]);
-            bufferIdx++;
         }
     }
 
@@ -341,11 +256,12 @@ public class SharedArrayComms {
     public void writeMySectorInfoTab(int tab) {
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
         int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
-        int bufferIdx = SECTOR_INFO_BUFFER_START_IDX;
-        int bufferOffset = tab * SECTOR_NUM_BUFFER_INTS - SECTOR_INFO_BUFFER_START_IDX;
-        for(int startSectorId = tabStartSectorId; startSectorId < tabEndSectorId; startSectorId += 5) {
+
+        int numSectors = tabEndSectorId - tabStartSectorId;
+        int lastBufferIdx = SECTOR_INFO_BUFFER_START_IDX + (numSectors - 1) / 2;
+        int bufferOffset = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT - SECTOR_INFO_BUFFER_START_IDX;
+        for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
             sharedArrayBuffer[bufferIdx] = robot.sectorStatusesBuffer[bufferOffset + bufferIdx];
-            bufferIdx++;
         }
     }
 
