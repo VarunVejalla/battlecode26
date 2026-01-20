@@ -8,6 +8,7 @@ set -euo pipefail
 TEAM1="${1:?TEAM1 required}"
 TEAM2="${2:?TEAM2 required}"
 P="${3:-6}"
+RESULTS_FILENAME="${4:-results_$$}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -33,7 +34,8 @@ if [[ -z "$MAPS" ]]; then
   exit 1
 fi
 
-RESULTS="logs/results_$$.tsv"
+# RESULTS="logs/results_$$.tsv"
+RESULTS="logs/${RESULTS_FILENAME}.tsv"
 : > "$RESULTS"
 
 run_job() {

@@ -48,7 +48,7 @@ public class SharedArrayComms {
 
     static final int SECTOR_TAB_OFFSET = 128;
     static final int SECTOR_TAB_BITS = 2;
-    static final int SECTOR_INFO_BUFFER_START_IDX = 13;
+    static final int SECTOR_INFO_BUFFER_START_IDX = 13; // From 13 - 37 (inclusive)
     static final int SECTOR_INFO_NUM_SECTORS_PER_TAB = 48;
     static final int SECTOR_INFO_BITS_PER_SECTOR = 5;
     static final int NUM_SECTORS_PER_INT = 2;
@@ -67,7 +67,7 @@ public class SharedArrayComms {
     // Krats publish "soft" hints; Brats may ignore them.
     // We store sectorIds (0..511) using 9 bits each.
     // Sentinel for "empty": 511 (all 1s in 9 bits).
-    static final int GUIDANCE_BIT_OFFSET = 332;
+    static final int GUIDANCE_BIT_OFFSET = 430;
     static final int GUIDANCE_SECTOR_ID_BITS = 9;
     static final int GUIDANCE_EMPTY_SECTOR_ID = (1 << GUIDANCE_SECTOR_ID_BITS) - 1; // 511
 
@@ -180,35 +180,12 @@ public class SharedArrayComms {
      * Write guidance epoch and sector lists. Call commitWrite() after.
      * Any slot with sectorId < 0 will be written as GUIDANCE_EMPTY_SECTOR_ID.
      */
-    public void writeGuidance(int epoch, int[] frontierSectors, int[] minePatrolSectors) {
-        writeBits(GUIDANCE_EPOCH_OFFSET, GUIDANCE_EPOCH_BITS, epoch & ((1 << GUIDANCE_EPOCH_BITS) - 1));
-
-        for (int i = 0; i < GUIDANCE_NUM_FRONTIER; i++) {
-            int sectorId = (frontierSectors != null && i < frontierSectors.length) ? frontierSectors[i] : -1;
-            if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
-            writeBits(GUIDANCE_FRONTIER_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
-        }
-
+    public void writeGuidance(int epoch, int[] minePatrolSectors) {
         for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
             int sectorId = (minePatrolSectors != null && i < minePatrolSectors.length) ? minePatrolSectors[i] : -1;
             if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
             writeBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
         }
-    }
-
-    public int getGuidanceEpoch() {
-        return readBits(GUIDANCE_EPOCH_OFFSET, GUIDANCE_EPOCH_BITS);
-    }
-
-    public int[] readGuidanceFrontierSectors() {
-        int[] out = new int[GUIDANCE_NUM_FRONTIER];
-        for (int i = 0; i < GUIDANCE_NUM_FRONTIER; i++) {
-            int v = readBits(GUIDANCE_FRONTIER_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS);
-            // Map sentinel / invalid values to -1 so callers can safely ignore.
-            if (v == GUIDANCE_EMPTY_SECTOR_ID || v < 0 || v >= robot.numSectors) v = -1;
-            out[i] = v;
-        }
-        return out;
     }
 
     public int[] readGuidanceMinePatrolSectors() {

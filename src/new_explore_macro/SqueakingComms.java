@@ -115,7 +115,6 @@ public class SqueakingComms {
     public void processExplorationInfo(int message) {
         int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
         int locIdx = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS, SECTOR_LOC_IDX_NUM_BITS);
-        robot.isExplored[sectorId] = true;
 
         if(locIdx == EXPLORED_SECTOR_VAL && !Util.sectorIsMarkedExplored(sectorId)) {
             // Update that sector as explored.
@@ -138,7 +137,6 @@ public class SqueakingComms {
                 int symSectorId = Util.getSectorIdFromLocation(symLoc);
                 int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
 
-                robot.isExplored[symSectorId] = true;
                 if(Util.sectorIsMarkedUnexplored(symSectorId)) {
                     Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
                     Util.log("Adding sym sector ID: " + symSectorId + " loc idx: " + symSectorLocIdx);

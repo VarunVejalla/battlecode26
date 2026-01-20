@@ -30,7 +30,6 @@ public class Robot {
     int[] sectorStatusesBufferGloballyUpdated;
     int total_squares;
     IntLinkedList cheeseMineSectors;
-    boolean[] isExplored;
     int totalNumUnexplored;
 
     // 4.7k bytecode.
@@ -40,6 +39,7 @@ public class Robot {
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;
+        Util.addToIndicatorString("RCS: " + Clock.getBytecodesLeft());
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         localMapInfos = new LocalMapInfo[rc.getMapWidth() * rc.getMapHeight()]; // 3600 bytecode
@@ -50,38 +50,35 @@ public class Robot {
         roundSpawned = rc.getRoundNum();
         this.myLoc = rc.getLocation();
 
+        Util.addToIndicatorString("RCS 2: " + Clock.getBytecodesLeft());
+
         // Initializing sector stuff: 600 bytecode.
         int numSectorsX = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH);
         int numSectorsY = (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
         numSectors = numSectorsX * numSectorsY;
         totalNumUnexplored = numSectors;
         seenStatuses = new int[numSectors];
-        isExplored = new boolean[numSectors];
         sectorStatusesBuffer = new int[numSectors / 2 + 1]; // +1 for ceiling
         sectorStatusesBufferGloballyUpdated = new int[numSectors / 2 + 1]; // +1 for ceiling
         cheeseMineSectors = new IntLinkedList();
         Util.addToIndicatorString("Num sectors: " + numSectors);
+        Util.addToIndicatorString("RCS 3: " + Clock.getBytecodesLeft());
 
         // Count squares outside the map as "seen".
-        for(int x = mapWidth; x < numSectorsX * Constants.SECTOR_WIDTH; x++) {
-            for(int y = 0; y < numSectorsY * Constants.SECTOR_HEIGHT; y++) {
-                int sectorId = Util.getSectorIdFromLocation(new MapLocation(x, y));
-                int locIdx = Util.getSectorCellIndexFromLocation(new MapLocation(x, y));
-                seenStatuses[sectorId] |= (1 << locIdx);
-            }
-        }
+        int offMapXMask = Constants.SECTOR_OFF_MAP_X_MASKS[mapWidth % Constants.SECTOR_WIDTH];
+        int offMapYMask = Constants.SECTOR_OFF_MAP_Y_MASKS[mapHeight % Constants.SECTOR_HEIGHT];
 
-        for(int y = mapHeight; y < numSectorsY * Constants.SECTOR_HEIGHT; y++) {
-            for(int x = 0; x < numSectorsX * Constants.SECTOR_WIDTH; x++) {
-                int sectorId = Util.getSectorIdFromLocation(new MapLocation(x, y));
-                int locIdx = Util.getSectorCellIndexFromLocation(new MapLocation(x, y));
-                seenStatuses[sectorId] |= (1 << locIdx);
-            }
+        for(int sectorId = numSectorsX - 1; sectorId < numSectors; sectorId += numSectorsX) {
+            seenStatuses[sectorId] |= offMapXMask;
+        }
+        
+        for(int sectorId = numSectors - numSectorsX; sectorId < numSectors; sectorId++) {
+            seenStatuses[sectorId] |= offMapYMask;
         }
     }
 
     public void run() throws GameActionException {
-        indicatorString = "";
+        Util.addToIndicatorString("Robot run start: " + Clock.getBytecodesLeft());
         myLoc = rc.getLocation();
         sharedComms.updateBuffer(); // 2k bytecode
         sharedComms.updateSymmetryInfo();
@@ -93,7 +90,7 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
         sharedComms.readSectorInfo(); // 800 bytecode
-        Util.addToIndicatorString("READ SECTOR INFO");
+        Util.addToIndicatorString("WHA");
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 

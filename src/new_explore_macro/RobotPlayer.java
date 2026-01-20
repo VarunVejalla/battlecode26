@@ -33,9 +33,10 @@ public class RobotPlayer {
 
             try {
                 robot.run();
-                if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
-                    System.out.println("BYTECODE EXCEEDED");
-                    // Util.logError("BYTECODE EXCEEDED!!");
+                // if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
+                if (rc.getRoundNum() != currentTurn) {
+                    // System.out.println("BYTECODE EXCEEDED");
+                    Util.logError("BYTECODE EXCEEDED!!");
                 }
 
                 // End early for debugging.
@@ -47,6 +48,8 @@ public class RobotPlayer {
             } finally {
                 Clock.yield();
             }
+
+            robot.indicatorString = "";
         }
     }
 }

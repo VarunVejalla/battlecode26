@@ -50,6 +50,7 @@ public class Krat extends Robot{
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
+        Util.addToIndicatorString("Krat constructor start: " + Clock.getBytecodesLeft());
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if (sharedComms.getAllyKratLoc(i) == null) {
                 sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1), i);
@@ -65,7 +66,7 @@ public class Krat extends Robot{
         }
         this.mySpawn = rc.getLocation(); 
         bratsWaitingForAssignment = new IntLinkedList();
-
+        Util.addToIndicatorString("Krat constructor end: " + Clock.getBytecodesLeft());
     }
 
     private void updateIncomeModel() throws GameActionException {
@@ -213,9 +214,6 @@ public class Krat extends Robot{
     private void publishExplorationGuidance() {
         int epoch = rc.getRoundNum() & ((1 << SharedArrayComms.GUIDANCE_EPOCH_BITS) - 1);
 
-        // Frontier: a handful of globally-unexplored sectors.
-        int[] frontier = Util.sampleUnexploredSectors(SharedArrayComms.GUIDANCE_NUM_FRONTIER);
-
         // Mine patrols: a handful of known cheese-mine sectors (if any).
         int[] minePatrols = new int[SharedArrayComms.GUIDANCE_NUM_MINE_PATROLS];
         for (int i = 0; i < minePatrols.length; i++) minePatrols[i] = -1;
@@ -227,11 +225,12 @@ public class Krat extends Robot{
             cheeseMineSectors.add(s);
         }
 
-        sharedComms.writeGuidance(epoch, frontier, minePatrols);
+        sharedComms.writeGuidance(epoch, minePatrols);
     }
 
     public void run() throws GameActionException {
         super.run();
+        Util.addToIndicatorString("Run start: " + Clock.getBytecodesLeft());
 
         tryPanic();
 
