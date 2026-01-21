@@ -277,6 +277,55 @@ def defaultClassLocation = sourceSets.main.output.classesDirs.getAsPath()
 def defaultReplayName = truncateString(project.property('teamA') + '-vs-' + project.property('teamB') + '-on-' + project.property('maps'), 80)
 def defaultReplayFile = 'matches/' + defaultReplayName + '.bc26'
 
+task compileBots {
+  group 'battlecode'
+  description = 'Compiles bots without running full build/unpack steps.'
+  dependsOn classes
+}
+
+task runFast(type: JavaExec) {
+  description 'Runs a match headless (fast: only compiles if needed).'
+  group 'battlecode'
+  dependsOn classes
+
+  mainClass = 'battlecode.server.Main'
+  classpath = sourceSets.main.runtimeClasspath
+  args = ['-c=-']
+
+  jvmArgs = [
+    '--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED',
+    '--add-opens=java.base/jdk.internal.math=ALL-UNNAMED',
+    '--add-opens=java.base/jdk.internal.util=ALL-UNNAMED',
+    '--add-opens=java.base/jdk.internal.access=ALL-UNNAMED',
+    '--add-opens=java.base/sun.security.action=ALL-UNNAMED',
+    '-Dbc.server.wait-for-client=' + (project.findProperty('waitForClient') ?: 'false'),
+    '-Dbc.server.mode=headless',
+    '-Dbc.server.map-path=maps',
+    // make fast defaults:
+    '-Dbc.server.robot-player-to-system-out=' + (project.findProperty('outputVerbose') ?: 'false'),
+    '-Dbc.server.debug=false',
+    '-Dbc.engine.debug-methods=' + (project.findProperty('debug') ?: 'false'),
+    '-Dbc.engine.enable-profiler=' + (project.findProperty('enableProfiler') ?: 'false'),
+    '-Dbc.engine.show-indicators=' + (project.findProperty('showIndicators') ?: 'false'),
+    '-Dbc.game.team-a=' + project.property('teamA'),
+    '-Dbc.game.team-b=' + project.property('teamB'),
+    '-Dbc.game.team-a.url=' + (project.findProperty('classLocationA') ?: defaultClassLocation),
+    '-Dbc.game.team-b.url=' + (project.findProperty('classLocationB') ?: defaultClassLocation),
+    '-Dbc.game.team-a.package=' + (project.findProperty('packageNameA') ?: project.property('teamA')),
+    '-Dbc.game.team-b.package=' + (project.findProperty('packageNameB') ?: project.property('teamB')),
+    '-Dbc.game.maps=' + project.property('maps'),
+    '-Dbc.server.validate-maps=' + project.property('validateMaps'),
+    '-Dbc.server.alternate-order=' + project.property('alternateOrder')
+  ]
+
+  // OPTIONAL: replay toggle (no file writing unless asked)
+  def saveReplay = (project.findProperty('saveReplay') ?: 'false').toBoolean()
+  if (saveReplay) {
+    jvmArgs += ['-Dbc.server.save-file=' + (project.findProperty('replay') ?: defaultReplayFile)]
+  }
+}
+
+
 task run(type: JavaExec) {
   description 'Runs a match without starting the client.'
   group 'battlecode'
@@ -363,4 +412,19 @@ task zipForSubmit(type: Zip) {
   archiveFileName = 'submission.zip'
   destinationDirectory = project.projectDir
   from sourceSets.main.allSource
+}
+
+
+task printRuntimeClasspath {
+  description 'Prints the runtime classpath for launching java directly.'
+  doLast {
+    println sourceSets.main.runtimeClasspath.asPath
+  }
+}
+
+task printClassesDirs {
+  description 'Prints the compiled classes output path(s).'
+  doLast {
+    println sourceSets.main.output.classesDirs.getAsPath()
+  }
 }

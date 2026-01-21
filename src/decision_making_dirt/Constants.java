@@ -1,0 +1,76 @@
+package decision_making_dirt;
+
+import battlecode.common.Direction;
+
+public class Constants {
+    final static int INF = 1000000000;
+
+    final static int DEBUG_BUGPATH = 0;
+    static final boolean DEBUG_MODE = true;
+
+    /**
+     * Array containing all the possible movement directions.
+     */
+    static final Direction[] directions = {
+            Direction.NORTH,
+            Direction.NORTHEAST,
+            Direction.EAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTH,
+            Direction.SOUTHWEST,
+            Direction.WEST,
+            Direction.NORTHWEST,
+    };
+
+    static final int MAX_POSSIBLE_KRATS = 5;
+    static final int BITE_RADIUS_SQUARED = 2;
+    static final int TIME_RUNNING_AWAY_FROM_CATS = 5;
+
+    static final int CODE_BITS = 7;
+    static final int A_CODE = 9;
+    static final int B_CODE = 107;
+    
+    static final int SECTOR_WIDTH = 5;
+    static final int SECTOR_HEIGHT = 5;
+    static final int SECTOR_FULLY_EXPLORED = (1 << (SECTOR_WIDTH * SECTOR_HEIGHT)) - 1;
+    static final int[] SECTOR_OFF_MAP_X_MASKS = {
+        0b0000000000000000000000000, // x = 0 (mapWidth % SECTOR_WIDTH == 0)
+        0b0111101111011110111101111, // x = 1 (mapWidth % SECTOR_WIDTH == 1)
+        0b0011100111001110011100111, // x = 2 (mapWidth % SECTOR_WIDTH == 2)
+        0b0001100011000110001100011, // x = 3 (mapWidth % SECTOR_WIDTH == 3)
+        0b0000100001000010000100001, // x = 4 (mapWidth % SECTOR_WIDTH == 4)
+    };
+
+    static final int[] SECTOR_OFF_MAP_Y_MASKS = {
+        0b0000000000000000000000000, // y = 0 (mapHeight % SECTOR_HEIGHT == 0)
+        0b0000011111111111111111111, // y = 1 (mapHeight % SECTOR_HEIGHT == 1)
+        0b0000000000111111111111111, // y = 2 (mapHeight % SECTOR_HEIGHT == 2)
+        0b0000000000000001111111111, // y = 3 (mapHeight % SECTOR_HEIGHT == 3)
+        0b0000000000000000000011111, // y = 4 (mapHeight % SECTOR_HEIGHT == 4)
+    };
+
+    static final int CHEESE_THRESHOLD_TO_DEPOSIT = 40;
+    static final int NUM_ROUNDS_TO_IGNORE_CHEESE_MINE = 50;
+    
+    static final int FAR_TARGET_MIN_MOVES = 10;
+    static final int MAX_DETOUR_EXTRA = 6;
+    static final int MAX_MINE_MOVES = 12;
+    static final int MIN_MINE_AGE = 35;
+
+    static final int MINE_AGE_MULTIPLIER = 2;
+    static final int DETOUR_MULTIPLIER = 10;
+    static final int MINE_DISTANCE_MULTIPLIER = 1;
+
+    static final double EWMA_ALPHA = 0.25;
+    static final int LOW_STREAK_LIMIT = 6;
+
+    // Reserve policy: only spawn if you can still afford 7 rats after the spawn
+    static final int RESERVE_RATS = 5;
+
+    // Bootstrap: ignore income gating early when you start with 2500
+    static final int EARLY_ROUNDS = 20;
+    static final int EARLY_BANK_THRESHOLD = 1900;
+
+    // Define “low income”
+    static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
+}
