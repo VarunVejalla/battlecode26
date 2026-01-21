@@ -10,8 +10,31 @@ public class SqueakingComms {
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
-    static final int COMBAT_INFO_MESSAGE_TYPE = 4;
+    static final int COMBAT_CONTACT_MESSAGE_TYPE = 4;
+    static final int COMBAT_ACK_MESSAGE_TYPE = 5;
     static int SQUEAK_CODE;
+
+    // Combat message field widths
+    static final int COMBAT_POLAR_BITS = 6;   // (dir3 | dist<<3)
+    static final int COMBAT_COUNT_BITS = 4;   // 0..15
+    static final int COMBAT_NEED_BITS  = 3;   // 0..7
+
+    // CONTACT layout (25-bit payload, not including 7-bit code):
+    // [needHelp:3][enemyCount:4][enemyPolar:6][type:3]  (type is LSB)
+    static final int COMBAT_CONTACT_TYPE_SHIFT      = 0;
+    static final int COMBAT_CONTACT_ENEMY_POLAR_SHIFT = COMBAT_CONTACT_TYPE_SHIFT + MESSAGE_TYPE_NUM_BITS; // 3
+    static final int COMBAT_CONTACT_ENEMY_COUNT_SHIFT = COMBAT_CONTACT_ENEMY_POLAR_SHIFT + COMBAT_POLAR_BITS; // 9
+    static final int COMBAT_CONTACT_NEED_SHIFT        = COMBAT_CONTACT_ENEMY_COUNT_SHIFT + COMBAT_COUNT_BITS; // 13
+
+    static final int COMBAT_CONTACT_ENEMY_POLAR_MASK = (1 << COMBAT_POLAR_BITS) - 1; // 0x3F
+    static final int COMBAT_CONTACT_ENEMY_COUNT_MASK = (1 << COMBAT_COUNT_BITS) - 1; // 0x0F
+    static final int COMBAT_CONTACT_NEED_MASK        = (1 << COMBAT_NEED_BITS) - 1;  // 0x07
+
+    // ACK layout (25-bit payload, not including 7-bit code):
+    // [headingPolar:6][type:3]
+    static final int COMBAT_ACK_TYPE_SHIFT          = 0;
+    static final int COMBAT_ACK_HEADING_POLAR_SHIFT = COMBAT_ACK_TYPE_SHIFT + MESSAGE_TYPE_NUM_BITS; // 3
+    static final int COMBAT_ACK_HEADING_POLAR_MASK  = (1 << COMBAT_POLAR_BITS) - 1; // 0x3F
 
     // Sector exploration constants.
     static final int SECTOR_ID_NUM_BITS = 8; // up to 256 sectors (actual is 144)
@@ -204,48 +227,150 @@ public class SqueakingComms {
         return received >> Constants.CODE_BITS;
     }
 
-    public void sendCombatInfo(int enemyPolar, int friendlyPolar,
-                           int enemyCount, int friendlyCount,
-                           int degree) throws GameActionException {
-        // Clamp everything to field sizes
-        enemyPolar &= 0x3F;
-        friendlyPolar &= 0x3F;
+    public void sendCombatContact(int enemyPolar, int enemyCount, int needHelp) throws GameActionException {
+        // clamp to field widths
+        enemyPolar &= COMBAT_CONTACT_ENEMY_POLAR_MASK; // 6 bits
+        enemyCount &= COMBAT_CONTACT_ENEMY_COUNT_MASK; // 4 bits
+        needHelp   &= COMBAT_CONTACT_NEED_MASK;        // 3 bits
 
-        if (enemyCount < 0) enemyCount = 0;
-        if (enemyCount > 15) enemyCount = 15;
-        if (friendlyCount < 0) friendlyCount = 0;
-        if (friendlyCount > 15) friendlyCount = 15;
-
-        if (degree < 0) degree = 0;
-        if (degree > 3) degree = 3;
-
-        int[] data = new int[] {
-            COMBAT_INFO_MESSAGE_TYPE,
+        int[] messageData = {
+            COMBAT_CONTACT_MESSAGE_TYPE,
             enemyPolar,
-            friendlyPolar,
             enemyCount,
-            friendlyCount,
-            degree
+            needHelp
+            // reserved bits omitted => implicitly 0 because we don't include them
         };
-        int[] bits = new int[] {
+        int[] messageBitCounts = {
             MESSAGE_TYPE_NUM_BITS,
-            6, 6, 4, 4, 2
+            COMBAT_POLAR_BITS,
+            COMBAT_COUNT_BITS,
+            COMBAT_NEED_BITS
         };
 
-        int message = constructMessage(data, bits);
+        int message = constructMessage(messageData, messageBitCounts);
         squeakEncoded(message);
     }
 
-    public int[] processCombatInfo(int payload) {
-        int bit = MESSAGE_TYPE_NUM_BITS;
+    public int[] processCombatContact(int message) {
+        // NOTE: message is payload (code removed), consistent with your existing process* methods.
+        int enemyPolar = extractMessage(message, COMBAT_CONTACT_ENEMY_POLAR_SHIFT, COMBAT_POLAR_BITS);
+        int enemyCount = extractMessage(message, COMBAT_CONTACT_ENEMY_COUNT_SHIFT, COMBAT_COUNT_BITS);
+        int needHelp   = extractMessage(message, COMBAT_CONTACT_NEED_SHIFT, COMBAT_NEED_BITS);
 
-        int enemyPolar = extractMessage(payload, bit, 6); bit += 6;
-        int friendlyPolar = extractMessage(payload, bit, 6); bit += 6;
-        int enemyCount = extractMessage(payload, bit, 4); bit += 4;
-        int friendlyCount = extractMessage(payload, bit, 4); bit += 4;
-        int degree = extractMessage(payload, bit, 2);
-
-        // return {enemyPolar, friendlyPolar, enemyCount, friendlyCount, degree}
-        return new int[] { enemyPolar, friendlyPolar, enemyCount, friendlyCount, degree };
+        return new int[] { enemyPolar, enemyCount, needHelp };
     }
+
+    public void sendCombatAck(int headingPolar) throws GameActionException {
+        headingPolar &= COMBAT_ACK_HEADING_POLAR_MASK; // 6 bits
+
+        int[] messageData = {
+            COMBAT_ACK_MESSAGE_TYPE,
+            headingPolar
+            // reserved bits omitted => implicitly 0
+        };
+        int[] messageBitCounts = {
+            MESSAGE_TYPE_NUM_BITS,
+            COMBAT_POLAR_BITS
+        };
+
+        int message = constructMessage(messageData, messageBitCounts);
+        squeakEncoded(message);
+    }
+
+    /**
+     * Extracts headingPolar (6 bits) from a COMBAT_ACK payload (code removed).
+     */
+    public int processCombatAck(int message) {
+        return extractMessage(message, COMBAT_ACK_HEADING_POLAR_SHIFT, COMBAT_POLAR_BITS);
+    }
+
+    // public void sendCombatInfo(int enemyPolar, int friendlyPolar,
+    //                        int enemyCount, int friendlyCount,
+    //                        int degree) throws GameActionException {
+    //     // Clamp everything to field sizes
+    //     enemyPolar &= 0x3F;
+    //     friendlyPolar &= 0x3F;
+
+    //     if (enemyCount < 0) enemyCount = 0;
+    //     if (enemyCount > 15) enemyCount = 15;
+    //     if (friendlyCount < 0) friendlyCount = 0;
+    //     if (friendlyCount > 15) friendlyCount = 15;
+
+    //     if (degree < 0) degree = 0;
+    //     if (degree > 3) degree = 3;
+
+    //     int[] data = new int[] {
+    //         COMBAT_INFO_MESSAGE_TYPE,
+    //         enemyPolar,
+    //         friendlyPolar,
+    //         enemyCount,
+    //         friendlyCount,
+    //         degree
+    //     };
+    //     int[] bits = new int[] {
+    //         MESSAGE_TYPE_NUM_BITS,
+    //         6, 6, 4, 4, 2
+    //     };
+
+    //     int message = constructMessage(data, bits);
+    //     squeakEncoded(message);
+    // }
+
+    // public int[] processCombatInfo(int payload) {
+    //     int bit = MESSAGE_TYPE_NUM_BITS;
+
+    //     int enemyPolar = extractMessage(payload, bit, 6); bit += 6;
+    //     int friendlyPolar = extractMessage(payload, bit, 6); bit += 6;
+    //     int enemyCount = extractMessage(payload, bit, 4); bit += 4;
+    //     int friendlyCount = extractMessage(payload, bit, 4); bit += 4;
+    //     int degree = extractMessage(payload, bit, 2);
+
+    //     // return {enemyPolar, friendlyPolar, enemyCount, friendlyCount, degree}
+    //     return new int[] { enemyPolar, friendlyPolar, enemyCount, friendlyCount, degree };
+    // }
+
+    // public void sendCombatContact(int enemyPolar, int enemyCount, int needHelp) throws GameActionException {
+    //     // clamp to field widths
+    //     enemyPolar &= COMBAT_CONTACT_ENEMY_POLAR_MASK;
+    //     enemyCount &= COMBAT_CONTACT_ENEMY_COUNT_MASK;
+    //     needHelp  &= COMBAT_CONTACT_NEED_MASK;
+
+    //     int payload = 0;
+    //     payload |= (COMBAT_CONTACT_MESSAGE_TYPE & MESSAGE_TYPE_MASK) << COMBAT_CONTACT_TYPE_SHIFT;
+    //     payload |= enemyPolar << COMBAT_CONTACT_ENEMY_POLAR_SHIFT;
+    //     payload |= enemyCount << COMBAT_CONTACT_ENEMY_COUNT_SHIFT;
+    //     payload |= needHelp  << COMBAT_CONTACT_NEED_SHIFT;
+
+    //     squeakEncoded(payload);
+    // }
+
+    // public int[] processCombatContact(int payload) {
+    //     // payload is expected to already have code removed
+    //     // Return: { enemyPolar, enemyCount, needHelp }
+    //     int enemyPolar = (payload >>> COMBAT_CONTACT_ENEMY_POLAR_SHIFT) & COMBAT_CONTACT_ENEMY_POLAR_MASK;
+    //     int enemyCount = (payload >>> COMBAT_CONTACT_ENEMY_COUNT_SHIFT) & COMBAT_CONTACT_ENEMY_COUNT_MASK;
+    //     int needHelp   = (payload >>> COMBAT_CONTACT_NEED_SHIFT) & COMBAT_CONTACT_NEED_MASK;
+
+    //     return new int[] { enemyPolar, enemyCount, needHelp };
+    // }
+
+    // public void sendCombatAck(int headingPolar) throws GameActionException {
+    //     headingPolar &= COMBAT_ACK_HEADING_POLAR_MASK;
+
+    //     int payload = 0;
+    //     payload |= (COMBAT_ACK_MESSAGE_TYPE & MESSAGE_TYPE_MASK) << COMBAT_ACK_TYPE_SHIFT;
+    //     payload |= headingPolar << COMBAT_ACK_HEADING_POLAR_SHIFT;
+
+    //     squeakEncoded(payload);
+    // }
+
+    // public int processCombatAck(int payload) {
+    //     // payload is expected to already have code removed
+    //     return (payload >>> COMBAT_ACK_HEADING_POLAR_SHIFT) & COMBAT_ACK_HEADING_POLAR_MASK;
+    // }
+
+
+
+
+
 }

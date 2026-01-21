@@ -584,7 +584,7 @@ public class Brat extends Robot {
     // Local planner helpers (bytecode-light)
     // -----------------------------------------
 
-    private void noteLocalMineChecked(int mineSector, int now) {
+    public void noteLocalMineChecked(int mineSector, int now) {
         // Update an 8-entry linear cache; overwrite oldest.
         int oldestIdx = 0;
         int oldestRound = localMineLastCheckedRound[0];
@@ -603,7 +603,7 @@ public class Brat extends Robot {
         localMineLastCheckedRound[oldestIdx] = now;
     }
 
-    private int localMineAge(int mineSector, int now) {
+    public int localMineAge(int mineSector, int now) {
         for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
             if (localMineSectors[i] == mineSector) {
                 return now - localMineLastCheckedRound[i];
@@ -613,7 +613,7 @@ public class Brat extends Robot {
         return 9999;
     }
 
-    private void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
+    public void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
         // Only consider detours when the exploration target is far enough to justify.
         
         
