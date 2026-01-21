@@ -1,4 +1,4 @@
-package decision_making_dirt;
+package miner_macro;
 
 import battlecode.common.*;
 
@@ -10,7 +10,6 @@ enum Mode {
     DEPOSITING,
     RETURNING_WITH_INFO,
     RUN_AWAY_FROM_CAT,
-    WAITING_FOR_ASSIGNMENT
 }
 
 enum Carrying {
@@ -73,37 +72,13 @@ public class Brat extends Robot {
 
     int[] lastRoundDirectionSeen = new int[9];
 
-    // --- Exploration / patrol planner state (local, bytecode-light) ---
-    // Commitment prevents thrash; adjustment cooldown prevents repeated re-targeting
-    // on the same visible-friendly conflict.
-    int exploreCommitUntilRound = 0;
-    int lastExploreAdjustRound = -9999;
-
-    // Simple mine-patrol detour support.
-    boolean detouringToMine = false;
-    int detourMineSector = -1;
-    MapLocation resumeExploreTarget = null;
-
-    // Small local cache: last time *this* Brat had a mine center in vision.
-    // (We do not attempt a global per-mine timestamp table to stay bytecode-cheap.)
-    static final int LOCAL_MINE_CACHE = 8;
-    int[] localMineSectors = new int[LOCAL_MINE_CACHE];
-    int[] localMineLastCheckedRound = new int[LOCAL_MINE_CACHE];
-
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
-        // mode = Mode.EXPLORING;
-        mode = Mode.WAITING_FOR_ASSIGNMENT;
+        mode = Mode.EXPLORING;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
         newSectorInfos = new ArrayList(10); // 50 bytecode.
         lastRequestSentRound = rc.getRoundNum();
-
-        // Init local mine check cache.
-        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-            localMineSectors[i] = -1;
-            localMineLastCheckedRound[i] = -9999;
-        }
     }
 
     // if it has been 10 rounds since you have last seen a cat, 
@@ -821,10 +796,6 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
         super.run();
 
-        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            runWaitingForAssignmentLogic();
-        }
-        
         handleUnseenBabyRatDamage();
 
         tryPickupAdjacentCheese(); // 250 bytecode
@@ -837,17 +808,6 @@ public class Brat extends Robot {
         // If we didn't move, attempt a throw plan if we're carrying
         if (tryThrowCarriedRat()) return;
 
-        // If still waiting for assignment, and its been 5 rounds since last request sent.
-        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            targetLocation = findNearestKrat(targetLocation);
-            nav.goTo(targetLocation, NavigationMode.BUGNAV);
-            if(rc.getRoundNum() - lastRequestSentRound > 5) {
-                Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
-                squeakingComms.sendAssignmentRequest();
-                lastRequestSentRound = rc.getRoundNum();
-            }
-        }
-        
         Util.addToIndicatorString("targetLoc: " + targetLocation);
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
@@ -864,7 +824,6 @@ public class Brat extends Robot {
             last_seen_cat = 0;
         }
         Util.addToIndicatorString(mode.toString());
-
 
         if(!rc.isMovementReady()){
             return;
@@ -1054,7 +1013,6 @@ public class Brat extends Robot {
         }
         else if (bestCheese != null) {
             nav.goTo(bestCheese, NavigationMode.BUGNAV);
-            // squeakingComms.pickingUpCheese();
         }
         else if(!shouldGoCheeseMine(Util.getSectorIdFromLocation(targetCheeseMine))) {
             Util.addToIndicatorString("LEAVE CM"); // Someone else took it over!
@@ -1185,66 +1143,11 @@ public class Brat extends Robot {
     }
 
     public void runExploringLogic() throws GameActionException {
-        final int now = rc.getRoundNum();
-
-        // -----------------------------------------
-        // 0) If we are detouring to patrol a mine, finish that first.
-        // -----------------------------------------
-        if (detouringToMine && detourMineSector >= 0) {
-            MapLocation mineCenter = Util.getSectorCenter(detourMineSector);
-
-            // If we can see the center, we consider the mine "checked".
-            if (rc.canSenseLocation(mineCenter)) {
-                noteLocalMineChecked(detourMineSector, now);
-
-                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
-                boolean claimedByFriendly = (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID());
-
-                // We only need to "check"; if someone else is there, or we've arrived/seen it,
-                // resume exploration.
-                if (claimedByFriendly || rc.getLocation().equals(mineCenter)) {
-                    detouringToMine = false;
-                    detourMineSector = -1;
-                    // Resume previous exploration target if still relevant.
-                    targetLocation = resumeExploreTarget;
-                    resumeExploreTarget = null;
-                    // Small commitment so we don't immediately thrash.
-                    exploreCommitUntilRound = now + 20;
-                }
-            }
-
-            if (detouringToMine) {
-                targetLocation = mineCenter;
-                this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-                return;
-            }
-        }
-
         // -----------------------------------------
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
         // -----------------------------------------
         if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
-            targetLocation = getBestTargetLocationToExplore();
-        }
-
-        // -----------------------------------------
-        // 2) Before committing to a far exploration target, consider a mine patrol detour.
-        // This is local: we only take detours that are cheap relative to current plan.
-        // -----------------------------------------
-        if (!detouringToMine && now > roundSpawned && targetLocation != null) {
-            // If target is far, see if there is a stale mine nearby that is a cheap detour.
-            if (targetLocation != null) {
-                maybeStartMineDetour(targetLocation, now);
-                if (detouringToMine) {
-                    // Detour started; navigation handled next turn by detour block.
-                    return;
-                }
-            }
-        }
-
-        // Normal target selection when not detouring.
-        if(targetLocation == null) {
             targetLocation = getBestTargetLocationToExplore();
         }
 
@@ -1265,93 +1168,6 @@ public class Brat extends Robot {
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
     }
 
-    // -----------------------------------------
-    // Local planner helpers (bytecode-light)
-    // -----------------------------------------
-
-    private void noteLocalMineChecked(int mineSector, int now) {
-        // Update an 8-entry linear cache; overwrite oldest.
-        int oldestIdx = 0;
-        int oldestRound = localMineLastCheckedRound[0];
-        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-            if (localMineSectors[i] == mineSector) {
-                localMineLastCheckedRound[i] = now;
-                return;
-            }
-            int r = localMineLastCheckedRound[i];
-            if (r < oldestRound) {
-                oldestRound = r;
-                oldestIdx = i;
-            }
-        }
-        localMineSectors[oldestIdx] = mineSector;
-        localMineLastCheckedRound[oldestIdx] = now;
-    }
-
-    private int localMineAge(int mineSector, int now) {
-        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
-            if (localMineSectors[i] == mineSector) {
-                return now - localMineLastCheckedRound[i];
-            }
-        }
-        // Unknown mines are treated as very stale.
-        return 9999;
-    }
-
-    private void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
-        // Only consider detours when the exploration target is far enough to justify.
-        
-        
-        int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
-        if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
-
-        int[] mineCandidates = sharedComms.readGuidanceMinePatrolSectors();
-        if (mineCandidates == null || mineCandidates.length == 0) return;
-
-        int bestMine = -1;
-        int bestScore = -999999;
-
-        for (int i = 0; i < mineCandidates.length; i++) {
-            int mineSector = mineCandidates[i];
-            // Guidance slots may be empty (-1) or contain stale/invalid values; ignore safely.
-            if (mineSector < 0 || mineSector >= numSectors) continue;
-            if (!Util.sectorIsMarkedCheeseMine(mineSector)) continue;
-
-            MapLocation mineCenter = Util.getSectorCenter(mineSector);
-            int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
-            if (dToMine > Constants.MAX_MINE_MOVES) continue;
-
-            int age = localMineAge(mineSector, now);
-            if (age < Constants.MIN_MINE_AGE) continue;
-
-            // Detour cost approximation.
-            int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
-            int detourExtra = dToMine + mineToExplore - baseDist;
-            if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
-
-            // If we can sense center and it is already claimed by a friendly, skip.
-            if (rc.canSenseLocation(mineCenter)) {
-                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
-                if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
-                    continue;
-                }
-            }
-
-            // Score: prefer older mines and cheaper detours.
-            int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
-            if (score > bestScore) {
-                bestScore = score;
-                bestMine = mineSector;
-            }
-        }
-
-        if (bestMine != -1) {
-            detouringToMine = true;
-            detourMineSector = bestMine;
-            resumeExploreTarget = exploreTarget;
-        }
-    }
-    
     public void updateNearbyRobots() {
         nearbyRobots = rc.senseNearbyRobots();
         friendlies = 0;

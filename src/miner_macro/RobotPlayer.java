@@ -1,4 +1,4 @@
-package decision_making_dirt;
+package miner_macro;
 
 import battlecode.common.Clock;
 import battlecode.common.RobotController;

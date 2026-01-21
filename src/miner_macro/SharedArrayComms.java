@@ -1,4 +1,4 @@
-package decision_making_dirt;
+package miner_macro;
 
 import battlecode.common.*;
 
@@ -63,24 +63,7 @@ public class SharedArrayComms {
     static final int SYMMETRY_BUFFER_MASK_2 = 0b0000000001;
     static final int PANIC_INFO_BIT_START = 636;
 
-    // --- Guidance (uses currently-unallocated bits) ---
-    // Krats publish "soft" hints; Brats may ignore them.
-    // We store sectorIds (0..511) using 9 bits each.
-    // Sentinel for "empty": 511 (all 1s in 9 bits).
-    static final int GUIDANCE_BIT_OFFSET = 430;
-    static final int GUIDANCE_SECTOR_ID_BITS = 9;
-    static final int GUIDANCE_EMPTY_SECTOR_ID = (1 << GUIDANCE_SECTOR_ID_BITS) - 1; // 511
-
-    // Layout: [epoch:6 bits] [frontier sectors:6*9 bits] [mine patrol sectors:4*9 bits]
-    static final int GUIDANCE_EPOCH_BITS = 6;
-    static final int GUIDANCE_NUM_FRONTIER = 2;
-    static final int GUIDANCE_NUM_MINE_PATROLS = 4;
-
-    static final int GUIDANCE_EPOCH_OFFSET = GUIDANCE_BIT_OFFSET;
-    static final int GUIDANCE_FRONTIER_OFFSET = GUIDANCE_EPOCH_OFFSET + GUIDANCE_EPOCH_BITS;
-    static final int GUIDANCE_MINE_PATROL_OFFSET = GUIDANCE_FRONTIER_OFFSET + GUIDANCE_NUM_FRONTIER * GUIDANCE_SECTOR_ID_BITS;
     // HELPERS
-
     static final int[] SECTOR_MASKS = {
         ((1 << 5) - 1),
         ((1 << 5) - 1) << 5,
@@ -172,34 +155,6 @@ public class SharedArrayComms {
         }
     }
 
-    // ---------------------------------------------------------------------
-    // Guidance: written by Krats, read by Brats. Best-effort only.
-    // ---------------------------------------------------------------------
-
-    /**
-     * Write guidance epoch and sector lists. Call commitWrite() after.
-     * Any slot with sectorId < 0 will be written as GUIDANCE_EMPTY_SECTOR_ID.
-     */
-    public void writeGuidance(int epoch, int[] minePatrolSectors) {
-        for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
-            int sectorId = (minePatrolSectors != null && i < minePatrolSectors.length) ? minePatrolSectors[i] : -1;
-            if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
-            writeBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
-        }
-    }
-
-    public int[] readGuidanceMinePatrolSectors() {
-        int[] out = new int[GUIDANCE_NUM_MINE_PATROLS];
-        for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
-            int v = readBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS);
-            // Map sentinel / invalid values to -1 so callers can safely ignore.
-            if (v == GUIDANCE_EMPTY_SECTOR_ID || v < 0 || v >= robot.numSectors) v = -1;
-            out[i] = v;
-        }
-        return out;
-    }
-
-
     // Sector info functions
     public int getSectorTab() {
         return readBits(SECTOR_TAB_OFFSET, SECTOR_TAB_BITS);
@@ -234,7 +189,6 @@ public class SharedArrayComms {
 
             robot.sectorStatuses[sectorId] |= Unrolled.secondSectorInfoFromBufferVal(bufferVal);
             robot.sectorStatusesGloballyUpdated[sectorId] = Unrolled.secondSectorGloballyUpdated(bufferVal);
-
             sectorId += 1;
         }
     }

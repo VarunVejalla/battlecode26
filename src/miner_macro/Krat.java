@@ -1,4 +1,4 @@
-package decision_making_dirt;
+package miner_macro;
 
 import battlecode.common.*;
 
@@ -208,29 +208,6 @@ public class Krat extends Robot{
         return mineSector;
     }
 
-    /**
-     * Publish "soft" target hints into the shared array.
-     *
-     * Brats should treat these as suggestions only. This keeps the krat in a
-     * guidance role (global coordination) without making it a strict mediator.
-     */
-    private void publishExplorationGuidance() {
-        int epoch = rc.getRoundNum() & ((1 << SharedArrayComms.GUIDANCE_EPOCH_BITS) - 1);
-
-        // Mine patrols: a handful of known cheese-mine sectors (if any).
-        int[] minePatrols = new int[SharedArrayComms.GUIDANCE_NUM_MINE_PATROLS];
-        for (int i = 0; i < minePatrols.length; i++) minePatrols[i] = -1;
-
-        int kcm = cheeseMineSectors.size();
-        for (int i = 0; i < minePatrols.length && i < kcm; i++) {
-            int s = cheeseMineSectors.pop_front();
-            minePatrols[i] = s;
-            cheeseMineSectors.add(s);
-        }
-
-        sharedComms.writeGuidance(epoch, minePatrols);
-    }
-
     public void run() throws GameActionException {
         super.run();
         Util.addToIndicatorString("Run start: " + Clock.getBytecodesLeft());
@@ -336,10 +313,6 @@ public class Krat extends Robot{
         //     }
         // }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);
-
-        // Publish soft guidance to Brats (best-effort only).
-        // This does NOT assign specific brats; it just advertises good targets.
-        publishExplorationGuidance();
 
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
@@ -487,13 +460,13 @@ public class Krat extends Robot{
             MapLocation chosen_spawn = myLoc.add(chosen_opposite).add(chosen_opposite);
             if(rc.canBuildRat(chosen_spawn)){
                 rc.buildRat(chosen_spawn);
-                bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
+                // bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
             } else {
                 chosen_opposite = myLoc.directionTo(oldLocation);
                 chosen_spawn = oldLocation.add(chosen_opposite);
                 if(rc.canBuildRat(chosen_spawn)){
                     rc.buildRat(chosen_spawn);
-                    bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
+                    // bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
                 }
             }
             
