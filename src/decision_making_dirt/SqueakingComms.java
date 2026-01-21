@@ -10,7 +10,31 @@ public class SqueakingComms {
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
+    static final int COMBAT_CONTACT_MESSAGE_TYPE = 4;
+    static final int COMBAT_ACK_MESSAGE_TYPE = 5;
     static int SQUEAK_CODE;
+
+    // Combat message field widths
+    static final int COMBAT_POLAR_BITS = 6;   // (dir3 | dist<<3)
+    static final int COMBAT_COUNT_BITS = 4;   // 0..15
+    static final int COMBAT_NEED_BITS  = 3;   // 0..7
+
+    // CONTACT layout (25-bit payload, not including 7-bit code):
+    // [needHelp:3][enemyCount:4][enemyPolar:6][type:3]  (type is LSB)
+    static final int COMBAT_CONTACT_TYPE_SHIFT      = 0;
+    static final int COMBAT_CONTACT_ENEMY_POLAR_SHIFT = COMBAT_CONTACT_TYPE_SHIFT + MESSAGE_TYPE_NUM_BITS; // 3
+    static final int COMBAT_CONTACT_ENEMY_COUNT_SHIFT = COMBAT_CONTACT_ENEMY_POLAR_SHIFT + COMBAT_POLAR_BITS; // 9
+    static final int COMBAT_CONTACT_NEED_SHIFT        = COMBAT_CONTACT_ENEMY_COUNT_SHIFT + COMBAT_COUNT_BITS; // 13
+
+    static final int COMBAT_CONTACT_ENEMY_POLAR_MASK = (1 << COMBAT_POLAR_BITS) - 1; // 0x3F
+    static final int COMBAT_CONTACT_ENEMY_COUNT_MASK = (1 << COMBAT_COUNT_BITS) - 1; // 0x0F
+    static final int COMBAT_CONTACT_NEED_MASK        = (1 << COMBAT_NEED_BITS) - 1;  // 0x07
+
+    // ACK layout (25-bit payload, not including 7-bit code):
+    // [headingPolar:6][type:3]
+    static final int COMBAT_ACK_TYPE_SHIFT          = 0;
+    static final int COMBAT_ACK_HEADING_POLAR_SHIFT = COMBAT_ACK_TYPE_SHIFT + MESSAGE_TYPE_NUM_BITS; // 3
+    static final int COMBAT_ACK_HEADING_POLAR_MASK  = (1 << COMBAT_POLAR_BITS) - 1; // 0x3F
 
     // Sector exploration constants.
     static final int SECTOR_ID_NUM_BITS = 8; // up to 256 sectors (actual is 144)
@@ -202,4 +226,62 @@ public class SqueakingComms {
     public int removeSqueakCode(int received) {
         return received >> Constants.CODE_BITS;
     }
+
+    public void sendCombatContact(int enemyPolar, int enemyCount, int needHelp) throws GameActionException {
+        // clamp to field widths
+        enemyPolar &= COMBAT_CONTACT_ENEMY_POLAR_MASK; // 6 bits
+        enemyCount &= COMBAT_CONTACT_ENEMY_COUNT_MASK; // 4 bits
+        needHelp   &= COMBAT_CONTACT_NEED_MASK;        // 3 bits
+
+        int[] messageData = {
+            COMBAT_CONTACT_MESSAGE_TYPE,
+            enemyPolar,
+            enemyCount,
+            needHelp
+            // reserved bits omitted => implicitly 0 because we don't include them
+        };
+        int[] messageBitCounts = {
+            MESSAGE_TYPE_NUM_BITS,
+            COMBAT_POLAR_BITS,
+            COMBAT_COUNT_BITS,
+            COMBAT_NEED_BITS
+        };
+
+        int message = constructMessage(messageData, messageBitCounts);
+        squeakEncoded(message);
+    }
+
+    public int[] processCombatContact(int message) {
+        // NOTE: message is payload (code removed), consistent with your existing process* methods.
+        int enemyPolar = extractMessage(message, COMBAT_CONTACT_ENEMY_POLAR_SHIFT, COMBAT_POLAR_BITS);
+        int enemyCount = extractMessage(message, COMBAT_CONTACT_ENEMY_COUNT_SHIFT, COMBAT_COUNT_BITS);
+        int needHelp   = extractMessage(message, COMBAT_CONTACT_NEED_SHIFT, COMBAT_NEED_BITS);
+
+        return new int[] { enemyPolar, enemyCount, needHelp };
+    }
+
+    public void sendCombatAck(int headingPolar) throws GameActionException {
+        headingPolar &= COMBAT_ACK_HEADING_POLAR_MASK; // 6 bits
+
+        int[] messageData = {
+            COMBAT_ACK_MESSAGE_TYPE,
+            headingPolar
+            // reserved bits omitted => implicitly 0
+        };
+        int[] messageBitCounts = {
+            MESSAGE_TYPE_NUM_BITS,
+            COMBAT_POLAR_BITS
+        };
+
+        int message = constructMessage(messageData, messageBitCounts);
+        squeakEncoded(message);
+    }
+
+    /**
+     * Extracts headingPolar (6 bits) from a COMBAT_ACK payload (code removed).
+     */
+    public int processCombatAck(int message) {
+        return extractMessage(message, COMBAT_ACK_HEADING_POLAR_SHIFT, COMBAT_POLAR_BITS);
+    }
+
 }
