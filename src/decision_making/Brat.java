@@ -90,7 +90,7 @@ public class Brat extends Robot {
     int[] localMineSectors = new int[LOCAL_MINE_CACHE];
     int[] localMineLastCheckedRound = new int[LOCAL_MINE_CACHE];
 
-    CombatSqueaking combatSqueaking;
+    // CombatSqueaking combatSqueaking;
 
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
@@ -100,7 +100,7 @@ public class Brat extends Robot {
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
         newSectorInfos = new ArrayList(10); // 50 bytecode.
         lastRequestSentRound = rc.getRoundNum();
-        combatSqueaking = new CombatSqueaking(this);
+        // combatSqueaking = new CombatSqueaking(this);
 
         // Init local mine check cache.
         for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
@@ -814,12 +814,12 @@ public class Brat extends Robot {
 
         updateNearbyRobots(); // 200 bytecode
 
-        combatSqueaking.tick();
-        if (combatSqueaking.enemyCom == null) {
-            Util.addToIndicatorString("ec:null");
-        } else {
-            Util.addToIndicatorString("ec:"+combatSqueaking.enemyCom);
-        }
+        // combatSqueaking.tick();
+        // if (combatSqueaking.respondEnemyCom == null) {
+        //     Util.addToIndicatorString("ec:null");
+        // } else {
+        //     Util.addToIndicatorString("ec:"+combatSqueaking.respondEnemyCom);
+        // }
         
 
         boolean movedWhileAttacking = attackLogic();
