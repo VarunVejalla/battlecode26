@@ -19,6 +19,7 @@ public class CombatController {
 
     Brat brat;
     public CombatController(Brat brat) {
+        this.rc = brat.rc;
         this.brat = brat;
     }
 
