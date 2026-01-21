@@ -29,7 +29,6 @@ public class Bugnav {
 
     int lastDigRound;
 
-    MapLocation myLoc;
     int[] moveArray;
     int round;
 
@@ -42,16 +41,16 @@ public class Bugnav {
     void update(MapLocation target) throws GameActionException {
         if (!rc.isMovementReady()) return;
         moveArray = new int[9];
-        myLoc = rc.getLocation();
+        robot.myLoc = rc.getLocation();
         round = rc.getRoundNum();
 
         // Dig if there's no way to get closer other than by digging.
         // boolean canDig = robot.localMapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
-        int currDist = myLoc.distanceSquaredTo(target);
+        int currDist = robot.myLoc.distanceSquaredTo(target);
         int closestReachableDist = Integer.MAX_VALUE;
 
         for (Direction dir : Constants.directions){
-            MapLocation adjLoc = myLoc.add(dir);
+            MapLocation adjLoc = robot.myLoc.add(dir);
             if(rc.canMove(dir)) {
                 closestReachableDist = Math.min(closestReachableDist, adjLoc.distanceSquaredTo(target));
             }
@@ -60,7 +59,7 @@ public class Bugnav {
         boolean canDig = closestReachableDist >= currDist;
 
         for (Direction dir : Constants.directions){
-            MapLocation adjLoc = myLoc.add(dir);
+            MapLocation adjLoc = robot.myLoc.add(dir);
             // canDig &= rc.isActionReady();
             canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
             // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
@@ -107,13 +106,14 @@ public class Bugnav {
         }
         if(rc.canMove(dir)){
             rc.move(dir);
+            robot.myLoc = rc.getLocation();
         }
     }
 
     void debugMovement(){
         try{
             for (Direction dir : dirs){
-                MapLocation newLoc = myLoc.add(dir);
+                MapLocation newLoc = robot.myLoc.add(dir);
                 if (rc.canSenseLocation(newLoc) && canMove(dir)) rc.setIndicatorDot(newLoc, 0, 0, 255);
             }
         } catch (Throwable t){
@@ -159,7 +159,7 @@ public class Bugnav {
         prevTarget = target;
         checkState();
 
-        int dist = myLoc.distanceSquaredTo(target);
+        int dist = robot.myLoc.distanceSquaredTo(target);
         if (dist == 0){
             return;
         }
@@ -169,11 +169,11 @@ public class Bugnav {
             if (Constants.DEBUG_BUGPATH == 1) System.out.println("resetting on d < mindist");
             resetPathfinding();
             minDistToTarget = dist;
-            minLocationToTarget = myLoc;
+            minLocationToTarget = robot.myLoc;
         }
 
         // If there's an obstacle I try to go around it [until I'm free] instead of going to the target directly
-        Direction dir = myLoc.directionTo(target);
+        Direction dir = robot.myLoc.directionTo(target);
         if (lastObstacleFound == null){
             if (tryGreedyMove()){
                 if (Constants.DEBUG_BUGPATH == 1) System.out.println("No obstacle and could move greedily :)");
@@ -182,7 +182,7 @@ public class Bugnav {
             }
         }
         else{
-            dir = myLoc.directionTo(lastObstacleFound);
+            dir = robot.myLoc.directionTo(lastObstacleFound);
             //rc.setIndicatorDot(lastObstacleFound, 0, 255, 0);
             //if (lastCurrent != null) rc.setIndicatorDot(lastCurrent, 255, 0, 0);
         }
@@ -220,7 +220,7 @@ public class Bugnav {
                     // Robot.bytecodeDebug += "BC_BUG_END = " + i + " " + Clock.getBytecodeNum() + " ";
                     return;
                 }
-                MapLocation newLoc = myLoc.add(dir);
+                MapLocation newLoc = robot.myLoc.add(dir);
                 if (!rc.onTheMap(newLoc)) rotateRight = !rotateRight;
                     //If I could not go in that direction and it was not outside of the map, then this is the latest obstacle found
                 else lastObstacleFound = newLoc;
@@ -241,19 +241,18 @@ public class Bugnav {
 
     boolean tryGreedyMove(){
         try {
-            MapLocation myLoc = rc.getLocation();
-            Direction dir = myLoc.directionTo(prevTarget);
+            Direction dir = robot.myLoc.directionTo(prevTarget);
             if (canMove(dir)) {
                 turnAndMove(dir);
                 return true;
             }
-            int dist = myLoc.distanceSquaredTo(prevTarget);
+            int dist = robot.myLoc.distanceSquaredTo(prevTarget);
             int dist1 = Constants.INF, dist2 = Constants.INF;
             Direction dir1 = dir.rotateRight();
-            MapLocation newLoc = myLoc.add(dir1);
+            MapLocation newLoc = robot.myLoc.add(dir1);
             if (canMove(dir1)) dist1 = newLoc.distanceSquaredTo(prevTarget);
             Direction dir2 = dir.rotateLeft();
-            newLoc = myLoc.add(dir2);
+            newLoc = robot.myLoc.add(dir2);
             if (canMove(dir2)) dist2 = newLoc.distanceSquaredTo(prevTarget);
             if (dist1 < dist && dist1 < dist2) {
                 turnAndMove(dir1);
@@ -285,7 +284,7 @@ public class Bugnav {
             if (!canMove(dirRight)) dirRight = dirRight.rotateRight();
             else break;
         }
-        int distLeft = myLoc.add(dirLeft).distanceSquaredTo(prevTarget), distRight = myLoc.add(dirRight).distanceSquaredTo(prevTarget);
+        int distLeft = robot.myLoc.add(dirLeft).distanceSquaredTo(prevTarget), distRight = robot.myLoc.add(dirRight).distanceSquaredTo(prevTarget);
         if (distRight < distLeft) rotateRight = true;
         else rotateRight = false;
     }
@@ -306,7 +305,7 @@ public class Bugnav {
             else state |= 2;
         }
 
-        int myLocIdx = Util.getMapLocationAsInt(myLoc);
+        int myLocIdx = Util.getMapLocationAsInt(robot.myLoc);
         if(robot.localMapInfos[myLocIdx] == null) {
             robot.localMapInfos[myLocIdx] = new LocalMapInfo(null, -1, 0);
         }

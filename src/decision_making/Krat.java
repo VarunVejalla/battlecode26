@@ -146,10 +146,13 @@ public class Krat extends Robot{
     public void runtoward(Direction choice) throws GameActionException{ //wasteful in terms of bytecode
         if(rc.canMove(choice)){ //maybe if cat need bigger manuevers
             rc.move(choice);
+            myLoc = rc.getLocation();
         } else if(rc.canMove(choice.rotateLeft())){
             rc.move(choice.rotateLeft());
+            myLoc = rc.getLocation();
         } else if(rc.canMove(choice.rotateRight())){
             rc.move(choice.rotateRight());
+            myLoc = rc.getLocation();
         }
     }
 
@@ -333,13 +336,10 @@ public class Krat extends Robot{
         //     }
         // }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);
-        Util.addToIndicatorString("BC1: " + Clock.getBytecodesLeft());
 
         // Publish soft guidance to Brats (best-effort only).
         // This does NOT assign specific brats; it just advertises good targets.
         publishExplorationGuidance();
-
-        Util.addToIndicatorString("BC2: " + Clock.getBytecodesLeft());
 
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
@@ -348,28 +348,14 @@ public class Krat extends Robot{
 
         updateIncomeModel();
 
-        Util.addToIndicatorString("BC3: " + Clock.getBytecodesLeft());
-
-        MapLocation ratBuiltLocation = null;
-        if (shouldSpawnOneRat()) {
-            for (MapLocation relLoc : relativeBuildLocs) {
-                MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
-                if (rc.canBuildRat(buildLoc)) {
-                    ratBuiltLocation = buildLoc;
-                    rc.buildRat(buildLoc); // ONLY ONE per turn
-                    bratsWaitingForAssignment.add(rc.senseRobotAtLocation(ratBuiltLocation).getID());
-                    break;
-                }
-            }
-        }
-
-        Util.addToIndicatorString("BC4: " + Clock.getBytecodesLeft());
-
         // Krat attack logic.
         runAttackLogic();
 
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
+
+        // Krat spawning logic.
+        runSpawningLogic();
 
         // Krat assignment logic.
         runAssignmentLogic();
@@ -384,6 +370,85 @@ public class Krat extends Robot{
             cheeseMineSectors.add(sectorId);
         }
         Util.log(logString);
+    }
+
+    public void runSpawningLogic2() throws GameActionException {
+        if(!shouldSpawnOneRat()) {
+            return;
+        }
+
+        MapLocation center = new MapLocation(mapWidth / 2, mapHeight / 2);
+        MapLocation bestBuildLoc = null;
+        int bestBuildHueristic = Integer.MAX_VALUE;
+        for (MapLocation relLoc : relativeBuildLocs) {
+            MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
+            if(rc.canBuildRat(buildLoc)) {
+                int heuristic = buildLoc.distanceSquaredTo(center);
+                if(heuristic < bestBuildHueristic) {
+                    bestBuildHueristic = heuristic;
+                    bestBuildLoc = buildLoc;
+                }
+            }
+        }
+
+        if(bestBuildLoc != null) {
+            rc.buildRat(bestBuildLoc); // ONLY ONE per turn
+            bratsWaitingForAssignment.add(rc.senseRobotAtLocation(bestBuildLoc).getID());
+            return;
+        }
+    }
+
+    public void runSpawningLogic() throws GameActionException {
+        if(!shouldSpawnOneRat()) {
+            return;
+        }
+
+        MapLocation[] spawnLoc = new MapLocation[relativeBuildLocs.length];
+        int[] heuristics = new int[relativeBuildLocs.length];
+        int totalHeuristic = 0;
+        int numPossibleSpawnLocs = 0;
+        MapLocation ratBuiltLocation = null;
+
+        int[] stepsToXEdge = {
+            myLoc.x / 2, // -2
+            myLoc.x, // -1
+            Integer.MAX_VALUE, // 0
+            (mapWidth - 1 - myLoc.x), // 1
+            (mapWidth - 1 - myLoc.x) / 2, // 2
+        };
+
+        int[] stepsToYEdge = {
+            myLoc.y / 2, // -2
+            myLoc.y, // -1
+            Integer.MAX_VALUE, // 0
+            (mapHeight - 1 - myLoc.y), // 1
+            (mapHeight - 1 - myLoc.y) / 2, // 2
+        };
+
+        for (MapLocation relLoc : relativeBuildLocs) {
+            MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
+            if(rc.canBuildRat(buildLoc)) {
+                spawnLoc[numPossibleSpawnLocs] = buildLoc;
+                heuristics[numPossibleSpawnLocs] = (int)Math.ceil(Math.sqrt(myLoc.distanceSquaredTo(Util.projectLocationToEdge(myLoc, relLoc.x, relLoc.y, Math.min(stepsToXEdge[relLoc.x + 2], stepsToYEdge[relLoc.y + 2])))));
+                totalHeuristic += heuristics[numPossibleSpawnLocs];
+                numPossibleSpawnLocs += 1;
+            }
+        }
+
+        if(numPossibleSpawnLocs == 0) {
+            return;
+        }
+
+        int randval = rng.nextInt(totalHeuristic);
+        for(int i = 0; i < numPossibleSpawnLocs; i++) {
+            randval -= heuristics[i];
+            if(randval < 0) {
+                ratBuiltLocation = spawnLoc[i];
+                rc.buildRat(ratBuiltLocation); // ONLY ONE per turn
+                bratsWaitingForAssignment.add(rc.senseRobotAtLocation(ratBuiltLocation).getID());
+                break;
+            }
+        }
     }
 
     public void runAssignmentLogic() throws GameActionException {
@@ -441,7 +506,6 @@ public class Krat extends Robot{
             MapLocation enemyCOM = new MapLocation(agg_x, agg_y);
             Direction choice = rc.getLocation().directionTo(enemyCOM).opposite();
             runtoward(choice);
-            myLoc = rc.getLocation();
             //RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
             Util.log("I want to spawn!");
 

@@ -10,7 +10,6 @@ public class Robot {
     SharedArrayComms sharedComms;
     SqueakingComms squeakingComms;
     MapLocation myLoc; // current loc of robot
-    MapInfo myLocInfo;
     int mapWidth, mapHeight;
     static Random rng;
     String indicatorString = "";
@@ -39,7 +38,6 @@ public class Robot {
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;
-        Util.addToIndicatorString("RCS: " + Clock.getBytecodesLeft());
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         localMapInfos = new LocalMapInfo[rc.getMapWidth() * rc.getMapHeight()]; // 3600 bytecode
@@ -48,9 +46,7 @@ public class Robot {
         this.squeakingComms = new SqueakingComms(rc, this);
         rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
-        this.myLoc = rc.getLocation();
-
-        Util.addToIndicatorString("RCS 2: " + Clock.getBytecodesLeft());
+        myLoc = rc.getLocation();
 
         // Initializing sector stuff: 600 bytecode.
         int numSectorsX = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH);
@@ -62,7 +58,6 @@ public class Robot {
         sectorStatusesGloballyUpdated = new boolean[numSectors + 1]; // +1 to avoid out of bounds
         cheeseMineSectors = new IntLinkedList();
         Util.addToIndicatorString("Num sectors: " + numSectors);
-        Util.addToIndicatorString("RCS 3: " + Clock.getBytecodesLeft());
 
         // Count squares outside the map as "seen".
         int offMapXMask = Constants.SECTOR_OFF_MAP_X_MASKS[mapWidth % Constants.SECTOR_WIDTH];
@@ -78,7 +73,6 @@ public class Robot {
     }
 
     public void run() throws GameActionException {
-        Util.addToIndicatorString("Robot run start: " + Clock.getBytecodesLeft());
         myLoc = rc.getLocation();
         sharedComms.updateBuffer(); // 2k bytecode
         sharedComms.updateSymmetryInfo();

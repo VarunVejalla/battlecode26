@@ -209,6 +209,7 @@ public class Brat extends Robot {
         for (Direction d : opts) {
             if (rc.canMove(d)) {
                 rc.move(d);
+                myLoc = rc.getLocation();
                 Util.addToIndicatorString("STRAFE_BACK");
                 return true;
             }
@@ -231,6 +232,7 @@ public class Brat extends Robot {
 
         if (bestMove != null) {
             rc.move(bestMove);
+            myLoc = rc.getLocation();
             Util.addToIndicatorString("STRAFE_BACK_FALLBACK");
             return true;
         }
@@ -445,8 +447,6 @@ public class Brat extends Robot {
                 }
             }
         }
-
-        myLoc = rc.getLocation();
 
         if (bestBratToRatnap != null) {
             if (rc.canCarryRat(bestBratToRatnap)) {
@@ -714,6 +714,7 @@ public class Brat extends Robot {
         Direction side = evadeClockwise ? targetFacing.rotateRight() : targetFacing.rotateLeft();
         if (rc.canMove(side)) {
             rc.move(side);
+            myLoc = rc.getLocation();
             return true;
         }
 
@@ -721,12 +722,14 @@ public class Brat extends Robot {
         Direction back = targetFacing.opposite();
         if (rc.canMove(back)) {
             rc.move(back);
+            myLoc = rc.getLocation();
             return true;
         }
 
         for (Direction d : Direction.allDirections()) {
             if (rc.canMove(d)) {
                 rc.move(d);
+                myLoc = rc.getLocation();
                 return true;
             }
         }
@@ -1056,7 +1059,6 @@ public class Brat extends Robot {
             }
         }
         else {
-            myLoc = rc.getLocation();
             if (myLoc.equals(targetCheeseMine)) {
                 if (rc.canTurn()) {
                     if(Util.isCardinalDirection(rc.getDirection())) {
@@ -1147,32 +1149,12 @@ public class Brat extends Robot {
         }
     }
 
+    // TODO: Test out choosing random unexplored location?
     public MapLocation getBestTargetLocationToExplore() throws GameActionException {
         MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
         int dx = randomLoc.x - rc.getLocation().x;
         int dy = randomLoc.y - rc.getLocation().y;
-        MapLocation prevLoc = randomLoc;
-        while(rc.onTheMap(randomLoc)) {
-            prevLoc = randomLoc;
-            randomLoc = new MapLocation(randomLoc.x + dx, randomLoc.y + dy);
-        }
-        if(randomLoc.x < 0) {
-            double percent = (double)prevLoc.x / (double)dx;
-            randomLoc = new MapLocation(0, (int)(prevLoc.y + percent * dy));
-        } else if(randomLoc.x >= mapWidth) {
-            double percent = (double)(mapWidth - 1 - prevLoc.x) / (double)dx;
-            randomLoc = new MapLocation(mapWidth - 1, (int)(prevLoc.y + percent * dy));
-        }
-        
-        if(randomLoc.y < 0) {
-            double percent = (double)prevLoc.y / (double)dy;
-            randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), 0);
-        } else if(randomLoc.y >= mapHeight) {
-            double percent = (double)(mapHeight - 1 - prevLoc.y) / (double)dy;
-            randomLoc = new MapLocation((int)(prevLoc.x + percent * dx), mapHeight - 1);
-        }
-        targetLocation = randomLoc;
-        return randomLoc;
+        return Util.projectLocationToEdge(rc.getLocation(), dx, dy);
     }
 
     public void runExploringLogic() throws GameActionException {
@@ -1287,20 +1269,6 @@ public class Brat extends Robot {
         }
         // Unknown mines are treated as very stale.
         return 9999;
-    }
-
-    private boolean isLocalExploreConflict(MapLocation target) {
-        // Cheap heuristic: if any visible friendly is closer to our target than we are,
-        // treat it as a potential conflict.
-        int myDist = Util.minMovesToReach(rc.getLocation(), target);
-        for (int i = 0; i < friendlies; i++) {
-            RobotInfo ri = nearbyFriendlies[i];
-            if (ri == null) break;
-            if (ri.getID() == rc.getID()) continue;
-            int d = Util.minMovesToReach(ri.getLocation(), target);
-            if (d + 1 < myDist) return true;
-        }
-        return false;
     }
 
     private void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
