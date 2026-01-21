@@ -262,7 +262,7 @@ public class Util {
     }
 
     public static MapLocation getRandomMapLocation() {
-        return new MapLocation((int) (Math.random() * rc.getMapWidth()), (int) (Math.random() * rc.getMapHeight()));
+        return new MapLocation(robot.rng.nextInt(robot.mapWidth), robot.rng.nextInt(robot.mapHeight));
     }
 
     public static <T> boolean checkIfItemInArray(T item, T[] array) {

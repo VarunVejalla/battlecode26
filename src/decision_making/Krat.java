@@ -372,32 +372,6 @@ public class Krat extends Robot{
         Util.log(logString);
     }
 
-    public void runSpawningLogic2() throws GameActionException {
-        if(!shouldSpawnOneRat()) {
-            return;
-        }
-
-        MapLocation center = new MapLocation(mapWidth / 2, mapHeight / 2);
-        MapLocation bestBuildLoc = null;
-        int bestBuildHueristic = Integer.MAX_VALUE;
-        for (MapLocation relLoc : relativeBuildLocs) {
-            MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
-            if(rc.canBuildRat(buildLoc)) {
-                int heuristic = buildLoc.distanceSquaredTo(center);
-                if(heuristic < bestBuildHueristic) {
-                    bestBuildHueristic = heuristic;
-                    bestBuildLoc = buildLoc;
-                }
-            }
-        }
-
-        if(bestBuildLoc != null) {
-            rc.buildRat(bestBuildLoc); // ONLY ONE per turn
-            bratsWaitingForAssignment.add(rc.senseRobotAtLocation(bestBuildLoc).getID());
-            return;
-        }
-    }
-
     public void runSpawningLogic() throws GameActionException {
         if(!shouldSpawnOneRat()) {
             return;

@@ -1149,9 +1149,16 @@ public class Brat extends Robot {
         }
     }
 
-    // TODO: Test out choosing random unexplored location?
     public MapLocation getBestTargetLocationToExplore() throws GameActionException {
-        MapLocation randomLoc = new MapLocation(rng.nextInt(mapWidth), rng.nextInt(mapHeight));
+        if(rc.getRoundNum() == roundSpawned) {
+            MapLocation kratLoc = findNearestKrat(null);
+            int dx = rc.getLocation().x - kratLoc.x;
+            int dy = rc.getLocation().y - kratLoc.y;
+            return Util.projectLocationToEdge(rc.getLocation(), dx, dy);
+        }
+
+        // TODO: Test out choosing random unexplored location?
+        MapLocation randomLoc = Util.getRandomMapLocation();
         int dx = randomLoc.x - rc.getLocation().x;
         int dy = randomLoc.y - rc.getLocation().y;
         return Util.projectLocationToEdge(rc.getLocation(), dx, dy);
