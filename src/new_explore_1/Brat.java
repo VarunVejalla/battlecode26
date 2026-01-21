@@ -115,10 +115,11 @@ public class Brat extends Robot {
             mode = Mode.EXPLORING;
         }   
         else if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
-            // move away in opposite direction of the cat 
-            // System.out.println(last_seen_cat_Location);
-            this.nav.moveAwayFrom(last_seen_cat_Location);
-            last_seen_cat += 1;
+            Direction away = last_seen_cat_Location.directionTo(myLoc);
+            MapLocation goal = myLoc;
+            goal = myLoc.add(away).add(away).add(away).add(away); // 4 tiles away
+            this.nav.goTo(goal, NavigationMode.BUGNAV);   // your goTo uses bugnav automatically
+            last_seen_cat += 1; 
         }
         else if(last_seen_cat > Constants.TIME_RUNNING_AWAY_FROM_CATS){
             last_seen_cat = -1;
