@@ -82,6 +82,15 @@ final class IntLinkedList {
     }
 
     // Pops like a queue.
+    public int peek() {
+        if (head == null) {
+            Util.logError("Attempting to peek from an empty list");
+            return -1;
+        }
+        return head.val;
+    }
+
+    // Pops like a queue.
     public int pop_front() {
         if (head == null) {
             Util.logError("Attempting to pop from an empty list");

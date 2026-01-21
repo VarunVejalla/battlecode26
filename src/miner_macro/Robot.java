@@ -4,6 +4,31 @@ import battlecode.common.*;
 
 import java.util.Random;
 
+enum CheeseMineInfo {
+    NEEDS_HELP(0),
+    IS_SAFE(1);
+
+    private final int code;
+
+    CheeseMineInfo(int code) {
+        this.code = code;
+    }
+
+    public int getCode() {
+        return code;
+    }
+
+    public static CheeseMineInfo fromCode(int code) {
+        for (CheeseMineInfo type : CheeseMineInfo.values()) {
+            if (type.getCode() == code) {
+                return type;
+            }
+        }
+        Util.logError("Invalid CheeseMineInfo code: " + code);
+        return CheeseMineInfo.IS_SAFE; // Default to being safe.
+    }
+}
+
 public class Robot {
     RobotController rc;
     Navigation nav;
@@ -30,6 +55,10 @@ public class Robot {
     int total_squares;
     IntLinkedList cheeseMineSectors;
     int totalNumUnexplored;
+    CheeseMineInfo[] cheeseMineInfos; // -1 indicates that the cheese mine needs help / is not in our control.
+    int[] lastRoundUpdatedCheeseMineInfos;
+    boolean[] cheeseMineInfosNotGloballyUpdated;
+    IntLinkedList cheeseMinesWithNewInfo;
 
     // 4.7k bytecode.
     public Robot(RobotController rc) throws GameActionException {
@@ -70,6 +99,11 @@ public class Robot {
         for(int sectorId = numSectors - numSectorsX; sectorId < numSectors; sectorId++) {
             seenStatuses[sectorId] |= offMapYMask;
         }
+
+        cheeseMineInfos = new CheeseMineInfo[numSectors];
+        lastRoundUpdatedCheeseMineInfos = new int[numSectors];
+        cheeseMineInfosNotGloballyUpdated = new boolean[numSectors];
+        cheeseMinesWithNewInfo = new IntLinkedList();
     }
 
     public void run() throws GameActionException {
@@ -84,6 +118,7 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
         sharedComms.readSectorInfo(); // 800 bytecode
+        sharedComms.readCheeseMineInfo();
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 
@@ -109,6 +144,24 @@ public class Robot {
         return sb;
     }
 
+
+    public int getNewCheeseMineInfo(boolean delete) {
+        int sectorId;
+        while(cheeseMinesWithNewInfo.size() != 0) {
+            sectorId = cheeseMinesWithNewInfo.peek();
+            if(!cheeseMineInfosNotGloballyUpdated[sectorId]) {
+                Util.addToIndicatorString("Pop3 " + sectorId + " " + cheeseMineInfosNotGloballyUpdated[sectorId]);
+                cheeseMinesWithNewInfo.pop_front();
+            } else {
+                if(delete) {
+                    Util.addToIndicatorString("Pop4");
+                    cheeseMinesWithNewInfo.pop_front();
+                }
+                return sectorId;
+            }
+        }
+        return -1;
+    }
     
     
 

@@ -217,6 +217,7 @@ public class Krat extends Robot{
         ///// COMMS FUNCTIONS /////
          
         // Update symmetry info.
+        // TODO: Should this be rc.getRoundNum()?
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
@@ -233,6 +234,13 @@ public class Krat extends Robot{
                     break;
                 case SqueakingComms.ASSIGNMENT_REQUEST_MESSAGE_TYPE:
                     bratsWaitingForAssignment.add(msg.getSenderID());
+                    break;
+                case SqueakingComms.CHEESE_MINE_INFO_MESSAGE_TYPE:
+                    int sectorIdUpdated = squeakingComms.processCheeseMineInfo(message);
+                    Util.addToIndicatorString("New cheese mine info " + Util.getSectorCheeseMineLoc(sectorIdUpdated) + " from id " + msg.getSenderID() + " info: " + cheeseMineInfos[sectorIdUpdated]);
+                    if(sectorIdUpdated != -1){
+                        cheeseMinesWithNewInfo.add(sectorIdUpdated);
+                    }
                     break;
             }
         }
@@ -273,6 +281,7 @@ public class Krat extends Robot{
         sharedComms.writeMySectorInfoTab(currentSectorTab);
         prevRoundSectorInfoTab = currentSectorTab;
         Util.addToIndicatorString("Wrote tab: " + currentSectorTab);
+        sharedComms.writeCheeseMineInfo(cheeseMinesWithNewInfo);
 
         // Check for dead krats.
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
@@ -339,7 +348,7 @@ public class Krat extends Robot{
         for(int i = 0; i < kcm; i++){
             int sectorId = cheeseMineSectors.pop_front();
             MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
-            logString += ", CMS: " + i + "->" + cheeseMineLoc;
+            logString += ", CMS: " + i + "->" + cheeseMineLoc + ", " + cheeseMineInfos[sectorId];
             cheeseMineSectors.add(sectorId);
         }
         Util.log(logString);
