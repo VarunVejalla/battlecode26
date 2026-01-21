@@ -10,7 +10,6 @@ public class SqueakingComms {
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
-    static final int COMBAT_INFO_MESSAGE_TYPE = 4;
     static int SQUEAK_CODE;
 
     // Sector exploration constants.
@@ -202,50 +201,5 @@ public class SqueakingComms {
 
     public int removeSqueakCode(int received) {
         return received >> Constants.CODE_BITS;
-    }
-
-    public void sendCombatInfo(int enemyPolar, int friendlyPolar,
-                           int enemyCount, int friendlyCount,
-                           int degree) throws GameActionException {
-        // Clamp everything to field sizes
-        enemyPolar &= 0x3F;
-        friendlyPolar &= 0x3F;
-
-        if (enemyCount < 0) enemyCount = 0;
-        if (enemyCount > 15) enemyCount = 15;
-        if (friendlyCount < 0) friendlyCount = 0;
-        if (friendlyCount > 15) friendlyCount = 15;
-
-        if (degree < 0) degree = 0;
-        if (degree > 3) degree = 3;
-
-        int[] data = new int[] {
-            COMBAT_INFO_MESSAGE_TYPE,
-            enemyPolar,
-            friendlyPolar,
-            enemyCount,
-            friendlyCount,
-            degree
-        };
-        int[] bits = new int[] {
-            MESSAGE_TYPE_NUM_BITS,
-            6, 6, 4, 4, 2
-        };
-
-        int message = constructMessage(data, bits);
-        squeakEncoded(message);
-    }
-
-    public int[] processCombatInfo(int payload) {
-        int bit = MESSAGE_TYPE_NUM_BITS;
-
-        int enemyPolar = extractMessage(payload, bit, 6); bit += 6;
-        int friendlyPolar = extractMessage(payload, bit, 6); bit += 6;
-        int enemyCount = extractMessage(payload, bit, 4); bit += 4;
-        int friendlyCount = extractMessage(payload, bit, 4); bit += 4;
-        int degree = extractMessage(payload, bit, 2);
-
-        // return {enemyPolar, friendlyPolar, enemyCount, friendlyCount, degree}
-        return new int[] { enemyPolar, friendlyPolar, enemyCount, friendlyCount, degree };
     }
 }

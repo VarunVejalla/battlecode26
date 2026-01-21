@@ -512,7 +512,6 @@ public class Brat extends Robot {
         // If we are NOT action ready, we can't throw anyway. But we *can* turn to line up future throw.
         // Your engine: turning is separate from throwing and consumes the turn's "movement readiness" usually.
         // We'll only turn if movementReady; throwing requires actionReady.
-        boolean actionReady = rc.isActionReady();
         boolean moveReady = rc.isMovementReady();
 
         int heldRounds = (ratnapStart >= 0) ? (rc.getRoundNum() - ratnapStart) : 0;
@@ -524,7 +523,7 @@ public class Brat extends Robot {
             Direction d = plannedThrowDir;
             plannedThrowDir = null; // clear no matter what
 
-            if (actionReady && rc.canThrowRat() && wouldThrowHitUseful(d)) {
+            if (rc.canThrowRat() && wouldThrowHitUseful(d)) {
                 rc.throwRat();
                 ratnapStart = -1;
                 return true;
@@ -532,19 +531,21 @@ public class Brat extends Robot {
             // If not useful (or can't throw), fall through and continue scan / panic.
         }
 
-        if(actionReady){
-            Direction[] candidates = Direction.values();
+        if(rc.canThrowRat()){
+            // Direction dirBackwards = rc.getLocation().directionTo(findNearestKrat(null));
+            // Direction[] candidates = Util.closeDirections(dirBackwards);
+            Direction[] candidates = Direction.allDirections();
             for(Direction candDirection: candidates){
-
                 if(rc.getDirection() == candDirection || rc.canTurn(candDirection)){
                     if(wouldThrowHitUseful(candDirection)){
-                        if(rc.getDirection() != candDirection) rc.turn(candDirection);
+                        if(rc.getDirection() != candDirection) {
+                            rc.turn(candDirection);
+                        }
                         rc.throwRat();
                         ratnapStart = -1;
                         return true;
                     }
                 }
-                // if(wouldThrowHitUseful(candDirection) && rc)
             }
         }
         
@@ -555,7 +556,7 @@ public class Brat extends Robot {
         throwScanStep = (throwScanStep + 1) & 3;
 
         if (rc.getDirection() == candidate) {
-            if (actionReady && rc.canThrowRat() && wouldThrowHitUseful(candidate)) {
+            if (rc.canThrowRat() && wouldThrowHitUseful(candidate)) {
                 rc.throwRat();
                 ratnapStart = -1;
                 return true;
@@ -571,7 +572,7 @@ public class Brat extends Robot {
 
         // 3) Panic rule: if held > 7 rounds, throw "somewhere" away from our king rat.
         //    Prefer a direction that is as close as possible to opposite-from-king AND has a valid landing lane.
-        if (heldRounds > 7 && actionReady && rc.canThrowRat()) {
+        if (heldRounds > 7 && rc.canThrowRat()) {
             Direction panicDir = choosePanicThrowDirOppositeKing();
             if (panicDir != null) {
                 // If not facing, we cannot both turn+throw in same round (per your constraint).
