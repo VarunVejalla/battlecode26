@@ -815,10 +815,10 @@ public class Brat extends Robot {
         updateNearbyRobots(); // 200 bytecode
 
         combatSqueaking.tick();
-        if (combatSqueaking.enemyCom == null) {
+        if (combatSqueaking.respondEnemyCom == null) {
             Util.addToIndicatorString("ec:null");
         } else {
-            Util.addToIndicatorString("ec:"+combatSqueaking.enemyCom);
+            Util.addToIndicatorString("ec:"+combatSqueaking.respondEnemyCom);
         }
         
 
