@@ -664,7 +664,9 @@ public class CombatController {
 
         if (dmg <= 0) return false;
 
-        if (dmg >= 50) {
+        double cheeseCoolDown = .01 * rc.getRawCheese();
+        // && (rc.getMovementCooldownTurns() - brat.prevMovementCooldown) < (30 + cheeseCoolDown)
+        if (dmg >= 50 ) {
             brat.mode = Mode.RUN_AWAY_FROM_CAT;
             brat.last_seen_cat = 0;
             return false;

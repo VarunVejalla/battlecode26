@@ -72,6 +72,7 @@ public class Brat extends Robot {
     boolean detouringToMine = false;
     int detourMineSector = -1;
     MapLocation resumeExploreTarget = null;
+    int prevMovementCooldown = -1;
 
     // Small local cache: last time *this* Brat had a mine center in vision.
     // (We do not attempt a global per-mine timestamp table to stay bytecode-cheap.)
@@ -763,6 +764,7 @@ public class Brat extends Robot {
         }
         
         combat.handleUnseenBabyRatDamage();
+        prevMovementCooldown = rc.getMovementCooldownTurns();
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
