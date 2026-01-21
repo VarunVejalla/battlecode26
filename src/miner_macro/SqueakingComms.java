@@ -10,16 +10,24 @@ public class SqueakingComms {
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
+    static final int CHEESE_MINE_INFO_MESSAGE_TYPE = 4;
     static int SQUEAK_CODE;
 
     // Sector exploration constants.
     static final int SECTOR_ID_NUM_BITS = 8; // up to 256 sectors (actual is 144)
     static final int SECTOR_LOC_IDX_NUM_BITS = 5; // up to 32 locations per sector (actual is 25)
     static final int EXPLORED_SECTOR_VAL = (1 << SECTOR_LOC_IDX_NUM_BITS) - 1; // All bits 1s for loc idx indicates explored sector with no cheese mine.
+
     // Assignment constants.
     static final int BRAT_ASSIGNMENT_NUM_BITS = 1; // Change this if we add more assignments.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS + Constants.CODE_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_MOD = 1 << (BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS - 1);
+
+    // Cheese mine info constants.
+    static final int CHEESE_MINE_TYPE_NUM_BITS = 1;
+    static final int CHEESE_MINE_NEEDS_HELP = 0;
+    static final int CHEESE_MINE_RECEIVED_DEPOSIT = 1;
+    static final int ROUND_NUM_NUM_BITS = 11; // Up to round 2048.
 
     static RobotController rc;
     static Robot robot;
@@ -34,14 +42,15 @@ public class SqueakingComms {
         }
     }
 
-    /* SQUEAKING FUNCTIONS (10 bits) */
-
     public int constructMessage(int[] data, int[] bitcounts) {
         int message = 0;
         int shift = 0;
         for (int i = 0; i < data.length; i++) {
             message |= (data[i] << shift);
             shift += bitcounts[i];
+        }
+        if(shift + Constants.CODE_BITS > 32) {
+            Util.logError("Constructed message exceeds 32 bits: " + message);
         }
         return message;
     }
@@ -182,6 +191,35 @@ public class SqueakingComms {
         }
 
         return null;
+    }
+
+    public void sendCheeseMineInfo(int sectorId) {
+        int[] messageData = {
+            CHEESE_MINE_INFO_MESSAGE_TYPE,
+            sectorId,
+            robot.cheeseMineInfos[sectorId].getCode(),
+            robot.lastRoundUpdatedCheeseMineInfos[sectorId]
+        };
+        int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS, CHEESE_MINE_TYPE_NUM_BITS, ROUND_NUM_NUM_BITS};
+        int message = constructMessage(messageData, messageBitCounts);
+        Util.addToIndicatorString("Squeaking cheese mine info: " + message);
+        squeakEncoded(message);
+    }
+
+    public int processCheeseMineInfo(int message) {
+        int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
+        int cheeseMineType = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS, CHEESE_MINE_TYPE_NUM_BITS);
+        int updateRoundNum = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS + CHEESE_MINE_TYPE_NUM_BITS, ROUND_NUM_NUM_BITS);
+
+        // Only consider the info if its more updated than what you have.
+        if(updateRoundNum > robot.lastRoundUpdatedCheeseMineInfos[sectorId] || (updateRoundNum == robot.lastRoundUpdatedCheeseMineInfos[sectorId] && cheeseMineType == CHEESE_MINE_NEEDS_HELP)) {
+            robot.lastRoundUpdatedCheeseMineInfos[sectorId] = updateRoundNum;
+            robot.cheeseMineInfos[sectorId] = CheeseMineInfo.fromCode(cheeseMineType);
+            robot.cheeseMineInfosNotGloballyUpdated[sectorId] = true;
+            return sectorId;
+        }
+
+        return -1;
     }
 
     public boolean squeakEncoded(int message) {

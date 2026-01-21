@@ -26,8 +26,6 @@ enum LocationType {
 
 public class Brat extends Robot {
 
-    // MapLocation[] targetLocations;
-
     MapLocation targetLocation;
     LocationType targetLocationType;
     Mode mode;
@@ -72,6 +70,8 @@ public class Brat extends Robot {
 
     int[] lastRoundDirectionSeen = new int[9];
 
+    // MinerStuff minerStuff;
+
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -79,6 +79,7 @@ public class Brat extends Robot {
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
         newSectorInfos = new ArrayList(10); // 50 bytecode.
         lastRequestSentRound = rc.getRoundNum();
+        // minerStuff = new MinerStuff(rc, this);
     }
 
     // if it has been 10 rounds since you have last seen a cat, 
@@ -99,7 +100,6 @@ public class Brat extends Robot {
             mode = Mode.EXPLORING;
         }
     }
-
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
     public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
@@ -844,7 +844,6 @@ public class Brat extends Robot {
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
-
         }
 
         if(mode == Mode.RUN_AWAY_FROM_CAT){
@@ -1045,6 +1044,24 @@ public class Brat extends Robot {
                         rc.turn(rc.getDirection().rotateRight().rotateRight());
                     }
                 }
+                int cheeseMineSectorId = Util.getSectorIdFromLocation(targetCheeseMine);
+                if(nearbyEnemies[0] != null) {
+                    cheeseMineInfos[cheeseMineSectorId] = CheeseMineInfo.NEEDS_HELP;
+                    lastRoundUpdatedCheeseMineInfos[cheeseMineSectorId] = rc.getRoundNum();
+                    Util.addToIndicatorString("CHEESE MINE NEEDS HELP");
+                    if(!cheeseMineInfosNotGloballyUpdated[cheeseMineSectorId]) {
+                        cheeseMineInfosNotGloballyUpdated[cheeseMineSectorId] = true;
+                        cheeseMinesWithNewInfo.add(cheeseMineSectorId);
+                    }
+                } else if(lastRoundUpdatedCheeseMineInfos[cheeseMineSectorId] < rc.getRoundNum() - 5) {
+                    cheeseMineInfos[cheeseMineSectorId] = CheeseMineInfo.IS_SAFE;
+                    lastRoundUpdatedCheeseMineInfos[cheeseMineSectorId] = rc.getRoundNum();
+                    Util.addToIndicatorString("CHEESE MINE IS SAFE");
+                    if(!cheeseMineInfosNotGloballyUpdated[cheeseMineSectorId]) {
+                        cheeseMineInfosNotGloballyUpdated[cheeseMineSectorId] = true;
+                        cheeseMinesWithNewInfo.add(cheeseMineSectorId);
+                    }
+                }
             } else {
                 nav.goTo(targetCheeseMine, NavigationMode.BUGNAV);
             }
@@ -1068,7 +1085,8 @@ public class Brat extends Robot {
 
             boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
             int newSectorInfoIdx = getNewSectorInfo(false);
-            if(newSymmetryInfo || newSectorInfoIdx != -1) {
+            int newCheeseMineInfoIdx = getNewCheeseMineInfo(false);
+            if(newSymmetryInfo || newSectorInfoIdx != -1 || newCheeseMineInfoIdx != -1) {
                 mode = Mode.RETURNING_WITH_INFO;
                 Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
             } else {
@@ -1087,7 +1105,8 @@ public class Brat extends Robot {
         // If returning with symmetry info but that info is already known, switch back to exploring
         boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
         int newSectorInfoIdx = getNewSectorInfo(false);
-        if(!newSymmetryInfo && newSectorInfoIdx == -1) {
+        int newCheeseMineInfoIdx = getNewCheeseMineInfo(false);
+        if(!newSymmetryInfo && newSectorInfoIdx == -1 && newCheeseMineInfoIdx== -1) {
             mode = Mode.EXPLORING;
             popLocation();
             if(targetLocationType == LocationType.CHEESE_MINE) {
@@ -1111,11 +1130,17 @@ public class Brat extends Robot {
                         } else {
                             squeakingComms.sendSectorExplored(newSectorInfoIdx);
                         }
+                    } else {
+                        newCheeseMineInfoIdx = getNewCheeseMineInfo(true);
+                        if(newCheeseMineInfoIdx != -1) {
+                            squeakingComms.sendCheeseMineInfo(newCheeseMineInfoIdx);
+                            cheeseMineInfosNotGloballyUpdated[newCheeseMineInfoIdx] = false;
+                        }
                     }
                 }
 
                 // Indicates that we're done sending symmetry info / sector info
-                if(getNewSectorInfo(false) == -1) {
+                if(getNewSectorInfo(false) == -1 && getNewCheeseMineInfo(false) == -1) {
                     mode = Mode.EXPLORING;
                     popLocation();
                     if(targetLocationType == LocationType.CHEESE_MINE) {
@@ -1209,6 +1234,13 @@ public class Brat extends Robot {
             return false;
         } else if (centerRobot != null && centerRobot.team == oppTeam) {
             ignoringCheeseMines[sectorId] = 0;
+            // Mark cheese mine as unsafe
+            cheeseMineInfos[sectorId] = CheeseMineInfo.NEEDS_HELP;
+            lastRoundUpdatedCheeseMineInfos[sectorId] = rc.getRoundNum();
+            if(!cheeseMineInfosNotGloballyUpdated[sectorId]) {
+                cheeseMineInfosNotGloballyUpdated[sectorId] = true;
+                cheeseMinesWithNewInfo.add(sectorId);
+            }
             return true;
         }
 

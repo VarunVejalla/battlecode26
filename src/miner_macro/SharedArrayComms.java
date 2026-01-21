@@ -55,6 +55,14 @@ public class SharedArrayComms {
     static final int SECTOR_INFO_UNEXPLORED = 0;
     static final int SECTOR_INFO_EXPLORED = 0b11111;
 
+    static final int CHEESE_MINE_DEPOSIT_INFO_OFFSET = (SECTOR_INFO_BUFFER_START_IDX + SECTOR_INFO_NUM_SECTORS_PER_TAB / NUM_SECTORS_PER_INT) * BITS_PER_ENTRY; // After sector info buffer
+    static final int CHEESE_MINE_SECTOR_NUM_BITS = 8; // Up to 256 sectors
+    static final int CHEESE_MINE_TYPE_NUM_BITS = 1;
+    static final int CHEESE_MINE_NEEDS_HELP = 0;
+    static final int CHEESE_MINE_RECEIVED_DEPOSIT = 1;
+    static final int CHEESE_MINE_ROUND_NUM_BITS = 11; // Up to round 2048
+    static final int NUM_CHEESE_MINES_UPDATED = 3;
+
     static final int SYMMETRY_BUFFER_IDX_0 = 637 / BITS_PER_ENTRY;
     static final int SYMMETRY_BUFFER_MASK_0 = 0b0000000100;
     static final int SYMMETRY_BUFFER_IDX_1 = 638 / BITS_PER_ENTRY;
@@ -208,6 +216,45 @@ public class SharedArrayComms {
             sectorId += 2;
         }
     }
+
+    // TODO: If we have multiple krats, don't overwrite each other's cheese mine info.
+    public void writeCheeseMineInfo(IntLinkedList cheeseMinesWithNewInfo) {
+        for(int i = 0; i < NUM_CHEESE_MINES_UPDATED; i++) {
+            // If it's already been globally updated, skip it.
+            int sectorId = robot.getNewCheeseMineInfo(true);
+
+            int offset = CHEESE_MINE_DEPOSIT_INFO_OFFSET + i * (CHEESE_MINE_SECTOR_NUM_BITS + CHEESE_MINE_TYPE_NUM_BITS + CHEESE_MINE_ROUND_NUM_BITS);
+            if(sectorId == -1) {
+                writeBits(offset, CHEESE_MINE_SECTOR_NUM_BITS, 0);
+            } else {
+                writeBits(offset, CHEESE_MINE_SECTOR_NUM_BITS, sectorId + 1); // +1 since 0 means no info
+                int type = (robot.cheeseMineInfos[sectorId] == CheeseMineInfo.NEEDS_HELP) ? CHEESE_MINE_NEEDS_HELP : CHEESE_MINE_RECEIVED_DEPOSIT;
+                writeBits(offset + CHEESE_MINE_SECTOR_NUM_BITS, CHEESE_MINE_TYPE_NUM_BITS, type);
+                int roundNum = robot.lastRoundUpdatedCheeseMineInfos[sectorId];
+                writeBits(offset + CHEESE_MINE_SECTOR_NUM_BITS + CHEESE_MINE_TYPE_NUM_BITS, CHEESE_MINE_ROUND_NUM_BITS, roundNum);
+                robot.cheeseMineInfosNotGloballyUpdated[sectorId] = false;
+            }
+        }
+    }
+
+    public void readCheeseMineInfo() {
+        for(int i = 0; i < NUM_CHEESE_MINES_UPDATED; i++) {
+            int offset = CHEESE_MINE_DEPOSIT_INFO_OFFSET + i * (CHEESE_MINE_SECTOR_NUM_BITS + CHEESE_MINE_TYPE_NUM_BITS + CHEESE_MINE_ROUND_NUM_BITS);
+            int sectorId = readBits(offset, CHEESE_MINE_SECTOR_NUM_BITS) - 1; // -1 since 0 means no info
+            if(sectorId == -1) {
+                continue;
+            }
+            int type = readBits(offset + CHEESE_MINE_SECTOR_NUM_BITS, CHEESE_MINE_TYPE_NUM_BITS);
+            int roundNum = readBits(offset + CHEESE_MINE_SECTOR_NUM_BITS + CHEESE_MINE_TYPE_NUM_BITS, CHEESE_MINE_ROUND_NUM_BITS);
+            if(roundNum > robot.lastRoundUpdatedCheeseMineInfos[sectorId] || (roundNum == robot.lastRoundUpdatedCheeseMineInfos[sectorId] && type == CHEESE_MINE_NEEDS_HELP)) {
+                robot.lastRoundUpdatedCheeseMineInfos[sectorId] = roundNum;
+                robot.cheeseMineInfos[sectorId] = CheeseMineInfo.fromCode(type);
+                robot.cheeseMineInfosNotGloballyUpdated[sectorId] = false;
+                Util.addToIndicatorString("Global info, CM at " + Util.getSectorCheeseMineLoc(sectorId) + ", round " + roundNum + ", info " + robot.cheeseMineInfos[sectorId]);
+            }
+        }
+    }
+
 
     // Symmetry functions
 
