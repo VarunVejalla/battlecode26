@@ -6,8 +6,8 @@ public class CombatSqueaking {
 
     public static final int MAX_DEGREE = 3;
 
-    public static final int FRIEND_REPORT_TTL = 6;     // how long friendly-reported fights are considered active
-    public static final int ENEMY_SQUEAK_TTL  = 4;     // how long enemy squeak-only signal is considered active
+    public static final int FRIEND_REPORT_TTL = 2;     // how long friendly-reported fights are considered active
+    public static final int ENEMY_SQUEAK_TTL  = 2;     // how long enemy squeak-only signal is considered active
 
     public static final int ENEMY_CLUSTER_R2 = 25;     // radius 5
 
