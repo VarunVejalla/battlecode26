@@ -730,6 +730,8 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
         super.run();
 
+        nav.defaultDisallowedDirections = new Direction[0];
+
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             runWaitingForAssignmentLogic();
         }
@@ -791,7 +793,6 @@ public class Brat extends Robot {
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
-
         }
 
         if(mode == Mode.RUN_AWAY_FROM_CAT){

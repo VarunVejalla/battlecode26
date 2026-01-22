@@ -13,6 +13,7 @@ public class Navigation {
 
     Bugnav bugnav;
     boolean allowTurning = true;
+    Direction[] defaultDisallowedDirections = new Direction[0];
 
     public Navigation(RobotController rc, Robot robot) {
         this.rc = rc;
@@ -44,7 +45,7 @@ public class Navigation {
     }
 
     public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
-        goTo(target, mode, new Direction[0]);
+        goTo(target, mode, defaultDisallowedDirections);
     }
 
     public boolean circle(MapLocation center, int minDist, int maxDist) throws GameActionException {

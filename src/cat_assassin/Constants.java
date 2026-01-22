@@ -76,4 +76,5 @@ public class Constants {
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
 
     static final int CAT_TURNING_NUM_ROUNDS = 8;
+    static final int TIME_TO_IGNORE_CATS = 50;
 }
