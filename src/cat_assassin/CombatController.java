@@ -697,16 +697,4 @@ public class CombatController {
         return false;
     }
 
-    public void placeCatTrap() throws GameActionException {
-        for(Direction dir : Direction.values()) {
-            MapLocation adjLoc = brat.myLoc.add(dir);
-            if(!rc.onTheMap(adjLoc)) continue;
-            int adjIdx = Util.getMapLocationAsInt(adjLoc);
-            if(brat.localMapInfos[adjIdx] == null) continue;
-            if(!brat.localMapInfos[adjIdx].catLoc) continue;
-            if(!rc.canPlaceCatTrap(adjLoc)) continue;
-            rc.placeCatTrap(adjLoc);
-            return;
-        }
-    }
 }

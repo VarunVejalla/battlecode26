@@ -77,4 +77,6 @@ public class Constants {
 
     static final int CAT_TURNING_NUM_ROUNDS = 8;
     static final int TIME_TO_IGNORE_CATS = 50;
+    static final int CAT_TRAP_STALE_NUM_ROUNDS = 100;
+    static final int NUM_ROUNDS_UNTIL_CAT_CONSIDERED_DEAD = 100;
 }

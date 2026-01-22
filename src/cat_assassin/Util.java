@@ -314,6 +314,10 @@ public class Util {
     }
 
     public static void log(String str) {
+        if(rc.getTeam() == Team.A) {
+            System.out.println(str);
+        }
+
         // if(rc.getType() == UnitType.RAT_KING) {
         //     System.out.println(str);
         // }
@@ -322,7 +326,7 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        System.out.println(str);
+        // System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {

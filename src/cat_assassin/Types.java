@@ -12,13 +12,13 @@ class LocalMapInfo {
     MapInfo mapInfo;
     int symInfo;
     int state; // Used in bugnav
-    boolean catLoc;
+    int catTrapPlacedRound = -1;
+    int catLoc = -1;
 
     public LocalMapInfo(MapInfo mapInfo, int symInfo, int state) {
-        this.mapInfo = mapInfo;
         this.symInfo = symInfo;
         this.state = state;
-        this.catLoc = false;
+        this.mapInfo = mapInfo;
     }
 }
 
@@ -98,6 +98,84 @@ final class IntLinkedList {
         return val;
     }
 }
+
+class IntPair {
+    int first;
+    int second;
+
+    public IntPair(int first, int second) {
+        this.first = first;
+        this.second = second;
+    }
+}
+
+final class IntPairLinkedList {
+    private static final class IntPairLinkedListNode {
+        IntPair val;
+        IntPairLinkedListNode next;
+        
+        IntPairLinkedListNode(IntPair v, IntPairLinkedListNode n) {
+            val = v;
+            next = n;
+        }
+    }
+    
+    private IntPairLinkedListNode head;
+    private IntPairLinkedListNode tail;
+    private int sz;
+
+    public IntPairLinkedList() {
+        head = null;
+        tail = null;
+        sz = 0;
+    }
+
+    public void add(int v, int v2) {
+        IntPairLinkedListNode n = new IntPairLinkedListNode(new IntPair(v, v2), null);
+        if (tail == null) {
+            head = tail = n;
+        } else {
+            tail.next = n;
+            tail = n;
+        }
+        sz++;
+    }
+
+    public int size() {
+        return sz;
+    }
+
+    // Pops like a queue.
+    public IntPair pop_front() {
+        if (head == null) {
+            Util.logError("Attempting to pop from an empty list");
+            return null;
+        }
+        IntPair val = head.val;
+        head = head.next;
+        if (head == null) {
+            tail = null;
+        }
+        sz--;
+        return val;
+    }
+
+    // Loops through to find.
+    public IntPair getByKey(int first) {
+        if (head == null) {
+            return null;
+        }
+        IntPairLinkedListNode curr = head;
+        while(curr != null) {
+            if (curr.val.first == first) {
+                return curr.val;
+            }
+            curr = curr.next;
+        }
+        return null;
+    }
+}
+
 
 final class ArrayList {
     int[] data;

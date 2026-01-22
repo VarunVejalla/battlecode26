@@ -6,6 +6,7 @@ import battlecode.common.GameConstants;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
+import battlecode.common.TrapType;
 import battlecode.common.UnitType;
 
 class ChasingCatInfo {
@@ -76,6 +77,7 @@ public class CatLogic {
     }
 
     public void updateModes(RobotInfo[] nearbyCats) throws GameActionException {
+        Util.logBytecode("Update modes start");
         if(chasingCat != null && chasingCat.catInfo != null && rc.canSenseRobot(chasingCat.catInfo.getID())) {
             RobotInfo newInfo = rc.senseRobot(chasingCat.catInfo.getID());
             if(newInfo.getLocation().equals(chasingCat.catInfo.getLocation()) && !newInfo.getDirection().equals(chasingCat.catInfo.getDirection())) {
@@ -99,6 +101,8 @@ public class CatLogic {
             }
         }
 
+        Util.logBytecode("After first if");
+
         // Run away from cats logic.
         for(RobotInfo cat: nearbyCats){
             if(cat == null) {
@@ -112,9 +116,9 @@ public class CatLogic {
                     continue;
                 }
 
-                Util.addToIndicatorString("Oh hell nah");
+                Util.addToIndicatorString("OHN");
                 if(runningFromCat != null && cat.getID() == runningFromCat.catInfo.getID()) {
-                    Util.addToIndicatorString("Was alr running");
+                    Util.addToIndicatorString("WAR");
                     // Check if the cat started turning (entered attack mode).
                     if(runningFromCat.catInfo.getDirection() != cat.getDirection() && runningFromCat.catInfo.getLocation().equals(cat.getLocation())) {
                         if(runningFromCat.catTurningStartRound == -1) {
@@ -150,6 +154,8 @@ public class CatLogic {
             }
         }
 
+        Util.logBytecode("After first loop");
+
         if(brat.mode != Mode.CHASING_CAT) {
             for(RobotInfo cat : nearbyCats){
                 if(cat == null) {
@@ -168,6 +174,8 @@ public class CatLogic {
                 }
             }
         }
+
+        Util.logBytecode("After check chasing");
 
         if(brat.mode == Mode.RUN_AWAY_FROM_CAT) {
             if(rc.canSenseRobot(runningFromCat.catInfo.getID())) {
@@ -188,6 +196,8 @@ public class CatLogic {
                 }
             }
         }
+
+        Util.logBytecode("After check running");
 
         // Chase cats logic.
         if(brat.mode == Mode.EXPLORING || brat.mode == Mode.MINING || brat.mode == Mode.CHASING_CAT) {
@@ -217,6 +227,8 @@ public class CatLogic {
             }
         }
 
+        Util.logBytecode("After chasing loop");
+
         for(RobotInfo cat : nearbyCats) {
             if(cat == null) {
                 break;
@@ -237,6 +249,8 @@ public class CatLogic {
             knownCats[bestIdx] = cat;
             knownCatsLastRound[bestIdx] = rc.getRoundNum();
         }
+
+        Util.logBytecode("After direction loop");
 
         Direction[] defaultDisallowedDirections = new Direction[8];
         int numDisallowed = 0;
@@ -262,13 +276,13 @@ public class CatLogic {
         }
         brat.nav.defaultDisallowedDirections = finalDisallowed;
 
+        Util.logBytecode("End");
     }
 
     // If directly in cat's path, need to move out asap.
     // In general try to navigate to a safe square.
     public void runAwayFromCat() throws GameActionException{
         Util.addToIndicatorString("running!");     
-        // TODO: should this block be here?
         if(runningFromCat == null){
             Util.logError("How is this even here?? RAC");
             brat.mode = Mode.EXPLORING;
@@ -289,7 +303,8 @@ public class CatLogic {
         // If cat is turning, just move away normally.
         // Otherwise its moving forwards, so try to move to a safe square.
         MapLocation catPredLocation = getPredictedCatLocation(runningFromCat.catInfo, runningFromCat.lastSeen);
-        if(runningFromCat.catTurningStartRound == -1) {
+        // if(runningFromCat.catTurningStartRound == -1 && runningFromCat.catInfo.direction != Direction.CENTER) {
+        if(false) {
             // Get behind cat.
             MapLocation targetLoc = null;
             int bestDist = Integer.MAX_VALUE;
@@ -383,8 +398,6 @@ public class CatLogic {
                     goToSafeChasing(chasingCat.catInfo.getLocation().translate(optimalRelLoc.x, optimalRelLoc.y), chasingCat.catInfo.getLocation(), catDirectionPrediction, chasingCat.catInfo.chirality);
                 }
             } else {
-                // TODO: Squeak the location of the cat (if it didn't stay still last turn and isn't turning).
-
                 // Try attacking the cat
                 MapLocation catPredLocation = getPredictedCatLocation(chasingCat.catInfo, chasingCat.lastSeen);
                 Util.addToIndicatorString("D");
@@ -516,8 +529,6 @@ public class CatLogic {
         return catPredLocation;
     }
 
-    // TODO: Pick up cat traps if that cat has died.
-
     public boolean catCanSeeMeInOneTurn(MapLocation myLoc, MapLocation catLoc, Direction catDir, int chirality) {
         // Copied from engine code.
         // if (this.chirality == 0)
@@ -527,7 +538,6 @@ public class CatLogic {
         Direction[] testDirs = {
             catDir,
             (chirality == 0) ? catDir.rotateRight() : catDir.rotateLeft(),
-            // (chirality == 0) ? catDir.rotateRight().rotateRight() : catDir.rotateLeft().rotateLeft()
         };
 
         for(Direction dir : testDirs) {
@@ -590,6 +600,48 @@ public class CatLogic {
 
         catIDsToIgnore[bestIdx] = catID;
         roundsToIgnoreCatID[bestIdx] = rc.getRoundNum() + Constants.TIME_TO_IGNORE_CATS;
+    }
+
+    // Trapping logic
+    public boolean isCatProbablyStillAlive(int id) {
+        for(int i = 0; i < knownCats.length; i++) {
+            if(knownCats[i] != null && knownCats[i].getID() == id) {
+                return rc.getRoundNum() <= (knownCatsLastRound[i] + Constants.NUM_ROUNDS_UNTIL_CAT_CONSIDERED_DEAD);
+            }
+        }
+        return false;
+    }
+
+    public void placeCatTrap() throws GameActionException {
+        for(Direction dir : Direction.values()) {
+            MapLocation adjLoc = brat.myLoc.add(dir);
+            if(!rc.canPlaceCatTrap(adjLoc)) continue;
+            int adjIdx = Util.getMapLocationAsInt(adjLoc);
+            if(brat.localMapInfos[adjIdx] == null) continue;
+            if(brat.localMapInfos[adjIdx].catLoc == -1) continue;
+            if(!isCatProbablyStillAlive(brat.localMapInfos[adjIdx].catLoc)) continue;
+            rc.placeCatTrap(adjLoc);
+            return;
+        }
+    }
+
+    public void pickUpStaleCatTrap() throws GameActionException {
+        if(!rc.isCooperation()) {
+            return;
+        }
+        for(Direction dir : Direction.values()) {
+            MapLocation adjLoc = brat.myLoc.add(dir);
+            if(!rc.onTheMap(adjLoc)) continue;
+            if(!rc.canRemoveCatTrap(adjLoc)) continue;
+            if(!rc.canSenseLocation(adjLoc)) continue;
+            int adjIdx = Util.getMapLocationAsInt(adjLoc);
+            if(brat.localMapInfos[adjIdx] == null) continue;
+            if(brat.localMapInfos[adjIdx].catTrapPlacedRound == -1) continue;
+            Util.log("Considering picking up cat trap at " + adjLoc + " placed at round " + brat.localMapInfos[adjIdx].catTrapPlacedRound);
+            if(rc.getRoundNum() - brat.localMapInfos[adjIdx].catTrapPlacedRound > Constants.CAT_TRAP_STALE_NUM_ROUNDS) {
+                rc.removeCatTrap(adjLoc);
+            }
+        }
     }
 
 }

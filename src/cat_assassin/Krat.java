@@ -361,14 +361,14 @@ public class Krat extends Robot{
 
         int kcm = cheeseMineSectors.size();
         Util.addToIndicatorString("KCM: " + kcm);
-        String logString = "KCM: " + kcm;
-        for(int i = 0; i < kcm; i++){
-            int sectorId = cheeseMineSectors.pop_front();
-            MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
-            logString += ", CMS: " + i + "->" + cheeseMineLoc;
-            cheeseMineSectors.add(sectorId);
-        }
-        Util.log(logString);
+        // String logString = "KCM: " + kcm;
+        // for(int i = 0; i < kcm; i++){
+        //     int sectorId = cheeseMineSectors.pop_front();
+        //     MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
+        //     logString += ", CMS: " + i + "->" + cheeseMineLoc;
+        //     cheeseMineSectors.add(sectorId);
+        // }
+        // Util.log(logString);
     }
 
     public void runSpawningLogic() throws GameActionException {

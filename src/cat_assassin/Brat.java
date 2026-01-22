@@ -219,6 +219,14 @@ public class Brat extends Robot {
                 is_new_info = false;
             }
 
+            if(mi.getTrap() == TrapType.CAT_TRAP) {
+                if(localMapInfos[mapLocIdx].catTrapPlacedRound == -1) {
+                    localMapInfos[mapLocIdx].catTrapPlacedRound = rc.getRoundNum();
+                }
+            } else {
+                localMapInfos[mapLocIdx].catTrapPlacedRound = -1;
+            }
+
             // Check for any new symmetry info.
             if(is_new_info && scanForSymmetry) {
                 // symLoc = Util.applySymmetry(mapLoc, sym);
@@ -647,7 +655,7 @@ public class Brat extends Robot {
                 int catMapIdx = Util.getMapLocationAsInt(ri.getLocation());
                 if(localMapInfos[catMapIdx] == null)
                     localMapInfos[catMapIdx] = new LocalMapInfo(null, -1, 0);
-                localMapInfos[catMapIdx].catLoc = true;
+                localMapInfos[catMapIdx].catLoc = ri.getID();
                 cats += 1;
             } else if (ri.getTeam() == myTeam) {
                 if (ri.type == UnitType.RAT_KING) {
@@ -730,6 +738,8 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
         super.run();
 
+        Util.logBytecode("Run start");
+
         nav.defaultDisallowedDirections = new Direction[0];
 
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
@@ -741,13 +751,18 @@ public class Brat extends Robot {
         tryPickupAdjacentCheese(); // 250 bytecode
 
         Util.addToIndicatorString("Initial targetLoc: " + targetLocation);
+
+        Util.logBytecode("Before sensing");
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+        Util.logBytecode("After sensing");
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
         boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
         updateLocalMap(nearLocInfos, scanForSymmetry);
 
+        Util.logBytecode("Before sensing 2");
         updateNearbyRobots(); // 200 bytecode
+        Util.logBytecode("After sensing 2");
 
         boolean movedWhileAttacking = combat.attackLogic();
         if (movedWhileAttacking) return;
@@ -765,7 +780,7 @@ public class Brat extends Robot {
             }
         }
 
-        Util.addToIndicatorString("NC: " + rc.senseNearbyRobots(rc.getType().visionConeRadiusSquared, Team.NEUTRAL).length);
+        Util.logBytecode("Before updating");
         catLogic.updateModes(nearbyCats);
 
         Util.addToIndicatorString(mode.toString());
@@ -779,6 +794,7 @@ public class Brat extends Robot {
             targetLocation = null;
         }
 
+        Util.logBytecode("A");
         if(mode == Mode.CHASING_CAT) {
             catLogic.chaseCat();
         }
@@ -787,6 +803,7 @@ public class Brat extends Robot {
             runMiningLogic();
         }
 
+        Util.logBytecode("A");
         if (mode == Mode.DEPOSITING) {
             runDepositingLogic();
         }
@@ -795,16 +812,22 @@ public class Brat extends Robot {
             runReturningWithInfoLogic();
         }
 
+        Util.logBytecode("A");
         if(mode == Mode.RUN_AWAY_FROM_CAT){
             catLogic.runAwayFromCat();
         }
 
+        Util.logBytecode("A");
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
 
-        combat.placeCatTrap();
+        Util.logBytecode("A");
 
+        catLogic.pickUpStaleCatTrap();
+        catLogic.placeCatTrap();
+
+        Util.logBytecode("B");
         Util.addToIndicatorString("Final targetLoc: " + targetLocation);
     }
 
