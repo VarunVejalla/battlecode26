@@ -40,7 +40,6 @@ public class Krat extends Robot{
     double incomeEwma = 0.0;
     int lowIncomeStreak = 0;
 
-    
     MapLocation mySpawn;
     boolean wroteEnemyKratFromSymmetry = false;
     boolean updatedCheeseMinesWithSymmetry = false;
@@ -430,9 +429,9 @@ public class Krat extends Robot{
         if(bratsWaitingForAssignment.size() > 0){
             int bratToAssignId = bratsWaitingForAssignment.pop_front();
             BratAssignmentType modeToAssign = getBratModeToAssign();
-            int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
-            Util.addToIndicatorString("Assign " + modeToAssign + " to " + bratToAssignId + " sector " + sectorToAssign);
-            squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
+            MapLocation assignLoc = (modeToAssign == BratAssignmentType.MINER) ? Util.getSectorCheeseMineLoc(getCheeseMineSectorToAssign()) : null;
+            Util.addToIndicatorString("Assign " + modeToAssign + " to " + bratToAssignId + " loc " + assignLoc);
+            squeakingComms.sendAssignmentResponse(modeToAssign, assignLoc, bratToAssignId);
         }
     }
 

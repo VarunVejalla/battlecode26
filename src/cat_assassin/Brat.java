@@ -10,7 +10,8 @@ enum Mode {
     DEPOSITING,
     RETURNING_WITH_INFO,
     RUN_AWAY_FROM_CAT,
-    WAITING_FOR_ASSIGNMENT
+    WAITING_FOR_ASSIGNMENT,
+    CHASING_CAT
 }
 
 enum Carrying {
@@ -42,9 +43,6 @@ public class Brat extends Robot {
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
 
-    int last_seen_cat; // the number of rounds it has been since the last cat has been seen (default: -1)
-    MapLocation last_seen_cat_Location;
-    
     boolean friendlyKratNearby;
     boolean enemyKratNearby;
 
@@ -59,8 +57,6 @@ public class Brat extends Robot {
     int friendlies, enemies, cats;
 
     MapLocation bestCheese;
-
-    int[] lastRoundDirectionSeen = new int[9];
 
     // --- Exploration / patrol planner state (local, bytecode-light) ---
     // Commitment prevents thrash; adjustment cooldown prevents repeated re-targeting
@@ -79,6 +75,8 @@ public class Brat extends Robot {
     int[] localMineSectors = new int[LOCAL_MINE_CACHE];
     int[] localMineLastCheckedRound = new int[LOCAL_MINE_CACHE];
     CombatController combat;
+    CatLogic catLogic;
+
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -88,32 +86,13 @@ public class Brat extends Robot {
         newSectorInfos = new ArrayList(10); // 50 bytecode.
         lastRequestSentRound = rc.getRoundNum();
         this.combat = new CombatController(this);
+        this.catLogic = new CatLogic(this);
         // Init local mine check cache.
         for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
             localMineSectors[i] = -1;
             localMineLastCheckedRound[i] = -9999;
         }
     }
-
-    // if it has been 10 rounds since you have last seen a cat, 
-    public void run_away_from_cat() throws GameActionException{   
-        Util.addToIndicatorString("hi my boi chicken");     
-        // TODO: should this block be here?
-        if(last_seen_cat_Location == null){
-            mode = Mode.EXPLORING;
-        }   
-        else if(last_seen_cat <= Constants.TIME_RUNNING_AWAY_FROM_CATS && last_seen_cat >= 0){ 
-            // move away in opposite direction of the cat 
-            // System.out.println(last_seen_cat_Location);
-            this.nav.moveAwayFrom(last_seen_cat_Location);
-            last_seen_cat += 1;
-        }
-        else if(last_seen_cat > Constants.TIME_RUNNING_AWAY_FROM_CATS){
-            last_seen_cat = -1;
-            mode = Mode.EXPLORING;
-        }
-    }
-
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
     public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
@@ -189,10 +168,6 @@ public class Brat extends Robot {
         return mi.isPassable();
     }
 
-
-    
-
-    
 
     public int getNewSectorInfo(boolean delete) {
         int sectorId;
@@ -348,10 +323,10 @@ public class Brat extends Robot {
                     int[] response = squeakingComms.processAssignmentResponse(message);
                     if(response != null) {
                         BratAssignmentType assignmentType = BratAssignmentType.fromCode(response[0]);
-                        int sectorId = response[1];
+                        int locNum = response[1];
                         mode = (assignmentType == BratAssignmentType.MINER) ? Mode.MINING : Mode.EXPLORING;
                         if(assignmentType == BratAssignmentType.MINER) {
-                            targetLocation = Util.getSectorCenter(sectorId);
+                            targetLocation = Util.intToMapLocation(locNum);
                             targetCheeseMine = targetLocation;
                         } else {
                             targetLocation = null;
@@ -507,6 +482,7 @@ public class Brat extends Robot {
         // -----------------------------------------
         if (detouringToMine && detourMineSector >= 0) {
             MapLocation mineCenter = Util.getSectorCenter(detourMineSector);
+            Util.addToIndicatorString("MC: " + mineCenter);
 
             // If we can see the center, we consider the mine "checked".
             if (rc.canSenseLocation(mineCenter)) {
@@ -531,6 +507,7 @@ public class Brat extends Robot {
             if (detouringToMine) {
                 targetLocation = mineCenter;
                 this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+                Util.addToIndicatorString("DTM");
                 return;
             }
         }
@@ -553,6 +530,7 @@ public class Brat extends Robot {
                 maybeStartMineDetour(targetLocation, now);
                 if (detouringToMine) {
                     // Detour started; navigation handled next turn by detour block.
+                    Util.addToIndicatorString("DTM 2");
                     return;
                 }
             }
@@ -564,20 +542,9 @@ public class Brat extends Robot {
         }
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        Util.addToIndicatorString(targetLocation.toString());
         if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
-        if(rc.canTurn()) {
-            // Look around while moving.
-            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
-            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
-            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
-                rc.turn(leftDir);
-            } else {
-                rc.turn(rightDir);
-            }
-        }
-        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+        nav.runScanningLogic();
     }
 
     // -----------------------------------------
@@ -677,6 +644,10 @@ public class Brat extends Robot {
         for (RobotInfo ri : nearbyRobots) {
             if (ri.getTeam() == Team.NEUTRAL) {
                 nearbyCats[cats] = ri;
+                int catMapIdx = Util.getMapLocationAsInt(ri.getLocation());
+                if(localMapInfos[catMapIdx] == null)
+                    localMapInfos[catMapIdx] = new LocalMapInfo(null, -1, 0);
+                localMapInfos[catMapIdx].catLoc = true;
                 cats += 1;
             } else if (ri.getTeam() == myTeam) {
                 if (ri.type == UnitType.RAT_KING) {
@@ -755,6 +726,7 @@ public class Brat extends Robot {
         }
     }
 
+
     public void run() throws GameActionException {
         super.run();
 
@@ -765,6 +737,13 @@ public class Brat extends Robot {
         combat.handleUnseenBabyRatDamage();
 
         tryPickupAdjacentCheese(); // 250 bytecode
+
+        Util.addToIndicatorString("Initial targetLoc: " + targetLocation);
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+        updateLocalMap(nearLocInfos, scanForSymmetry);
 
         updateNearbyRobots(); // 200 bytecode
 
@@ -783,24 +762,11 @@ public class Brat extends Robot {
                 lastRequestSentRound = rc.getRoundNum();
             }
         }
-        
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
-        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
-        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
-        updateLocalMap(nearLocInfos, scanForSymmetry);
+        Util.addToIndicatorString("NC: " + rc.senseNearbyRobots(rc.getType().visionConeRadiusSquared, Team.NEUTRAL).length);
+        catLogic.updateModes(nearbyCats);
 
-        for(RobotInfo cat: nearbyCats){
-            if(cat == null) {
-                break;
-            }
-            mode = Mode.RUN_AWAY_FROM_CAT;
-            last_seen_cat_Location = cat.getLocation();
-            last_seen_cat = 0;
-        }
         Util.addToIndicatorString(mode.toString());
-
 
         if(!rc.isMovementReady()){
             return;
@@ -809,6 +775,10 @@ public class Brat extends Robot {
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
             mode = Mode.DEPOSITING;
             targetLocation = null;
+        }
+
+        if(mode == Mode.CHASING_CAT) {
+            catLogic.chaseCat();
         }
 
         if (mode == Mode.MINING) {
@@ -825,13 +795,16 @@ public class Brat extends Robot {
         }
 
         if(mode == Mode.RUN_AWAY_FROM_CAT){
-            Util.addToIndicatorString(mode.toString());
-            run_away_from_cat();
-        }        
+            catLogic.runAwayFromCat();
+        }
 
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
+
+        combat.placeCatTrap();
+
+        Util.addToIndicatorString("Final targetLoc: " + targetLocation);
     }
 
     

@@ -25,6 +25,7 @@ public class Constants {
     static final int MAX_POSSIBLE_KRATS = 5;
     static final int BITE_RADIUS_SQUARED = 2;
     static final int TIME_RUNNING_AWAY_FROM_CATS = 5;
+    static final int TIME_CHASING_CATS_WITHOUT_SEEING = 5;
 
     static final int CODE_BITS = 7;
     static final int A_CODE = 9;
@@ -73,4 +74,6 @@ public class Constants {
 
     // Define “low income”
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
+
+    static final int CAT_TURNING_NUM_ROUNDS = 8;
 }

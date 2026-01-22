@@ -31,6 +31,8 @@ public class Robot {
     IntLinkedList cheeseMineSectors;
     int totalNumUnexplored;
 
+    int[] lastRoundDirectionSeen = new int[9];
+
     // 4.7k bytecode.
     public Robot(RobotController rc) throws GameActionException {
         mapWidth = rc.getMapWidth();

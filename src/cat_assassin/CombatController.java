@@ -380,7 +380,7 @@ public class CombatController {
                 enemyY += info.getLocation().y;
                 if(info.getType() == UnitType.RAT_KING){
                     Util.addToIndicatorString("Attack Mode: " + info.getLocation());
-                    Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                    Util.tryMove(rc.getLocation().directionTo(info.getLocation()), true);
                     MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
                     if(rc.canAttack(attackLoc)){
                         rc.attack(attackLoc);
@@ -430,7 +430,7 @@ public class CombatController {
                 rc.attack(bestBratToAttack);
                 return false;
             } else {
-                Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
+                Util.tryMove(rc.getLocation().directionTo(bestBratToAttack), true);
                 if(rc.canAttack(bestBratToAttack)){
                     rc.attack(bestBratToAttack);
                 }
@@ -665,8 +665,22 @@ public class CombatController {
         if (dmg <= 0) return false;
 
         if (dmg >= 50) {
-            brat.mode = Mode.RUN_AWAY_FROM_CAT;
-            brat.last_seen_cat = 0;
+            // TODO: Check if this was a rat trap or a cat attack.
+            if(brat.catLogic.runningFromCat == null) {
+                // Construct an imaginary cat based on where we think the cat is.
+                // Assume it is behind us, facing us.
+                Direction[] possCatLocationDirs = Util.closeDirections(rc.getDirection().opposite());
+                for(Direction dir : possCatLocationDirs) {
+                    MapLocation possCatLocation = rc.getLocation().add(dir);
+                    Direction facingMe = dir.opposite();
+                    if(!rc.onTheMap(possCatLocation)) {
+                        continue;
+                    }
+                    brat.catLogic.runningFromCat = new RunningFromCatInfo(new RobotInfo(-1, Team.NEUTRAL, UnitType.CAT, 10000, possCatLocation, facingMe, 0, 0, null), rc.getRoundNum(), brat.mode);
+                    brat.mode = Mode.RUN_AWAY_FROM_CAT;
+                    break;
+                }
+            }
             return false;
         }
 
@@ -681,5 +695,18 @@ public class CombatController {
         }
 
         return false;
+    }
+
+    public void placeCatTrap() throws GameActionException {
+        for(Direction dir : Direction.values()) {
+            MapLocation adjLoc = brat.myLoc.add(dir);
+            if(!rc.onTheMap(adjLoc)) continue;
+            int adjIdx = Util.getMapLocationAsInt(adjLoc);
+            if(brat.localMapInfos[adjIdx] == null) continue;
+            if(!brat.localMapInfos[adjIdx].catLoc) continue;
+            if(!rc.canPlaceCatTrap(adjLoc)) continue;
+            rc.placeCatTrap(adjLoc);
+            return;
+        }
     }
 }

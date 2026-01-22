@@ -27,9 +27,9 @@ public class RobotPlayer {
 
         while (true) {
             int currentTurn = rc.getRoundNum();
-            // if (currentTurn > 100) {
-            //     rc.resign();
-            // }
+            if (currentTurn > 800) {
+                rc.resign();
+            }
 
             try {
                 robot.run();

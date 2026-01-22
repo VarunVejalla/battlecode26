@@ -12,6 +12,7 @@ public class Navigation {
     Robot robot;
 
     Bugnav bugnav;
+    boolean allowTurning = true;
 
     public Navigation(RobotController rc, Robot robot) {
         this.rc = rc;
@@ -23,7 +24,7 @@ public class Navigation {
         bugnav.resetPathfinding();
     }
 
-    public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
+    public void goTo(MapLocation target, NavigationMode mode, Direction[] disallowed) throws GameActionException {
         int prevMovementCooldown = -1;
         int prevTurningCooldown = -1;
 
@@ -34,12 +35,16 @@ public class Navigation {
             prevMovementCooldown = rc.getMovementCooldownTurns();
             prevTurningCooldown = rc.getTurningCooldownTurns();
             if(mode == NavigationMode.BUGNAV){
-                bugnav.goTo(target);
+                bugnav.allowTurning = this.allowTurning;
+                bugnav.goTo(target, disallowed);
             } else {
                 Util.logError("WTF");
             }
         }
+    }
 
+    public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
+        goTo(target, mode, new Direction[0]);
     }
 
     public boolean circle(MapLocation center, int minDist, int maxDist) throws GameActionException {
@@ -101,22 +106,83 @@ public class Navigation {
             }
         }
         if(bestDirection != null){
-            Util.tryMove(bestDirection);
+            Util.tryMove(bestDirection, allowTurning);
             return true;
         }
         return false;
     }
+
     public void moveAwayFrom(MapLocation targetLoc) throws GameActionException {
+        Util.addToIndicatorString("MAF " + targetLoc);
         Direction dir = robot.myLoc.directionTo(targetLoc);
         Direction[] oppDirections = Util.closeDirections(dir.opposite());
         // how does this work? closeDirections?
         
         for(Direction tryDirection: oppDirections){
-            boolean check = Util.tryMove(tryDirection);
+            boolean check = Util.tryMove(tryDirection, allowTurning);
             if(check){
-                Util.addToIndicatorString("Checking if robotmoved");
                 break;
             }
         }
     }
+
+    // Only ever run this in brat.
+    void runScanningLogic() throws GameActionException {
+        if(!rc.canTurn()) return;
+
+        // Look around while moving.
+        Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+        Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+
+        // Don't scan in a direction if you won't gain any new information.
+        int locX = rc.getLocation().x;
+        int locY = rc.getLocation().y;
+        int mapWidth = robot.mapWidth;
+        int mapHeight = robot.mapHeight;
+
+        // Delete useless cardinal directions.
+        if(locX <= 2 && (leftDir == Direction.WEST || rightDir == Direction.WEST)) {
+            leftDir = Direction.EAST;
+            rightDir = Direction.EAST;
+        }
+        if(locX >= mapWidth - 3 && (leftDir == Direction.EAST || rightDir == Direction.EAST)) {
+            leftDir = Direction.WEST;
+            rightDir = Direction.WEST;
+        }
+        if(locY <= 2 && (leftDir == Direction.SOUTH || rightDir == Direction.SOUTH)) {
+            leftDir = Direction.NORTH;
+            rightDir = Direction.NORTH;
+        }
+        if(locY >= mapHeight - 3 && (leftDir == Direction.NORTH || rightDir == Direction.NORTH)) {
+            leftDir = Direction.SOUTH;
+            rightDir = Direction.SOUTH;
+        }
+
+        if((locX <= 1 || locY <= 1) && (leftDir == Direction.SOUTHWEST || rightDir == Direction.SOUTHWEST)) {
+            leftDir = Direction.NORTHEAST;
+            rightDir = Direction.NORTHEAST;
+        }
+        if((locX >= mapWidth - 2 || locY <= 1) && (leftDir == Direction.SOUTHEAST || rightDir == Direction.SOUTHEAST)) {
+            leftDir = Direction.NORTHWEST;
+            rightDir = Direction.NORTHWEST;
+        }
+        if((locX <= 1 || locY >= mapHeight - 2) && (leftDir == Direction.NORTHWEST || rightDir == Direction.NORTHWEST)) {
+            leftDir = Direction.SOUTHEAST;
+            rightDir = Direction.SOUTHEAST;
+        }
+        if((locX >= mapWidth - 2 || locY >= mapHeight - 2) && (leftDir == Direction.NORTHEAST || rightDir == Direction.NORTHEAST)) {
+            leftDir = Direction.SOUTHWEST;
+            rightDir = Direction.SOUTHWEST;
+        }
+
+        // Delete useless non-cardinal directions.
+
+        if(robot.lastRoundDirectionSeen[leftDir.ordinal()] < robot.lastRoundDirectionSeen[rightDir.ordinal()]) {
+            rc.turn(leftDir);
+        } else {
+            rc.turn(rightDir);
+        }
+        robot.lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+    }
+
 }

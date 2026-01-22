@@ -8,7 +8,7 @@ public class Util {
 
     public static boolean isCardinalDirection(Direction dir) {
         return dir == Direction.NORTH || dir == Direction.EAST || dir == Direction.SOUTH || dir == Direction.WEST;
-}
+    }
 
     public static int minMovesToReach(MapLocation a, MapLocation b) {
         int dx = a.x - b.x;
@@ -17,10 +17,10 @@ public class Util {
     }
 
     // TODO: Update this if we want to use turning for sensing specifically and not movement.
-    public static boolean tryMove(Direction dir) throws GameActionException {
+    public static boolean tryMove(Direction dir, boolean allowTurning) throws GameActionException {
         boolean didSomething = false;
         if(rc.getDirection() != dir){
-            if(rc.canTurn()){
+            if(rc.canTurn() && allowTurning){
                 rc.turn(dir);
                 didSomething = true;
             }
@@ -28,6 +28,12 @@ public class Util {
         if(rc.getDirection() == dir) {
             if(rc.canMoveForward()){
                 rc.moveForward();
+                robot.myLoc = rc.getLocation();
+                didSomething = true;
+            }
+        } else {
+            if(rc.canMove(dir)) {
+                rc.move(dir);
                 robot.myLoc = rc.getLocation();
                 didSomething = true;
             }
@@ -200,6 +206,12 @@ public class Util {
 
     public static int getMapLocationAsInt(MapLocation loc) {
         return loc.y * robot.mapWidth + loc.x;
+    }
+
+    public static MapLocation intToMapLocation(int locNum) {
+        int x = locNum % robot.mapWidth;
+        int y = locNum / robot.mapWidth;
+        return new MapLocation(x, y);
     }
 
     public static MapLocation applySymmetry(MapLocation loc, SymmetryType type) {

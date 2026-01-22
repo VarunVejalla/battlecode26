@@ -42,7 +42,8 @@ public class SqueakingComms {
     static final int EXPLORED_SECTOR_VAL = (1 << SECTOR_LOC_IDX_NUM_BITS) - 1; // All bits 1s for loc idx indicates explored sector with no cheese mine.
     // Assignment constants.
     static final int BRAT_ASSIGNMENT_NUM_BITS = 1; // Change this if we add more assignments.
-    static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS + Constants.CODE_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
+    static final int MAP_LOCATION_NUM_BITS = 12; // up to 4096 map locations (actual is 3600)
+    static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + MAP_LOCATION_NUM_BITS + Constants.CODE_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_MOD = 1 << (BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS - 1);
 
     static RobotController rc;
@@ -182,14 +183,14 @@ public class SqueakingComms {
         squeakEncoded(message);
     }
 
-    public void sendAssignmentResponse(BratAssignmentType assignmentType, int sectorId, int robotId) throws GameActionException {
+    public void sendAssignmentResponse(BratAssignmentType assignmentType, MapLocation mapLoc, int robotId) throws GameActionException {
         int[] messageData = {
             ASSIGNMENT_RESPONSE_MESSAGE_TYPE,
             assignmentType.getCode(),
-            sectorId,
+            (mapLoc == null) ? 3601 : Util.getMapLocationAsInt(mapLoc),
             robotId % BRAT_ASSIGNMENT_ROBOT_ID_MOD
         };
-        int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS, SECTOR_ID_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS};
+        int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS, MAP_LOCATION_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking assignment response: " + message);
         squeakEncoded(message);
@@ -198,11 +199,11 @@ public class SqueakingComms {
     public int[] processAssignmentResponse(int message) {
         int assignmentTypeCode = extractMessage(message, MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS);
         BratAssignmentType assignmentType = BratAssignmentType.fromCode(assignmentTypeCode);
-        int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS, SECTOR_ID_NUM_BITS);
-        int robotIdMod = extractMessage(message, MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS);
+        int mapLocInt = extractMessage(message, MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS, MAP_LOCATION_NUM_BITS);
+        int robotIdMod = extractMessage(message, MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + MAP_LOCATION_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS);
 
         if(rc.getID() % BRAT_ASSIGNMENT_ROBOT_ID_MOD == robotIdMod) {
-            return new int[] {assignmentType.getCode(), sectorId};
+            return new int[] {assignmentType.getCode(), mapLocInt};
         }
 
         return null;

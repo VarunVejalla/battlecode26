@@ -8,7 +8,6 @@ public class Bugnav {
 
     static final int IMPASSABLE = 0;
     static final int PASSABLE = 1;
-    static final int DIRT = 2;
 
     Bugnav(RobotController rc, Robot robot){
         this.rc = rc;
@@ -32,17 +31,25 @@ public class Bugnav {
     int[] moveArray;
     int round;
 
+    int obstacleLength = 0;
     int turnsMovingToObstacle = 0;
     final int MAX_TURNS_MOVING_TO_OBSTACLE = 2;
     final int MIN_DIST_RESET = 3;
+    boolean allowTurning = true;
 
     // TODO: Save bytecode by using map infos cached in Robot class.
     // TODO: Make this work with krats too.
-    void update(MapLocation target) throws GameActionException {
+    void update(MapLocation target, Direction[] disallowedDirections) throws GameActionException {
         if (!rc.isMovementReady()) return;
         moveArray = new int[9];
         robot.myLoc = rc.getLocation();
         round = rc.getRoundNum();
+
+        if(lastObstacleFound == null) {
+            obstacleLength = 0;
+        } else {
+            obstacleLength++;
+        }
 
         // Dig if there's no way to get closer other than by digging.
         // boolean canDig = robot.localMapInfos != null && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
@@ -57,15 +64,18 @@ public class Bugnav {
         }
 
         boolean canDig = closestReachableDist >= currDist;
+        Util.addToIndicatorString("OL: " + obstacleLength);
 
         for (Direction dir : Constants.directions){
             MapLocation adjLoc = robot.myLoc.add(dir);
             // canDig &= rc.isActionReady();
-            canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
+            // canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
+            canDig &= (obstacleLength >= 3 || rc.getRawCheese() >= GameConstants.DIG_DIRT_CHEESE_COST);
             // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
+            // canDig &= ((adjLoc.x + adjLoc.y) % 2 == 0);
 
             // TODO: Change this to also consider dirt.
-            if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
+            if(canDig) {
                 if(rc.canMove(dir)) {
                     moveArray[dir.ordinal()] = PASSABLE;
                 } else if(!rc.onTheMap(adjLoc)) {
@@ -74,21 +84,24 @@ public class Bugnav {
                     // moveArray[dir.ordinal()] = (robot.localMapInfos[adjLoc.x][adjLoc.y] != null && robot.localMapInfos[adjLoc.x][adjLoc.y].mapInfo.isWall()) ? IMPASSABLE : PASSABLE;
                     int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
                     moveArray[dir.ordinal()] = (robot.localMapInfos[adjLocMapIdx] != null && robot.localMapInfos[adjLocMapIdx].mapInfo != null && robot.localMapInfos[adjLocMapIdx].mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
-                    // if(rc.canSenseLocation(adjLoc)) {
-                    //     RobotInfo info = rc.senseRobotAtLocation(adjLoc);
-                    //     if(info != null && info.getType() == UnitType.BABY_RAT && info.getTeam() == robot.myTeam) {
-                    //         moveArray[dir.ordinal()] = PASSABLE;
-                    //     }
-                    // }
                 }
-                // } else {
-                //     moveArray[dir.ordinal()] = rc.canRemoveDirt(adjLoc) ? PASSABLE : IMPASSABLE;
-                // }
             } else {
                 moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
             }
         }
         moveArray[Direction.CENTER.ordinal()] = PASSABLE;
+
+        for(Direction dir : disallowedDirections){
+            moveArray[dir.ordinal()] = IMPASSABLE;
+        }
+
+        if(Constants.DEBUG_MODE) {
+            for(Direction dir : Constants.directions){
+                if(canMove(dir)){
+                    rc.setIndicatorDot(robot.myLoc.add(dir), 255, 0, 255);
+                }
+            }
+        }
     }
 
     boolean canMove(Direction dir){
@@ -98,7 +111,7 @@ public class Bugnav {
     void turnAndMove(Direction dir) throws GameActionException {
         Util.addToIndicatorString("Trying to move " + dir);
         if (dir == Direction.CENTER) return;
-        if (rc.canTurn() && rc.getDirection() != dir) rc.turn(dir);
+        if (rc.canTurn() && rc.getDirection() != dir && allowTurning) rc.turn(dir);
         MapLocation adjLoc = rc.getLocation().add(dir);
         if(rc.canRemoveDirt(adjLoc)) {
             lastDigRound = rc.getRoundNum();
@@ -137,13 +150,17 @@ public class Bugnav {
     }
 
     void goTo(MapLocation target) throws GameActionException {
+        goTo(target, new Direction[0]);
+    }
+
+
+    void goTo(MapLocation target, Direction[] disallowedDirections) throws GameActionException {
         //No target? ==> bye!
         if (!rc.isMovementReady()) return;
         if (target == null) target = rc.getLocation();
-        //if (Constants.DEBUG == 1)
-        //rc.setIndicatorLine(rc.getLocation(), target, 255, 0, 255);
+        // if (Constants.DEBUG == 1) rc.setIndicatorLine(rc.getLocation(), target, 255, 0, 255);
 
-        update(target);
+        update(target, disallowedDirections);
 
         // different target? ==> previous data does not help!
         if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET){

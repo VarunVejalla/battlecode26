@@ -7,6 +7,9 @@ public class Unrolled {
     static Robot robot;
     static RobotController rc;
 
+    // Constants
+
+
     // Only works up to values of 31.
     public static int shiftByFive(int val) {
         switch(val) {

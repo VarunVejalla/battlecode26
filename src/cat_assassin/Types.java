@@ -12,11 +12,13 @@ class LocalMapInfo {
     MapInfo mapInfo;
     int symInfo;
     int state; // Used in bugnav
+    boolean catLoc;
 
     public LocalMapInfo(MapInfo mapInfo, int symInfo, int state) {
         this.mapInfo = mapInfo;
         this.symInfo = symInfo;
         this.state = state;
+        this.catLoc = false;
     }
 }
 
