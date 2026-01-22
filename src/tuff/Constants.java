@@ -1,4 +1,4 @@
-package dirt_trapping;
+package tuff;
 
 import battlecode.common.Direction;
 

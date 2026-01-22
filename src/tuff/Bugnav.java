@@ -1,4 +1,4 @@
-package dirt_trapping;
+package tuff;
 
 import battlecode.common.*;
 
@@ -25,6 +25,7 @@ public class Bugnav {
     int minDistToTarget = Constants.INF; //minimum distance I've been to the enemy while going around an obstacle
     MapLocation minLocationToTarget = null;
     MapLocation prevTarget = null; //previous target
+    MapLocation prevEndLocation = null; //my location at the end of the previous goTo call
     Direction[] dirs = Direction.values();
 
     int lastDigRound;
@@ -107,6 +108,7 @@ public class Bugnav {
         if(rc.canMove(dir)){
             rc.move(dir);
             robot.myLoc = rc.getLocation();
+            prevEndLocation = robot.myLoc;
         }
     }
 
@@ -146,8 +148,8 @@ public class Bugnav {
         update(target);
 
         // different target? ==> previous data does not help!
-        if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET){
-            if (Constants.DEBUG_BUGPATH == 1) System.out.println("Previous target is null or different! reset!");
+        if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET || !rc.getLocation().equals(prevEndLocation)){
+            if (Constants.DEBUG_BUGPATH == 1) System.out.println("Previous target is null or different or we moved! reset!");
             resetPathfinding();
             rotateRight = null;
         } else if(prevTarget.distanceSquaredTo(target) > 0) {
