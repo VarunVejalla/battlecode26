@@ -319,7 +319,7 @@ public class Util {
 
     public static void logError(String str) {
         System.out.println(str);
-        rc.resign();
+        // rc.resign();
     }
 
     public static Direction[] closeDirections(Direction dir) {
@@ -385,6 +385,46 @@ public class Util {
 
     public static boolean targetFacingAwayFromPos(RobotInfo other, MapLocation pos) {
         return !otherRatCanSensePos(other, pos);
+    }
+
+    public static int getThrowEstimate(Direction dir) {
+        MapLocation loc = rc.getLocation().add(dir);
+        int locIdx = Util.getMapLocationAsInt(loc);
+        if(!rc.onTheMap(loc) || (robot.localMapInfos[locIdx] != null && robot.localMapInfos[locIdx].mapInfo != null && !robot.localMapInfos[locIdx].mapInfo.isPassable()) ) {
+            return 1;
+        }
+
+        loc = rc.getLocation().add(dir);
+        locIdx = Util.getMapLocationAsInt(loc);
+        if(!rc.onTheMap(loc) || (robot.localMapInfos[locIdx] != null && robot.localMapInfos[locIdx].mapInfo != null && !robot.localMapInfos[locIdx].mapInfo.isPassable()) ) {
+            return 1;
+        }
+
+        loc = rc.getLocation().add(dir);
+        locIdx = Util.getMapLocationAsInt(loc);
+        if(!rc.onTheMap(loc) || (robot.localMapInfos[locIdx] != null && robot.localMapInfos[locIdx].mapInfo != null && !robot.localMapInfos[locIdx].mapInfo.isPassable()) ) {
+            return 2;
+        }
+
+        loc = rc.getLocation().add(dir);
+        locIdx = Util.getMapLocationAsInt(loc);
+        if(!rc.onTheMap(loc) || (robot.localMapInfos[locIdx] != null && robot.localMapInfos[locIdx].mapInfo != null && !robot.localMapInfos[locIdx].mapInfo.isPassable()) ) {
+            return 2;
+        }
+
+        loc = rc.getLocation().add(dir);
+        locIdx = Util.getMapLocationAsInt(loc);
+        if(!rc.onTheMap(loc) || (robot.localMapInfos[locIdx] != null && robot.localMapInfos[locIdx].mapInfo != null && !robot.localMapInfos[locIdx].mapInfo.isPassable()) ) {
+            return 3;
+        }
+
+        loc = rc.getLocation().add(dir);
+        locIdx = Util.getMapLocationAsInt(loc);
+        if(!rc.onTheMap(loc) || (robot.localMapInfos[locIdx] != null && robot.localMapInfos[locIdx].mapInfo != null && !robot.localMapInfos[locIdx].mapInfo.isPassable()) ) {
+            return 3;
+        }
+
+        return 4;
     }
 
 }

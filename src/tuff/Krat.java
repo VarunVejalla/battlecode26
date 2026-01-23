@@ -448,12 +448,12 @@ public class Krat extends Robot{
         }
         if(bestTarget != null){
             int extraCheeseToKill = (lowestHealthEnemy - GameConstants.RAT_BITE_DAMAGE) * (lowestHealthEnemy - GameConstants.RAT_BITE_DAMAGE);
-            if(extraCheeseToKill <= 25 && extraCheeseToKill >= rc.getAllCheese()) {
-                rc.attack(bestTarget, extraCheeseToKill);
+            if(extraCheeseToKill <= 25 && extraCheeseToKill <= rc.getAllCheese()) {
                 Util.addToIndicatorString("ATKC: " + bestTarget + ", C: " + extraCheeseToKill);
+                rc.attack(bestTarget, extraCheeseToKill);
             } else {
-                rc.attack(bestTarget);
                 Util.addToIndicatorString("ATK: " + bestTarget);
+                rc.attack(bestTarget);
             }
         }
     }
