@@ -73,4 +73,5 @@ public class Constants {
 
     // Define “low income”
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
+    static final int NUM_ROUNDS_TO_GIVE_UP_EXPLORATION = 2000;
 }

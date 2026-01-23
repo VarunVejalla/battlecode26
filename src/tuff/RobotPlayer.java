@@ -45,6 +45,7 @@ public class RobotPlayer {
             //    }
             } catch (Exception e) {
                 e.printStackTrace();
+                Util.logError("Exception in robot code: " + e.getMessage());
             } finally {
                 Clock.yield();
             }

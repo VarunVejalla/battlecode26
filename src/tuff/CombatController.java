@@ -13,6 +13,66 @@ public class CombatController {
         }
     }
 
+    static class MotionPlan {
+        final Direction initialTurnDir; // Direction we must face before the turn.
+        final Direction moveDir; // Null means no move.
+        final Direction finalFaceDir; // Direction we must face at the end (from final pos to target)
+
+        MotionPlan(Direction initialTurnDir, Direction moveDir, Direction faceDir) {
+            this.initialTurnDir = initialTurnDir;
+            this.moveDir = moveDir;
+            this.finalFaceDir = faceDir;
+        }
+
+        boolean requiresMovementCooldown() {
+            return moveDir != null;
+        }
+
+        boolean requiresTurningCooldown(Direction currDir) {
+            return (currDir != initialTurnDir) || (finalFaceDir != initialTurnDir);
+        }
+
+        void executePlan(RobotController rc) throws GameActionException {
+            System.out.println("Executing plan: " + this.toString());
+            if(rc.getDirection() != initialTurnDir) {
+                if(rc.canTurn(initialTurnDir)) {
+                    rc.turn(initialTurnDir);
+                } else {
+                    Util.logError("WTF??");
+                }
+            }
+
+            if(this.moveDir != null) {
+                if(rc.getDirection() == moveDir) {
+                    if(rc.canMoveForward()) {
+                        rc.moveForward();
+                    } else {
+                        Util.logError("WTF 2??");
+                    }
+                } else {
+                    if(rc.canMove(moveDir)) {
+                        rc.move(moveDir);
+                    } else {
+                        Util.logError("WTF 3??");
+                    }
+                }
+            }
+
+            if(rc.getDirection() != finalFaceDir) {
+                if(rc.canTurn(finalFaceDir)) {
+                    rc.turn(finalFaceDir);
+                } else {
+                    Util.logError("WTF 4??");
+                }
+            }
+        }
+
+        @Override
+        public String toString() {
+            return "MotionPlan[turn to " + initialTurnDir + ", move " + moveDir + ", face " + finalFaceDir + "]";
+        }
+    }
+
     RobotController rc;
     int prevHealth = -1;
 // evasion state when hit by an unseen baby rat
@@ -358,9 +418,107 @@ public class CombatController {
 
     }
 
+    public boolean isRatnappable(MapLocation currLoc, Direction facingDir, RobotInfo enemy) {
+        // If you can't act, you can't ratnap.
+        if(!rc.isActionReady()) {
+            return false;
+        }
 
+        // If you aren't close enough.
+        if(!currLoc.isWithinDistanceSquared(enemy.getLocation(), 2, facingDir, UnitType.BABY_RAT.visionConeAngle)) {
+            return false;
+        }
+
+        // If enemy has lower health, you're good.
+        if(enemy.getHealth() < rc.getHealth()) {
+            return true;
+        }
+
+        // If enemy is facing away from you, you're good.
+        if(!enemy.getLocation().isWithinDistanceSquared(currLoc, 2, enemy.getDirection(), UnitType.BABY_RAT.visionConeAngle)) {
+            return true;
+        }
+
+        return false;
+    }
+    
+    // 6 options: Do nothing, Move forward, move forward and then turn, turn then move forward, just strafe, strafe then turn (prioritize in that order).
+    public MotionPlan getEnemyAttackPlan(RobotInfo enemy, boolean trynaRatnap) throws GameActionException {
+        if(!rc.isActionReady()) {
+            return null;
+        }
+
+        // Can only ratnap baby rats.
+        if(trynaRatnap && (enemy.getType() != UnitType.BABY_RAT || rc.getCarrying() != null)) {
+            return null;
+        }
+
+        // Case 1: We can attack them by doing nothing.
+        Direction forwardDir = rc.getDirection();
+        if (rc.canAttack(enemy.getLocation()) && 
+                (!trynaRatnap || isRatnappable(rc.getLocation(), forwardDir, enemy))) {
+            System.out.println("Case 1");
+            return new MotionPlan(forwardDir, null, forwardDir);
+        }
+
+        if(!rc.isMovementReady()) {
+            return null;
+        }
+
+        // Case 2: We can attack them by moving forward.
+        MapLocation forwardLoc = rc.getLocation().add(forwardDir);
+        if (rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) && 
+                (!trynaRatnap || isRatnappable(forwardLoc, forwardDir, enemy))) {
+            System.out.println("Case 2");
+            return new MotionPlan(forwardDir, forwardDir, forwardDir);
+        }
+
+        // Case 3: We can attack them by moving forward and then turning.
+        if (rc.isTurningReady() && rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2) &&
+                (!trynaRatnap || isRatnappable(forwardLoc, forwardLoc.directionTo(enemy.getLocation()), enemy))) {
+            System.out.println("Case 3");
+            return new MotionPlan(forwardDir, forwardDir, forwardLoc.directionTo(enemy.getLocation()));
+        }
+
+        MotionPlan bestMotionPlan = null;
+        MapLocation[] adjLocs = Util.getLocationsAdjacentToBoth(rc.getLocation(), enemy.getLocation());
+        for(MapLocation adjLoc : adjLocs) {
+            if(adjLoc == null) {
+                break;
+            }
+
+            Direction adjDir = rc.getLocation().directionTo(adjLoc);
+            if(!rc.canMove(adjDir)) {
+                continue;
+            }
+
+            System.out.println("Can move in adjDir: " + adjDir);
+            // Case 4: We can attack them by turning and then moving forward. Best of these cases so just break.
+            if (rc.isTurningReady() && adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, adjDir, UnitType.BABY_RAT.visionConeAngle) &&
+                    (!trynaRatnap || isRatnappable(adjLoc, adjDir, enemy))) {
+                System.out.println("Case 4");
+                bestMotionPlan = new MotionPlan(adjDir, adjDir, adjDir);
+                break;
+            }
+
+            // Case 5: Just strafe.
+            if(adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) &&
+                    (!trynaRatnap || isRatnappable(adjLoc, forwardDir, enemy))) {
+                System.out.println("Case 5");
+                bestMotionPlan = new MotionPlan(forwardDir, adjDir, forwardDir);
+            } else if(bestMotionPlan != null && rc.isTurningReady() &&
+                    (!trynaRatnap || isRatnappable(adjLoc, adjLoc.directionTo(enemy.getLocation()), enemy))) {
+                // Case 6: Strafe then turn.
+                System.out.println("Case 6");
+                bestMotionPlan = new MotionPlan(forwardDir, adjDir, adjLoc.directionTo(enemy.getLocation()));
+            }
+        }
+
+        return bestMotionPlan;
+    }
+
+    // 6 options: 1) Do nothing and pick them up, 2) Move forward and pick them up, 3) Move forward and turn then pick them up, 4) Turn then move forward and pick them up, 5) Strafe then pick them up, 6) Strafe then turn then pick them up (prioritize in that order).
     public RatnapPlan checkPossibleRatNapWithOneStepReposition(RobotInfo other) throws GameActionException {
-
         // Carry is an action, so must be action-ready now
 
         MapLocation tLoc = other.getLocation();
@@ -429,7 +587,6 @@ public class CombatController {
             return strafeBackIfThreatAdjacent();
         }
         if (rc.canThrowRat()) {
-            
             if (tryThrowAtEnemyBabyRatWithOneStepReposition()) {
                 return true;                      // if your attackLogic expects “I used my action”
             }
@@ -437,59 +594,52 @@ public class CombatController {
         }
 
         // MapLocation bestBratToPickUp = null;
-        MapLocation bestBratToAttack = null;
-        int bestBratHealth = Integer.MAX_VALUE;
         int worstBratHealth = 0;
         MapLocation bestBratToRatnap = null;
-        RatnapPlan bestPlan = null;
+        // RatnapPlan bestPlan = null;
+        MotionPlan bestRatnapPlan = null;
         int enemyX = 0;
         int enemyY = 0;
 
         for(RobotInfo info : brat.nearbyEnemies) {
             if (info == null) {
                 break;
-            } else {
-                enemyX += info.getLocation().x;
-                enemyY += info.getLocation().y;
-                if(info.getType() == UnitType.RAT_KING){
-                    Util.addToIndicatorString("Attack Mode: " + info.getLocation());
-                    Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
-                    MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
-                    if(rc.canAttack(attackLoc)){
-                        rc.attack(attackLoc);
-                    }
-                    return true;
-
-                } else if(info.getType() == UnitType.BABY_RAT){
-                    if(info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
-                        bestBratHealth = info.getHealth();
-                        bestBratToAttack = info.getLocation();
-                    }
-                    // if(checkPossibleRatNap(info)){
-                    //     if(info.getHealth() > worstBratHealth) {
-                    //         worstBratHealth = info.getHealth();
-                    //         bestBratToRatnap = info.getLocation();
-                    //     }
-                    // }
-                    // see if we can move and turn to ratnap another rat
-                    RatnapPlan ratnapPlan = checkPossibleRatNapWithOneStepReposition(info);
+            }
+            enemyX += info.getLocation().x;
+            enemyY += info.getLocation().y;
+            if(info.getType() == UnitType.RAT_KING){
+                Util.addToIndicatorString("Attack Mode: " + info.getLocation());
+                Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
+                MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
+                if(rc.canAttack(attackLoc)){
+                    rc.attack(attackLoc);
+                }
+                return true;
+            } else if(info.getType() == UnitType.BABY_RAT){
+                // see if we can move and turn to ratnap another rat
+                // RatnapPlan ratnapPlan = checkPossibleRatNapWithOneStepReposition(info);
+                if(info.getHealth() > worstBratHealth){
+                    MotionPlan ratnapPlan = getEnemyAttackPlan(info, true);
                     if(ratnapPlan != null){
-                        if(info.getHealth() > worstBratHealth){
-                            worstBratHealth = info.getHealth();
-                            bestBratToRatnap = info.getLocation();
-                            bestPlan = ratnapPlan;
-                        }
+                        worstBratHealth = info.getHealth();
+                        bestBratToRatnap = info.getLocation();
+                        bestRatnapPlan = ratnapPlan;
                     }
                 }
             }
         }
 
+        // TODO: Check if we just ratnapped them T_T.
         if (bestBratToRatnap != null) {
-            rc.move(bestPlan.moveDir);
-            rc.turn(bestPlan.faceDir);
+            Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap);
+            bestRatnapPlan.executePlan(rc);
+            Util.log("Finished movement execution");
             if (rc.canCarryRat(bestBratToRatnap)) {
                 rc.carryRat(bestBratToRatnap);
                 ratnapStart = rc.getRoundNum();
+            } else if(isRatnappable(rc.getLocation(), rc.getDirection(), rc.senseRobotAtLocation(bestBratToRatnap))) {
+                rc.carryRat(bestBratToRatnap);
+                Util.logError("HOW CAN I NOT CARRY TF??");
             }
         }
 
@@ -507,19 +657,38 @@ public class CombatController {
             }
         }
 
-        if(rc.isActionReady() && bestBratToAttack != null){
-            Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-            if(rc.canAttack(bestBratToAttack)){
-                rc.attack(bestBratToAttack);
-                return false;
-            } else {
-                Util.tryMove(rc.getLocation().directionTo(bestBratToAttack));
-                if(rc.canAttack(bestBratToAttack)){
-                    rc.attack(bestBratToAttack);
+        // Try attacking.
+        // TODO: Also check if enemy brat is a threat (i.e. are we under attack??)
+        if(rc.isActionReady()) {
+            MapLocation bestBratToAttack = null;
+            int bestBratHealth = Integer.MAX_VALUE;
+            MotionPlan bestBratMotionPlan = null;
+            for(RobotInfo info : brat.nearbyEnemies) {
+                if (info == null) {
+                    break;
                 }
-                return true;
+                if(info.getType() == UnitType.BABY_RAT && info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
+                    MotionPlan motionPlan = getEnemyAttackPlan(info, false);
+                    if(motionPlan != null){
+                        bestBratHealth = info.getHealth();
+                        bestBratToAttack = info.getLocation();
+                        bestBratMotionPlan = motionPlan;
+                    }
+                }
+            }
+
+            if(bestBratToAttack != null){
+                Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
+                System.out.println("Attack Mode: " + bestBratToAttack);
+                bestBratMotionPlan.executePlan(rc);
+                if(rc.canAttack(bestBratToAttack)) {
+                    rc.attack(bestBratToAttack);
+                } else {
+                    Util.logError("HOW CAN I NOT ATTACK TF??");
+                }
             }
         }
+
         if (rc.isActionReady() && brat.cats > 0) {
             // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
             MapLocation bestCatToAttack = null;

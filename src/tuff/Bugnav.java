@@ -37,7 +37,6 @@ public class Bugnav {
     final int MAX_TURNS_MOVING_TO_OBSTACLE = 2;
     final int MIN_DIST_RESET = 3;
 
-    // TODO: Save bytecode by using map infos cached in Robot class.
     // TODO: Make this work with krats too.
     void update(MapLocation target) throws GameActionException {
         if (!rc.isMovementReady()) return;
@@ -72,19 +71,9 @@ public class Bugnav {
                 } else if(!rc.onTheMap(adjLoc)) {
                     moveArray[dir.ordinal()] = IMPASSABLE;
                 } else {
-                    // moveArray[dir.ordinal()] = (robot.localMapInfos[adjLoc.x][adjLoc.y] != null && robot.localMapInfos[adjLoc.x][adjLoc.y].mapInfo.isWall()) ? IMPASSABLE : PASSABLE;
                     int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
                     moveArray[dir.ordinal()] = (robot.localMapInfos[adjLocMapIdx] != null && robot.localMapInfos[adjLocMapIdx].mapInfo != null && robot.localMapInfos[adjLocMapIdx].mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
-                    // if(rc.canSenseLocation(adjLoc)) {
-                    //     RobotInfo info = rc.senseRobotAtLocation(adjLoc);
-                    //     if(info != null && info.getType() == UnitType.BABY_RAT && info.getTeam() == robot.myTeam) {
-                    //         moveArray[dir.ordinal()] = PASSABLE;
-                    //     }
-                    // }
                 }
-                // } else {
-                //     moveArray[dir.ordinal()] = rc.canRemoveDirt(adjLoc) ? PASSABLE : IMPASSABLE;
-                // }
             } else {
                 moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
             }
@@ -149,6 +138,7 @@ public class Bugnav {
 
         // different target? ==> previous data does not help!
         if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET || !rc.getLocation().equals(prevEndLocation)){
+        // if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET){
             if (Constants.DEBUG_BUGPATH == 1) System.out.println("Previous target is null or different or we moved! reset!");
             resetPathfinding();
             rotateRight = null;
