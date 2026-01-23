@@ -335,6 +335,20 @@ public class Util {
         };
     }
 
+
+    public static MapLocation[] getLocationsAdjacentToBoth(MapLocation loc, MapLocation loc2) {
+        MapLocation[] results = new MapLocation[8];
+        int idx = 0;
+        for(Direction dir : Constants.directions) {
+            MapLocation newLoc = loc.add(dir);
+            if(newLoc.isAdjacentTo(loc2)) {
+                results[idx] = newLoc;
+                idx++;
+            }
+        }
+        return results;
+    }
+
     public static Direction dirToHit(MapLocation from, MapLocation target) {
         int dx = target.x - from.x;
         int dy = target.y - from.y;

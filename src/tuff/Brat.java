@@ -26,8 +26,7 @@ enum LocationType {
 }
 
 public class Brat extends Robot {
-
-    // MapLocation[] targetLocations;
+    int explorationStartRound = -1;
 
     MapLocation targetLocation;
     LocationType targetLocationType;
@@ -66,7 +65,6 @@ public class Brat extends Robot {
     // Commitment prevents thrash; adjustment cooldown prevents repeated re-targeting
     // on the same visible-friendly conflict.
     int exploreCommitUntilRound = 0;
-    int lastExploreAdjustRound = -9999;
 
     // Simple mine-patrol detour support.
     boolean detouringToMine = false;
@@ -539,8 +537,9 @@ public class Brat extends Robot {
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
         // -----------------------------------------
-        if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5) {
+        if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5 || (rc.getRoundNum() >= explorationStartRound + Constants.NUM_ROUNDS_TO_GIVE_UP_EXPLORATION && explorationStartRound != -1)) {
             targetLocation = getBestTargetLocationToExplore();
+            explorationStartRound = rc.getRoundNum();
         }
 
         // -----------------------------------------
@@ -561,6 +560,7 @@ public class Brat extends Robot {
         // Normal target selection when not detouring.
         if(targetLocation == null) {
             targetLocation = getBestTargetLocationToExplore();
+            explorationStartRound = rc.getRoundNum();
         }
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
@@ -769,9 +769,10 @@ public class Brat extends Robot {
         updateNearbyRobots(); // 200 bytecode
 
         boolean movedWhileAttacking = combat.attackLogic();
-        if (movedWhileAttacking) return;
         // If we didn't move, attempt a throw plan if we're carrying
-        if (combat.tryThrowCarriedRat()) return;
+        if(!movedWhileAttacking) {
+            movedWhileAttacking |= combat.tryThrowCarriedRat();
+        }
 
         // If still waiting for assignment, and its been 5 rounds since last request sent.
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
@@ -801,6 +802,16 @@ public class Brat extends Robot {
         }
         Util.addToIndicatorString(mode.toString());
 
+        if (movedWhileAttacking) return;
+
+        // boolean inFight = false;
+        // for(RobotInfo enemy : nearbyEnemies) {
+        //     if(enemy == null) {
+        //         break;
+        //     }
+        //     if(rc.getLocation().distanceSquaredTo(last_seen_cat_Location))
+        // }
+        // if (inFight) return;
 
         if(!rc.isMovementReady()){
             return;
