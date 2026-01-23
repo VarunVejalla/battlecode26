@@ -83,8 +83,10 @@ public class CombatController {
 // --- throwing scan state ---
     int throwScanStartRound = -1;   // when we started scanning
     int throwScanStep = 0;                 // 0..3 for 90-deg scan (or 0..7 for 45-deg scan)
-    Direction plannedThrowDir = null;      // if we turned last round, this is the dir we planned to evaluate
-    int ratnapStart = -1;  
+    int ratnapStart = -1;
+    int lastRatnapId = -1;
+    int lastThrowId = -1;
+    int lastThrowEndRound = -1;
 
     Brat brat;
     public CombatController(Brat brat) {
@@ -223,6 +225,9 @@ public class CombatController {
         }
 
         if (!rc.canThrowRat()) return false;
+        Util.addToIndicatorString("Setting throw id c: " + lastThrowId);
+        lastThrowId = rc.getCarrying().getID();
+        lastThrowEndRound = rc.getRoundNum() + Util.getThrowEstimate(rc.getDirection());
         rc.throwRat(); // throws along current facing
         return true;
     }
@@ -300,7 +305,6 @@ public class CombatController {
         // If faceAndThrow internally turns, remove that behavior; at this point we're either already facing
         // or we've turned explicitly.
         return faceAndThrow(bestThrowDir);
-
     }
 
     public int[] numHitsToDie(boolean isOurTeam) {
@@ -421,6 +425,10 @@ public class CombatController {
     public boolean isRatnappable(MapLocation currLoc, Direction facingDir, RobotInfo enemy) {
         // If you can't act, you can't ratnap.
         if(!rc.isActionReady()) {
+            return false;
+        }
+
+        if(enemy.getID() == lastThrowId && rc.getRoundNum() <= lastThrowEndRound + GameConstants.SAME_ROBOT_CARRY_COOLDOWN_TURNS) {
             return false;
         }
 
@@ -595,9 +603,10 @@ public class CombatController {
 
         // MapLocation bestBratToPickUp = null;
         int worstBratHealth = 0;
-        MapLocation bestBratToRatnap = null;
+        RobotInfo bestBratToRatnap = null;
         // RatnapPlan bestPlan = null;
         MotionPlan bestRatnapPlan = null;
+        boolean lookForRatnap = rc.getCarrying() == null && rc.isActionReady();
         int enemyX = 0;
         int enemyY = 0;
 
@@ -615,14 +624,21 @@ public class CombatController {
                     rc.attack(attackLoc);
                 }
                 return true;
-            } else if(info.getType() == UnitType.BABY_RAT){
+            } else if(info.getType() == UnitType.BABY_RAT && lookForRatnap){
                 // see if we can move and turn to ratnap another rat
                 // RatnapPlan ratnapPlan = checkPossibleRatNapWithOneStepReposition(info);
-                if(info.getHealth() > worstBratHealth){
+                // Must've dropped him accidentally, don't try picking him up until you can again.
+                if(info.getID() == lastRatnapId && lastThrowId == -1){
+                    Util.addToIndicatorString("Setting throw id: " + lastRatnapId);
+                    lastThrowId = lastRatnapId;
+                    lastThrowEndRound = rc.getRoundNum() + GameConstants.SAME_ROBOT_CARRY_COOLDOWN_TURNS;
+                    lastRatnapId = -1;
+                }
+                else if(info.getHealth() > worstBratHealth){
                     MotionPlan ratnapPlan = getEnemyAttackPlan(info, true);
                     if(ratnapPlan != null){
                         worstBratHealth = info.getHealth();
-                        bestBratToRatnap = info.getLocation();
+                        bestBratToRatnap = info;
                         bestRatnapPlan = ratnapPlan;
                     }
                 }
@@ -631,14 +647,17 @@ public class CombatController {
 
         // TODO: Check if we just ratnapped them T_T.
         if (bestBratToRatnap != null) {
-            Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap);
+            Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap.getLocation());
             bestRatnapPlan.executePlan(rc);
             Util.log("Finished movement execution");
-            if (rc.canCarryRat(bestBratToRatnap)) {
-                rc.carryRat(bestBratToRatnap);
+            if (rc.canCarryRat(bestBratToRatnap.getLocation())) {
+                rc.carryRat(bestBratToRatnap.getLocation());
+                lastRatnapId = bestBratToRatnap.getID();
                 ratnapStart = rc.getRoundNum();
-            } else if(isRatnappable(rc.getLocation(), rc.getDirection(), rc.senseRobotAtLocation(bestBratToRatnap))) {
-                rc.carryRat(bestBratToRatnap);
+                lastThrowId = -1;
+            } else if(isRatnappable(rc.getLocation(), rc.getDirection(), bestBratToRatnap)){
+                Util.addToIndicatorString("Lat ratnap id: " + lastRatnapId + ", last ratnap thrown id: " + lastThrowId + ", last ratnap end round: " + lastThrowEndRound);
+                rc.carryRat(bestBratToRatnap.getLocation());
                 Util.logError("HOW CAN I NOT CARRY TF??");
             }
         }
@@ -667,24 +686,26 @@ public class CombatController {
                 if (info == null) {
                     break;
                 }
-                if(info.getType() == UnitType.BABY_RAT && info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
+                if(info.getType() == UnitType.BABY_RAT && info.getLocation() != rc.getLocation() && info.getHealth() < bestBratHealth && Util.minMovesToReach(rc.getLocation(), info.getLocation()) <= 2){
                     MotionPlan motionPlan = getEnemyAttackPlan(info, false);
                     if(motionPlan != null){
                         bestBratHealth = info.getHealth();
                         bestBratToAttack = info.getLocation();
                         bestBratMotionPlan = motionPlan;
+                        Util.addToIndicatorString("Tryna attack " + info.getID() + ", " + info.getLocation());
                     }
                 }
             }
 
             if(bestBratToAttack != null){
-                Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
+                Util.addToIndicatorString("Attack Mode: " + bestBratToAttack + ", " + rc.getLocation());
                 System.out.println("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
                 } else {
-                    Util.logError("HOW CAN I NOT ATTACK TF??");
+                    rc.attack(bestBratToAttack);
+                    Util.logError("HOW CAN I NOT ATTACK TF?? " + bestBratToAttack);
                 }
             }
         }
@@ -742,17 +763,18 @@ public class CombatController {
         // Your engine: turning is separate from throwing and consumes the turn's "movement readiness" usually.
         // We'll only turn if movementReady; throwing requires actionReady.
         boolean actionReady = rc.isActionReady();
-        boolean moveReady = rc.isMovementReady();
 
         int heldRounds = (ratnapStart >= 0) ? (rc.getRoundNum() - ratnapStart) : 0;
         Util.addToIndicatorString("throwing rat");
         if(actionReady){
             Direction[] candidates = Direction.values();
             for(Direction candDirection: candidates){
-
                 if(rc.getDirection() == candDirection || rc.canTurn(candDirection)){
                     if(wouldThrowHitUseful(candDirection)){
                         if(rc.getDirection() != candDirection) rc.turn(candDirection);
+                        lastThrowId = rc.getCarrying().getID();
+                        lastThrowEndRound = rc.getRoundNum() + Util.getThrowEstimate(rc.getDirection());
+                        Util.addToIndicatorString("Setting throw id a: " + lastThrowId);
                         rc.throwRat();
                         ratnapStart = -1;
                         return true;
@@ -769,15 +791,15 @@ public class CombatController {
             if (panicDir != null) {
                 // If not facing, we cannot both turn+throw in same round (per your constraint).
                 // So: if facing already, throw now. Else: turn now, plan to evaluate/throw next round.
-                if (rc.getDirection() == panicDir) {
+                if(rc.getDirection() != panicDir && rc.canTurn(panicDir)) {
+                    rc.turn(panicDir);
+                }
+                if(rc.getDirection() == panicDir) {
+                    lastThrowId = rc.getCarrying().getID();
+                    lastThrowEndRound = rc.getRoundNum() + Util.getThrowEstimate(rc.getDirection());
+                    Util.addToIndicatorString("Setting throw id b: " + lastThrowId);
                     rc.throwRat();
                     ratnapStart = -1;
-                    return true;
-                } else if (moveReady && rc.canTurn(panicDir)) {
-                    rc.turn(panicDir);
-                    plannedThrowDir = panicDir; // next round, we’ll just throw (even if not “useful”)
-                    // mark a special behavior: next round if plannedThrowDir came from panic, you might throw anyway.
-                    // simplest: we’ll allow plannedThrowDir to throw if heldRounds still > 7 even if not useful.
                     return true;
                 }
             }
