@@ -142,6 +142,7 @@ public class SqueakingComms {
 
 
     public void sendReturningWithSymmetryInfo(int symmetryIdx, int minDistToKrat) throws GameActionException {
+        minDistToKrat = Math.min(minDistToKrat, 60);
         int[] messageData = {
             RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE,
             symmetryIdx,
@@ -149,12 +150,13 @@ public class SqueakingComms {
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, 2, RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking symmetry info to nearby brats: " + message);
+        Util.addToIndicatorString("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
 
     public void sendReturningWithCheeseMineInfo(int newCheeseMineSector, int newCheeseMineLocIdx, int minDistToKrat) throws GameActionException {
+        minDistToKrat = Math.min(minDistToKrat, 60);
         int[] messageData = {
             RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE,
             newCheeseMineSector,
@@ -168,7 +170,7 @@ public class SqueakingComms {
             RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS
         };
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking sector info to nearby brats: " + message);
+        Util.addToIndicatorString("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 

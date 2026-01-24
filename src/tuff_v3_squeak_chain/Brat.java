@@ -272,7 +272,6 @@ public class Brat extends Robot {
                     int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                     Util.markSectorCheeseMine(sectorId, sectorLocIdx);
                     Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
-                    Util.addToIndicatorString("New important info size: " + newImportantInfo.size());
                     adjustKratTarget();
                     mode = Mode.RETURNING_WITH_INFO;
                 }
@@ -280,14 +279,14 @@ public class Brat extends Robot {
 
             // also want to adjust cheese mine if we already see enough friendlies there
             if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
-                Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
+                Util.addToIndicatorString("GOING CM AT " + mapLoc);
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
                     pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
                 }
             } else if(mi.hasCheeseMine()) {
-                Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
+                Util.addToIndicatorString("IGNORING CM " + mapLoc);
             }
             if(mi.getCheeseAmount() == 0){
                 continue;
@@ -330,6 +329,7 @@ public class Brat extends Robot {
                     Info messageInfo;
                     if(squeakingComms.getSqueakType(message) == SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE) {
                         int symmetryIdx = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2);
+                        possibleSymmetries[symmetryIdx] = null; // Mark symmetry as invalid immediately
                         messageInfo = Info.createInvalidSymmetryInfo(symmetryIdx);
                     } else {
                         int sectorId = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, SqueakingComms.SECTOR_ID_NUM_BITS);
@@ -337,8 +337,6 @@ public class Brat extends Robot {
                         messageInfo = Info.createSectorIdInfo(sectorId);
                         Util.markSectorCheeseMine(sectorId, locIdx);
                     }
-
-                    Util.addToIndicatorString("Got new message info: " + message + ", " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx);
 
                     // Yo we got some new info, add that shit.
                     Info currentCorrespondingInfo = getCurrentCorrespondingInfo(messageInfo);
@@ -352,6 +350,7 @@ public class Brat extends Robot {
                     if(minDistToKrat < closestToKratWhileReturning) {
                         currentCorrespondingInfo.lastRoundSqueaked = rc.getRoundNum();
                         currentCorrespondingInfo.roundsToIgnoreUntil = rc.getRoundNum() + 100;
+                        Util.addToIndicatorString("Ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + " until " + currentCorrespondingInfo.roundsToIgnoreUntil);
                     }
                     break;
             }
@@ -493,6 +492,7 @@ public class Brat extends Robot {
             int locIdx = Util.getSectorCheeseMineIdx(leastRecentlySqueaked.sectorId);
             squeakingComms.sendReturningWithCheeseMineInfo(leastRecentlySqueaked.sectorId, locIdx, closestToKratWhileReturning);
         }
+        leastRecentlySqueaked.lastRoundSqueaked = rc.getRoundNum();
     }
     
     public void runReturningWithInfoLogic() throws GameActionException {
@@ -533,7 +533,9 @@ public class Brat extends Robot {
                 closestToKratWhileReturning = Integer.MAX_VALUE;
                 return;
             }
-        }
+        } else {
+            squeakLeastRecentlySqueakedInfo();
+       }
     }
 
     public MapLocation getBestTargetLocationToExplore() throws GameActionException {
@@ -768,22 +770,22 @@ public class Brat extends Robot {
             ignoringCheeseMines[sectorId] = rc.getRoundNum();
             return false;
         } else if (centerRobot != null && centerRobot.team == oppTeam) {
-    // Enemy-controlled mine: do not solo-charge without credible nearby support.
-    // Still keep it as "not ignored" so we may re-check soon.
-    ignoringCheeseMines[sectorId] = 0;
-    int rawCheese = rc.getRawCheese();
-    int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
-    // Quick local friendly estimate (visible), plus committed squeak support.
-    int localFriends = friendlies + 1;
-    int localEnemies = enemies;
-    // If we don't currently see the enemies, don't assume we can take it.
-    // Require either a visible buddy or committed support, and avoid doing this with cheese.
-    if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
-    if (localFriends + support < Constants.COMBAT_MINE_CONTEST_MIN_SUPPORT + 1) return false;
-    // If heavily losing locally, avoid charging even if mine is important.
-    if (localEnemies - (localFriends + support) >= Constants.COMBAT_MINE_CONTEST_HARD_LOSE_GAP) return false;
-    return true;
-}
+            // Enemy-controlled mine: do not solo-charge without credible nearby support.
+            // Still keep it as "not ignored" so we may re-check soon.
+            ignoringCheeseMines[sectorId] = 0;
+            int rawCheese = rc.getRawCheese();
+            int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
+            // Quick local friendly estimate (visible), plus committed squeak support.
+            int localFriends = friendlies + 1;
+            int localEnemies = enemies;
+            // If we don't currently see the enemies, don't assume we can take it.
+            // Require either a visible buddy or committed support, and avoid doing this with cheese.
+            if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
+            if (localFriends + support < Constants.COMBAT_MINE_CONTEST_MIN_SUPPORT + 1) return false;
+            // If heavily losing locally, avoid charging even if mine is important.
+            if (localEnemies - (localFriends + support) >= Constants.COMBAT_MINE_CONTEST_HARD_LOSE_GAP) return false;
+            return true;
+        }
 
         return shouldGoCheeseMine(sectorId);
     }
@@ -842,7 +844,7 @@ public class Brat extends Robot {
                 return;
             }
         } else {
-            
+
         }
 
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
