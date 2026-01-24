@@ -49,7 +49,7 @@ public class Brat extends Robot {
 
     int[] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
     InfoLinkedList newImportantInfo;
-    int infoProcessToken = 0;
+    int closestToKratWhileReturning = Integer.MAX_VALUE;
 
     RobotInfo[] nearbyRobots;
     RobotInfo[] nearbyFriendlies = new RobotInfo[23]; // 22 is maximum number of sensed infos
@@ -176,13 +176,13 @@ public class Brat extends Robot {
                 continue;
             }
 
-                if(delete) {
+            if(delete) {
                 Util.addToIndicatorString("Deleting info during return: " + info.sectorId + ", " + info.invalidSymmetryIdx + ", " + info.roundsToIgnoreUntil);
                 newImportantInfo.pop_front();
-                }
+            }
 
             return info;
-            }
+        }
         return null;
     }
 
@@ -230,6 +230,7 @@ public class Brat extends Robot {
                         if (symFeature != -1 && feature != symFeature) {
                             // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[0] = null;
+                            newImportantInfo.add(Info.createInvalidSymmetryInfo(0));
                             adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
@@ -243,6 +244,7 @@ public class Brat extends Robot {
                         if (symFeature != -1 && feature != symFeature) {
                             // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[1] = null;
+                            newImportantInfo.add(Info.createInvalidSymmetryInfo(1));
                             adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
@@ -256,6 +258,7 @@ public class Brat extends Robot {
                         if (symFeature != -1 && feature != symFeature) {
                             // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[2] = null;
+                            newImportantInfo.add(Info.createInvalidSymmetryInfo(2));
                             adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
@@ -273,19 +276,6 @@ public class Brat extends Robot {
                     adjustKratTarget();
                     mode = Mode.RETURNING_WITH_INFO;
                 }
-                // else {
-                //     // TODO: Is if statement still needed??
-                //     if (sectorId < seenStatuses.length) {
-                //         int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
-                //         seenStatuses[sectorId] |= (1 << locIdx);
-                //         if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
-                //             // newSectorInfos.push(sectorId);
-                //             Util.markSectorExplored(sectorId);
-                //         }
-                //     } else {
-                //         Util.logError("Weird?? " + sectorId + " >= " + seenStatuses.length);
-                //     }
-                // }
             }
 
             // also want to adjust cheese mine if we already see enough friendlies there
@@ -325,47 +315,48 @@ public class Brat extends Robot {
         return null;
     }
 
-    // public void checkForNewInfo() {
-    //     Message[] incomingSqueaks = rc.readSqueaks(-1);
-    //     for (Message msg : incomingSqueaks) {
-    //         int message = msg.getBytes();
-    //         if(!squeakingComms.verifyMessage(message)) {
-    //             continue;
-    //         }
-    //         message = squeakingComms.removeSqueakCode(message);
-    //         switch(squeakingComms.getSqueakType(message)) {
-    //             case SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE:
-    //             case SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE:
-    //                 int minDistToKrat = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS + SqueakingComms.SECTOR_LOC_IDX_NUM_BITS, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS);
-    //                 Info messageInfo;
-    //                 if(squeakingComms.getSqueakType(message) == SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE) {
-    //                     int symmetryIdx = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2);
-    //                     messageInfo = Info.createInvalidSymmetryInfo(symmetryIdx);
-    //                 } else {
-    //                     int sectorId = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, SqueakingComms.SECTOR_ID_NUM_BITS);
-    //                     int locIdx = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS, SqueakingComms.SECTOR_LOC_IDX_NUM_BITS);
-    //                     messageInfo = Info.createSectorIdInfo(sectorId);
-    //                     Util.markSectorCheeseMine(sectorId, locIdx);
-    //                 }
+    public void checkForNewInfo() {
+        Message[] incomingSqueaks = rc.readSqueaks(-1);
+        for (Message msg : incomingSqueaks) {
+            int message = msg.getBytes();
+            if(!squeakingComms.verifyMessage(message)) {
+                continue;
+            }
+            message = squeakingComms.removeSqueakCode(message);
+            switch(squeakingComms.getSqueakType(message)) {
+                case SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE:
+                case SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE:
+                    int minDistToKrat = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS + SqueakingComms.SECTOR_LOC_IDX_NUM_BITS, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS);
+                    Info messageInfo;
+                    if(squeakingComms.getSqueakType(message) == SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE) {
+                        int symmetryIdx = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2);
+                        messageInfo = Info.createInvalidSymmetryInfo(symmetryIdx);
+                    } else {
+                        int sectorId = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, SqueakingComms.SECTOR_ID_NUM_BITS);
+                        int locIdx = squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS, SqueakingComms.SECTOR_LOC_IDX_NUM_BITS);
+                        messageInfo = Info.createSectorIdInfo(sectorId);
+                        Util.markSectorCheeseMine(sectorId, locIdx);
+                    }
 
-    //                 Util.addToIndicatorString("Got new message info: " + message + ", " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx);
+                    Util.addToIndicatorString("Got new message info: " + message + ", " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx);
 
-    //                 // Yo we got some new info, add that shit.
-    //                 Info currentCorrespondingInfo = getCurrentCorrespondingInfo(messageInfo);
-    //                 if(currentCorrespondingInfo == null) {
-    //                     currentCorrespondingInfo = messageInfo;
-    //                     newImportantInfo.add(messageInfo);
-    //                 }
+                    // Yo we got some new info, add that shit.
+                    Info currentCorrespondingInfo = getCurrentCorrespondingInfo(messageInfo);
+                    if(currentCorrespondingInfo == null) {
+                        // currentCorrespondingInfo = messageInfo;
+                        // newImportantInfo.add(messageInfo);
+                        continue;
+                    }
 
-    //                 // Other guy is closer, ignore this message for the next X number of rounds to avoid returning too often.
-    //                 if(minDistToKrat < closestToKratWhileReturning) {
-    //                     currentCorrespondingInfo.lastRoundSqueaked = rc.getRoundNum();
-    //                     currentCorrespondingInfo.roundsToIgnoreUntil = rc.getRoundNum() + 100;
-    //                 }
-    //                 break;
-    //         }
-    //     }
-    // }
+                    // Other guy is closer, ignore this message for the next X number of rounds to avoid returning too often.
+                    if(minDistToKrat < closestToKratWhileReturning) {
+                        currentCorrespondingInfo.lastRoundSqueaked = rc.getRoundNum();
+                        currentCorrespondingInfo.roundsToIgnoreUntil = rc.getRoundNum() + 100;
+                    }
+                    break;
+            }
+        }
+    }
 
     public void runWaitingForAssignmentLogic() {
         Message[] incomingSqueaks = rc.readSqueaks(-1);
@@ -396,11 +387,11 @@ public class Brat extends Robot {
 
     public void runMiningLogic() throws GameActionException {
 
-// COMBAT-MINING SAFETY GUARD:
-// If enemies are nearby, do not run mining spin/scan logic that may turn our back.
-if (enemies > 0) {
-    return;
-}
+        // COMBAT-MINING SAFETY GUARD:
+        // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
+        if (enemies > 0) {
+            return;
+        }
 
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
             mode = Mode.DEPOSITING;
@@ -462,9 +453,8 @@ if (enemies > 0) {
         if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
             rc.transferCheese(targetLocation, rc.getRawCheese());
 
-            boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
             Info newInfo = getNewImportantInfo(false, true);
-            if(newSymmetryInfo || newInfo != null) {
+            if(newInfo != null) {
                 mode = Mode.RETURNING_WITH_INFO;
                 Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
             } else {
@@ -479,68 +469,68 @@ if (enemies > 0) {
         }
     }
     
-    // public void squeakLeastRecentlySqueakedInfo() throws GameActionException {
-    //     Info leastRecentlySqueaked = null;
-    //     int infoSize = newImportantInfo.size();
-    //     for(int i = 0; i < infoSize; i++) {
-    //         Info info = newImportantInfo.pop_front();
-    //         if(checkInfoGloballyUpdated(info)) {
-    //             continue;
-    //         }
-    //         newImportantInfo.add(info);
-    //         if(rc.getRoundNum() >= info.roundsToIgnoreUntil && (leastRecentlySqueaked == null || info.lastRoundSqueaked < leastRecentlySqueaked.lastRoundSqueaked)) {
-    //             leastRecentlySqueaked = info;
-    //         }
-    //     }
+    public void squeakLeastRecentlySqueakedInfo() throws GameActionException {
+        Info leastRecentlySqueaked = null;
+        int infoSize = newImportantInfo.size();
+        for(int i = 0; i < infoSize; i++) {
+            Info info = newImportantInfo.pop_front();
+            if(checkInfoGloballyUpdated(info)) {
+                continue;
+            }
+            newImportantInfo.add(info);
+            if(rc.getRoundNum() >= info.roundsToIgnoreUntil && (leastRecentlySqueaked == null || info.lastRoundSqueaked < leastRecentlySqueaked.lastRoundSqueaked)) {
+                leastRecentlySqueaked = info;
+            }
+        }
 
-    //     if(leastRecentlySqueaked == null) {
-    //         return;
-    //     }
+        if(leastRecentlySqueaked == null) {
+            return;
+        }
 
-    //     if(leastRecentlySqueaked.invalidSymmetryIdx != -1) {
-    //         squeakingComms.sendReturningWithSymmetryInfo(leastRecentlySqueaked.invalidSymmetryIdx, closestToKratWhileReturning);
-    //     } else {
-    //         int locIdx = Util.getSectorCheeseMineIdx(leastRecentlySqueaked.sectorId);
-    //         squeakingComms.sendReturningWithCheeseMineInfo(leastRecentlySqueaked.sectorId, locIdx, closestToKratWhileReturning);
-    //     }
-    // }
+        if(leastRecentlySqueaked.invalidSymmetryIdx != -1) {
+            squeakingComms.sendReturningWithSymmetryInfo(leastRecentlySqueaked.invalidSymmetryIdx, closestToKratWhileReturning);
+        } else {
+            int locIdx = Util.getSectorCheeseMineIdx(leastRecentlySqueaked.sectorId);
+            squeakingComms.sendReturningWithCheeseMineInfo(leastRecentlySqueaked.sectorId, locIdx, closestToKratWhileReturning);
+        }
+    }
     
     public void runReturningWithInfoLogic() throws GameActionException {
         // If returning with symmetry info but that info is already known, switch back to exploring
         boolean reachedKrat = rc.getLocation().distanceSquaredTo(findNearestKrat(targetLocation)) <= GameConstants.SQUEAK_RADIUS_SQUARED;
-        boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
-        Info newInfo = getNewImportantInfo(false, true);
-        if(!newSymmetryInfo && newInfo == null) {
+        Info newInfo = getNewImportantInfo(false, reachedKrat);
+        if(newInfo == null) {
             mode = Mode.EXPLORING;
             popLocation();
             if(targetLocationType == LocationType.CHEESE_MINE) {
                 mode = Mode.MINING;
             }
             Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
-            // closestToKratWhileReturning = Integer.MAX_VALUE;
+            closestToKratWhileReturning = Integer.MAX_VALUE;
             return;
         }
 
-            targetLocation = findNearestKrat(targetLocation);
-            Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
-            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-            if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
-                if(newSymmetryInfo) {
-                    squeakingComms.sendSymmetryInfo(possibleSymmetries);
-                    Util.addToIndicatorString("Sent Sym Info, Tloc idx: " + targetPointer);
-                } else {
+        targetLocation = findNearestKrat(targetLocation);
+        Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+            newInfo = getNewImportantInfo(true, true);
+            if(newInfo.invalidSymmetryIdx != -1) {
+                squeakingComms.sendSymmetryInfo(possibleSymmetries);
+                Util.addToIndicatorString("Sent Sym Info, Tloc idx: " + targetPointer);
+            } else {
                 int locIdx = Util.getSectorCheeseMineIdx(newInfo.sectorId);
                 squeakingComms.sendCheeseMineLoc(newInfo.sectorId, locIdx);
-                }
+            }
 
-                // Indicates that we're done sending symmetry info / sector info
+            // Indicates that we're done sending symmetry info / sector info
             if(getNewImportantInfo(false, true) == null) {
-                    mode = Mode.EXPLORING;
-                    popLocation();
-                    if(targetLocationType == LocationType.CHEESE_MINE) {
-                        mode = Mode.MINING;
-                    }
-                // closestToKratWhileReturning = Integer.MAX_VALUE;
+                mode = Mode.EXPLORING;
+                popLocation();
+                if(targetLocationType == LocationType.CHEESE_MINE) {
+                    mode = Mode.MINING;
+                }
+                closestToKratWhileReturning = Integer.MAX_VALUE;
                 return;
             }
         }
@@ -567,6 +557,7 @@ if (enemies > 0) {
         // -----------------------------------------
         // 0) If we are detouring to patrol a mine, finish that first.
         // -----------------------------------------
+        Util.addToIndicatorString("A");
         if (detouringToMine && detourMineSector >= 0) {
             MapLocation mineCenter = Util.getSectorCenter(detourMineSector);
 
@@ -597,6 +588,7 @@ if (enemies > 0) {
             }
         }
 
+        Util.addToIndicatorString("B");
         // -----------------------------------------
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
@@ -606,6 +598,7 @@ if (enemies > 0) {
             explorationStartRound = rc.getRoundNum();
         }
 
+        Util.addToIndicatorString("C");
         // -----------------------------------------
         // 2) Before committing to a far exploration target, consider a mine patrol detour.
         // This is local: we only take detours that are cheap relative to current plan.
@@ -621,16 +614,19 @@ if (enemies > 0) {
             }
         }
 
+        Util.addToIndicatorString("D");
         // Normal target selection when not detouring.
         if(targetLocation == null) {
             targetLocation = getBestTargetLocationToExplore();
             explorationStartRound = rc.getRoundNum();
         }
 
+        Util.addToIndicatorString("E");
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         Util.addToIndicatorString(targetLocation.toString());
         if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
+        Util.addToIndicatorString("F");
         if(rc.canTurn()) {
             // Look around while moving.
             Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
@@ -642,6 +638,7 @@ if (enemies > 0) {
             }
         }
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+        Util.addToIndicatorString("G");
     }
 
     // -----------------------------------------
@@ -835,6 +832,19 @@ if (enemies > 0) {
     public void run() throws GameActionException {
         super.run();
 
+        checkForNewInfo();
+        if(mode == Mode.RETURNING_WITH_INFO) {
+            if(getNewImportantInfo(false, false) == null) {
+                mode = Mode.EXPLORING;
+                popLocation();
+                Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
+                closestToKratWhileReturning = Integer.MAX_VALUE;
+                return;
+            }
+        } else {
+            
+        }
+
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             runWaitingForAssignmentLogic();
         }
@@ -922,6 +932,8 @@ if (enemies > 0) {
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
+
+        Util.addToIndicatorString("Final mode:"  + mode);
     
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();

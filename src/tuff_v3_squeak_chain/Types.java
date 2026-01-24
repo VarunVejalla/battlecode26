@@ -143,7 +143,6 @@ class Info {
     int sectorId;
     int invalidSymmetryIdx;
     int roundsToIgnoreUntil = -1;
-    int processToken = -1;
     int lastRoundSqueaked = -1;
 
     public Info(int sectorId, int invalidSymmetryIdx) {

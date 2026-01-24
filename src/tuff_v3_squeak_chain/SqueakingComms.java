@@ -210,7 +210,6 @@ public class SqueakingComms {
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS, SECTOR_ID_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking assignment response: " + message);
         squeakEncoded(message);
     }
 

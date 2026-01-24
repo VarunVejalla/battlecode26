@@ -431,7 +431,6 @@ public class Krat extends Robot{
             int bratToAssignId = bratsWaitingForAssignment.pop_front();
             BratAssignmentType modeToAssign = getBratModeToAssign();
             int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
-            Util.addToIndicatorString("Assign " + modeToAssign + " to " + bratToAssignId + " sector " + sectorToAssign);
             squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
         }
     }
