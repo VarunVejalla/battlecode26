@@ -181,18 +181,12 @@ public class Brat extends Robot {
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
 
-
     public boolean isEmptyPassable(MapLocation loc) throws GameActionException {
         if (!rc.canSenseLocation(loc)) return false;
         if (rc.senseRobotAtLocation(loc) != null) return false;
         MapInfo mi = rc.senseMapInfo(loc);
         return mi.isPassable();
     }
-
-
-    
-
-    
 
     public int getNewSectorInfo(boolean delete) {
         int sectorId;
@@ -303,7 +297,7 @@ public class Brat extends Robot {
                         int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                         seenStatuses[sectorId] |= (1 << locIdx);
                         if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
-                            newSectorInfos.push(sectorId);
+                            // newSectorInfos.push(sectorId);
                             Util.markSectorExplored(sectorId);
                         }
                     } else {
@@ -868,7 +862,6 @@ if (enemies > 0) {
             runExploringLogic();
         }
     
-
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();
 }

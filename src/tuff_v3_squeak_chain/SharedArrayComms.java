@@ -339,26 +339,6 @@ public class SharedArrayComms {
     }
 
     // NOTE: Val must be less than 2^length, and length can be at most 32 bits (since its an int).
-    // private void writeBits(int startingBitIdx, int length, int val) { 
-    //     int bufferIdx = startingBitIdx / BITS_PER_ENTRY;
-    //     int bitOffset = startingBitIdx % BITS_PER_ENTRY;
-
-    //     while (length > 0){
-    //         int entryLength = Math.min(BITS_PER_ENTRY - bitOffset, length);
-    //         int shift = BITS_PER_ENTRY - bitOffset - entryLength;
-    //         int mask = MASKS[entryLength] << shift;
-
-    //         sharedArrayBuffer[bufferIdx] = (sharedArrayBuffer[bufferIdx] & ~mask) | 
-    //                                     ((val << shift) & mask);
-
-    //         val >>= entryLength;
-    //         length -= entryLength;
-    //         bufferIdx++;
-    //         bitOffset = 0;
-    //     }
-    // }
-
-    // NOTE: Val must be less than 2^length, and length can be at most 32 bits (since its an int).
     private void writeBits(int startingBitIdx, int length, int val) { 
         assert val < (1 << length);
         int curLength = length; //go from rightmost to left
