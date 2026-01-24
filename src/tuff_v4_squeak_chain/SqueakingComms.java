@@ -10,11 +10,14 @@ public class SqueakingComms {
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
     static final int ASSIGNMENT_RESPONSE_MESSAGE_TYPE = 3;
-
-    // Combat squeaking constants.
     static final int COMBAT_CONTACT_MESSAGE_TYPE = 4;
     static final int COMBAT_STATUS_MESSAGE_TYPE = 5;
-    static int SQUEAK_CODE;
+    static final int RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE = 6;
+    static final int RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE = 7;
+
+    // Returning with info constants.
+    static final int RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS = 6; // Max 60 <= 64
+    static final int RETURNING_WITH_INFO_SYMMETRY_NUM_BITS = 3;
 
     // Sector exploration constants.
     static final int SECTOR_ID_NUM_BITS = 8; // up to 256 sectors (actual is 144)
@@ -24,6 +27,8 @@ public class SqueakingComms {
     static final int BRAT_ASSIGNMENT_NUM_BITS = 1; // Change this if we add more assignments.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS + Constants.CODE_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_MOD = 1 << (BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS - 1);
+
+    static int SQUEAK_CODE;
 
     static RobotController rc;
     static Robot robot;
@@ -151,6 +156,39 @@ public class SqueakingComms {
         }
     }
 
+    public void sendReturningWithSymmetryInfo(int symmetryIdx, int minDistToKrat) throws GameActionException {
+        minDistToKrat = Math.min(minDistToKrat, 60);
+        int[] messageData = {
+            SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE,
+            symmetryIdx,
+            minDistToKrat
+        };
+        int[] messageBitCounts = {SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS};
+        int message = constructMessage(messageData, messageBitCounts);
+        Util.addToIndicatorString("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
+        squeakEncoded(message);
+    }
+
+
+    public void sendReturningWithCheeseMineInfo(int newCheeseMineSector, int newCheeseMineLocIdx, int minDistToKrat) throws GameActionException {
+        minDistToKrat = Math.min(minDistToKrat, 60);
+        int[] messageData = {
+            SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE,
+            newCheeseMineSector,
+            newCheeseMineLocIdx,
+            minDistToKrat
+        };
+        int[] messageBitCounts = {
+            SqueakingComms.MESSAGE_TYPE_NUM_BITS,
+            SqueakingComms.SECTOR_ID_NUM_BITS,
+            SqueakingComms.SECTOR_LOC_IDX_NUM_BITS,
+            SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS
+        };
+        int message = constructMessage(messageData, messageBitCounts);
+        Util.addToIndicatorString("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
+        squeakEncoded(message);
+    }
+
     // Message type, horizontal symmetry, vertical symmetry, rotational symmetry (4 bits)
     public void sendAssignmentRequest() throws GameActionException {
         int[] messageData = {
@@ -187,6 +225,7 @@ public class SqueakingComms {
 
         return null;
     }
+
 
     public boolean squeakEncoded(int message) {
         if (message < (1 << (32-Constants.CODE_BITS))) {

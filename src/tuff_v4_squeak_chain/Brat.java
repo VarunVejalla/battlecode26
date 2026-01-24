@@ -48,7 +48,7 @@ public class Brat extends Robot {
     boolean enemyKratNearby;
 
     int[] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
-    ArrayList newSectorInfos;
+    KeyInfoHandler keyInfoHandler;
 
     RobotInfo[] nearbyRobots;
     RobotInfo[] nearbyFriendlies = new RobotInfo[23]; // 22 is maximum number of sensed infos
@@ -84,7 +84,7 @@ public class Brat extends Robot {
         // mode = Mode.EXPLORING;
         mode = Mode.WAITING_FOR_ASSIGNMENT;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
-        newSectorInfos = new ArrayList(10); // 50 bytecode.
+        keyInfoHandler = new KeyInfoHandler(this);
         lastRequestSentRound = rc.getRoundNum();
         this.combat = new CombatController(this);
         this.combatSqueaking = new CombatSqueaking(this);
@@ -175,12 +175,6 @@ public class Brat extends Robot {
     // Returns true if attacking a rat king.
 
     // For baby rats: treat "can sense me" as being inside their forward 90° cone (dir, left, right).
-    
-
-
-    // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
-    // Returns true if attacking a rat king.
-
 
     public boolean isEmptyPassable(MapLocation loc) throws GameActionException {
         if (!rc.canSenseLocation(loc)) return false;
@@ -188,30 +182,6 @@ public class Brat extends Robot {
         MapInfo mi = rc.senseMapInfo(loc);
         return mi.isPassable();
     }
-
-
-    
-
-    
-
-    public int getNewSectorInfo(boolean delete) {
-        int sectorId;
-        while(!newSectorInfos.isEmpty()) {
-            sectorId = newSectorInfos.peek();
-            if(sectorStatusesGloballyUpdated[sectorId]) {
-                Util.addToIndicatorString("Pop1 " + sectorId + " " + sectorStatusesGloballyUpdated[sectorId]);
-                newSectorInfos.pop();
-            } else {
-                if(delete) {
-                    Util.addToIndicatorString("Pop2");
-                    newSectorInfos.pop();
-                }
-                return sectorId;
-            }
-        }
-        return -1;
-    }
-
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
         bestCheese = null;
@@ -254,8 +224,8 @@ public class Brat extends Robot {
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
-                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[0] = null;
+                            keyInfoHandler.addNewInvalidSymmetryInfo(0);
                             adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
@@ -267,8 +237,8 @@ public class Brat extends Robot {
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
-                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[1] = null;
+                            keyInfoHandler.addNewInvalidSymmetryInfo(1);
                             adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
@@ -280,8 +250,8 @@ public class Brat extends Robot {
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
-                            // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
                             possibleSymmetries[2] = null;
+                            keyInfoHandler.addNewInvalidSymmetryInfo(2);
                             adjustKratTarget();
                             mode = Mode.RETURNING_WITH_INFO;
                         }
@@ -291,24 +261,12 @@ public class Brat extends Robot {
 
             if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
                 if(mi.hasCheeseMine()) {
-                    newSectorInfos.push(sectorId);
+                    keyInfoHandler.addNewCheeseMine(sectorId);
                     int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                     Util.markSectorCheeseMine(sectorId, sectorLocIdx);
                     Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
                     adjustKratTarget();
                     mode = Mode.RETURNING_WITH_INFO;
-                } else {
-                    // TODO: Is if statement still needed??
-                    if (sectorId < seenStatuses.length) {
-                        int locIdx = Util.getSectorCellIndexFromLocation(mapLoc);
-                        seenStatuses[sectorId] |= (1 << locIdx);
-                        if(seenStatuses[sectorId] == Constants.SECTOR_FULLY_EXPLORED) {
-                            newSectorInfos.push(sectorId);
-                            Util.markSectorExplored(sectorId);
-                        }
-                    } else {
-                        Util.logError("Weird?? " + sectorId + " >= " + seenStatuses.length);
-                    }
                 }
             }
 
@@ -364,11 +322,11 @@ public class Brat extends Robot {
 
     public void runMiningLogic() throws GameActionException {
 
-// COMBAT-MINING SAFETY GUARD:
-// If enemies are nearby, do not run mining spin/scan logic that may turn our back.
-if (enemies > 0) {
-    return;
-}
+        // COMBAT-MINING SAFETY GUARD:
+        // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
+        if (enemies > 0) {
+            return;
+        }
 
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
             mode = Mode.DEPOSITING;
@@ -446,49 +404,39 @@ if (enemies > 0) {
             }
         }
     }
+
+    public void doneReturningWithInfo() {
+        mode = Mode.EXPLORING;
+        popLocation();
+        if(targetLocationType == LocationType.CHEESE_MINE) {
+            mode = Mode.MINING;
+        }
+        keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
+    }
     
     public void runReturningWithInfoLogic() throws GameActionException {
         // If returning with symmetry info but that info is already known, switch back to exploring
-        boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
-        int newSectorInfoIdx = getNewSectorInfo(false);
-        if(!newSymmetryInfo && newSectorInfoIdx == -1) {
-            mode = Mode.EXPLORING;
-            popLocation();
-            if(targetLocationType == LocationType.CHEESE_MINE) {
-                mode = Mode.MINING;
-            }
+        targetLocation = findNearestKrat(targetLocation);
+        if(!keyInfoHandler.hasNewImportantInfo(targetLocation)) {
             Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
-        } else {
-            targetLocation = findNearestKrat(targetLocation);
-            Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
-            this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-            if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
-                if(newSymmetryInfo) {
-                    squeakingComms.sendSymmetryInfo(possibleSymmetries);
-                    Util.addToIndicatorString("Sent Sym Info, Tloc idx: " + targetPointer);
-                } else {
-                    newSectorInfoIdx = getNewSectorInfo(true);
-                    if(newSectorInfoIdx != -1) {
-                        if(Util.sectorIsMarkedCheeseMine(newSectorInfoIdx)) {
-                            int locIdx = Util.getSectorCheeseMineIdx(newSectorInfoIdx);
-                            squeakingComms.sendCheeseMineLoc(newSectorInfoIdx, locIdx);
-                        } else {
-                            squeakingComms.sendSectorExplored(newSectorInfoIdx);
-                        }
-                    }
-                }
+            doneReturningWithInfo();
+            return;
+        }
 
-                // Indicates that we're done sending symmetry info / sector info
-                if(getNewSectorInfo(false) == -1) {
-                    mode = Mode.EXPLORING;
-                    popLocation();
-                    if(targetLocationType == LocationType.CHEESE_MINE) {
-                        mode = Mode.MINING;
-                    }
-                }
+        Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+            keyInfoHandler.squeakNewInfoToKing();
 
+            // Indicates that we're done sending symmetry info / sector info
+            if(!keyInfoHandler.hasNewImportantInfo(targetLocation)) {
+                doneReturningWithInfo();
+                return;
             }
         }
+
+        keyInfoHandler.closestToKratWhileReturning = Math.min(keyInfoHandler.closestToKratWhileReturning, Util.minMovesToReach(rc.getLocation(), targetLocation));
+        keyInfoHandler.squeakLeastRecentlySqueakedInfo();
     }
 
     public MapLocation getBestTargetLocationToExplore() throws GameActionException {
@@ -780,6 +728,14 @@ if (enemies > 0) {
     public void run() throws GameActionException {
         super.run();
 
+        keyInfoHandler.checkForNewInfo();
+        boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
+        if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
+            doneReturningWithInfo();
+        } else if(mode != Mode.RETURNING_WITH_INFO && weHaveNewImportantInfo) {
+            mode = Mode.RETURNING_WITH_INFO;
+        }
+
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             runWaitingForAssignmentLogic();
         }
@@ -856,7 +812,8 @@ if (enemies > 0) {
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
-
+        } else {
+            keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
         }
 
         if(mode == Mode.RUN_AWAY_FROM_CAT){
