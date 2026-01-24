@@ -137,16 +137,16 @@ public class Util {
     }
 
     public static boolean sectorIsMarkedCheeseMine(int sectorId) {
-        return !sectorIsMarkedExplored(sectorId) && !sectorIsMarkedUnexplored(sectorId);
+        return robot.sectorStatuses[sectorId] != 0;
     }
 
-    public static boolean sectorIsMarkedExplored(int sectorId) {
-        return robot.sectorStatuses[sectorId] == SharedArrayComms.EXPLORED_MASKS[0];
-    }
+    // public static boolean sectorIsMarkedExplored(int sectorId) {
+    //     return robot.sectorStatuses[sectorId] == SharedArrayComms.EXPLORED_MASKS[0];
+    // }
 
-    public static void markSectorExplored(int sectorId) {
-        robot.sectorStatuses[sectorId] = SharedArrayComms.EXPLORED_MASKS[0];
-    }
+    // public static void markSectorExplored(int sectorId) {
+    //     robot.sectorStatuses[sectorId] = SharedArrayComms.EXPLORED_MASKS[0];
+    // }
 
     public static void markSectorCheeseMine(int sectorId, int locIdx) {
         robot.sectorStatuses[sectorId] = locIdx + 1;

@@ -138,3 +138,89 @@ final class ArrayList {
         size = 0;
     }
 }
+
+class Info {
+    int sectorId;
+    int invalidSymmetryIdx;
+    int roundsToIgnoreUntil = -1;
+    int processToken = -1;
+    int lastRoundSqueaked = -1;
+
+    public Info(int sectorId, int invalidSymmetryIdx) {
+        this.sectorId = sectorId;
+        this.invalidSymmetryIdx = invalidSymmetryIdx;
+    }
+
+    public static Info createSectorIdInfo(int sectorId) {
+        return new Info(sectorId, -1);
+    }
+
+    public static Info createInvalidSymmetryInfo(int invalidSymmetryIdx) {
+        return new Info(-1, invalidSymmetryIdx);
+    }
+}
+
+
+final class InfoLinkedList {
+    private static final class InfoNode {
+        Info val;
+        InfoNode next;
+        
+        InfoNode(Info v, InfoNode n) {
+            val = v;
+            next = n;
+        }
+    }
+    
+    private InfoNode head;
+    private InfoNode tail;
+    private int sz;
+
+    public InfoLinkedList() {
+        head = null;
+        tail = null;
+        sz = 0;
+    }
+
+    public void add(Info v) {
+        InfoNode n = new InfoNode(v, null);
+        if (tail == null) {
+            head = tail = n;
+        } else {
+            tail.next = n;
+            tail = n;
+        }
+        sz++;
+    }
+
+    public int size() {
+        return sz;
+    }
+
+    public boolean isEmpty() {
+        return sz == 0;
+    }
+
+    // Pops like a queue.
+    public Info pop_front() {
+        if (head == null) {
+            Util.logError("Attempting to pop from an empty list");
+            return null;
+        }
+        Info val = head.val;
+        head = head.next;
+        if (head == null) {
+            tail = null;
+        }
+        sz--;
+        return val;
+    }
+
+    public Info peek() {
+        if (head == null) {
+            Util.logError("Attempting to peek from an empty list");
+            return null;
+        }
+        return head.val;
+    }
+}
