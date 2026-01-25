@@ -88,7 +88,6 @@ public class KeyInfoHandler {
         Util.addToIndicatorString("Number of incoming squeaks: " + incomingSqueaks.length);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
-            Util.addToIndicatorString("ID: " + msg.getSenderID());
             // Util.log("Msg: " + msg);
             if(!brat.squeakingComms.verifyMessage(message)) {
                 Util.log("INVALID MESSAGE??");

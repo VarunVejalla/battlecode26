@@ -129,7 +129,7 @@ public class Brat extends Robot {
                 bestLoc = kratInfo.location;
             }
         }
-        // if (bestLoc == null) rc.resign(); //shouldn't happen
+        if (bestLoc == null) rc.resign(); //shouldn't happen
         return bestLoc;
     }
 
@@ -718,11 +718,13 @@ public class Brat extends Robot {
             runWaitingForAssignmentLogic();
         }
         
+        updateNearbyRobots(); // 200 bytecode
+
+        combat.computeEnemiesToConsider();
+
         combat.handleUnseenBabyRatDamage();
 
         tryPickupAdjacentCheese(); // 250 bytecode
-
-        updateNearbyRobots(); // 200 bytecode
 
         combatSqueaking.onTurnUpdate();
 
