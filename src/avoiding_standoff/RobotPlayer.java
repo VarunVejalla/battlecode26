@@ -37,6 +37,7 @@ public class RobotPlayer {
                 if (rc.getRoundNum() != currentTurn) {
                     // System.out.println("BYTECODE EXCEEDED");
                     Util.logError("BYTECODE EXCEEDED!!");
+                    // rc.resign();
                 }
 
                 // End early for debugging.
