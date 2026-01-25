@@ -65,7 +65,7 @@ public class Bugnav {
             // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
 
             // TODO: Change this to also consider dirt.
-            if(canDig && (adjLoc.x + adjLoc.y) % 2 == 0) {
+            if(canDig && (robot.stuck == true || (adjLoc.x + adjLoc.y) % 2 == 0)) {
                 if(rc.canMove(dir)) {
                     moveArray[dir.ordinal()] = PASSABLE;
                 } else if(!rc.onTheMap(adjLoc)) {
@@ -136,7 +136,18 @@ public class Bugnav {
         else resetPathfinding();
     }
 
-    void goTo(MapLocation target) throws GameActionException {
+    void goTo(MapLocation target) throws GameActionException{
+        int old_dist = rc.getLocation().distanceSquaredTo(target);
+        goToInternal(target);
+        int new_dist = rc.getLocation().distanceSquaredTo(target);
+        if(new_dist >= old_dist){
+            robot.stuck = true;
+        } else{
+            robot.stuck = false;
+        }
+    }
+
+    void goToInternal(MapLocation target) throws GameActionException {
         //No target? ==> bye!
         if (!rc.isMovementReady()) return;
         if (target == null) target = rc.getLocation();

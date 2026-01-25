@@ -32,6 +32,7 @@ public class Robot {
     IntLinkedList cheeseMineSectors;
     int totalNumUnexplored;
     int[] lastRoundDirectionSeen = new int[9];
+    boolean stuck = false;
 
     // 4.7k bytecode.
     public Robot(RobotController rc) throws GameActionException {
