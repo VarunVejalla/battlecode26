@@ -73,9 +73,9 @@ public class Bugnav {
                     moveArray[dir.ordinal()] = IMPASSABLE;
                 } else {
                     int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
-                    // info = robot.localMapInfos.getLocalMapInfo(adjLocMapIdx);
-                    // moveArray[dir.ordinal()] = (info != null && info.mapInfo != null && info.mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
-                    moveArray[dir.ordinal()] = ((Passable.dirtCache[adjLoc.x % 60] & Unrolled.idxMask[adjLoc.y]) != 0) ? PASSABLE : IMPASSABLE;
+                    info = robot.localMapInfos.getLocalMapInfo(adjLocMapIdx);
+                    moveArray[dir.ordinal()] = (info != null && info.mapInfo != null && info.mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
+                    // moveArray[dir.ordinal()] = ((Passable.dirtCache[adjLoc.x % 60] & Unrolled.idxMask[adjLoc.y]) != 0) ? PASSABLE : IMPASSABLE;
                 }
             } else {
                 moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;

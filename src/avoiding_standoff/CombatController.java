@@ -1187,7 +1187,7 @@ public class CombatController {
 
         // simulate up to 8 tiles along the ray (2 tiles per turn * 4 turns)
         MapLocation cur = start;
-        // LocalMapInfo info;
+        LocalMapInfo info;
         for (int step = 1; step <= 8; step++) {
             cur = cur.add(dir);
 
@@ -1214,8 +1214,9 @@ public class CombatController {
                 }
             }
 
-            // info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
-            if(rc.onTheMap(cur) && ((Passable.impassableCache[cur.x % 60] & Unrolled.idxMask[cur.y]) != 0)){
+            info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
+            // if(rc.onTheMap(cur) && ((Passable.impassableCache[cur.x % 60] & Unrolled.idxMask[cur.y]) != 0)){
+            if(rc.onTheMap(cur) && info != null && info.mapInfo != null && !info.mapInfo.isPassable()){
                 return true;
             }
         }

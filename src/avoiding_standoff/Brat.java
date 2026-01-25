@@ -164,48 +164,48 @@ public class Brat extends Robot {
             mapLoc = mi.getMapLocation();
             mapLocIdx = Util.getMapLocationAsInt(mapLoc);
             xmod60 = mapLoc.x % 60;
-            // LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+            LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
-            is_new_info = ((Passable.seenCache[xmod60] & Unrolled.idxMask[mapLoc.y]) == 0);
-            Passable.seenCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-
-            if(mi.hasCheeseMine()) {
-                Passable.mineCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-            } else {
-                Passable.mineCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            is_new_info = false;
+            if(localMapInfo == null) {
+                is_new_info = true;
+                localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
+                localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+            } else if(localMapInfo.symInfo == -1) {
+                is_new_info = true;
+                localMapInfo.symInfo = Util.mapInfo2int(mi);
             }
+            localMapInfo.mapInfo = mi;
+            feature = localMapInfo.symInfo;
 
-            // is_new_info = false;
-            // if(localMapInfo == null) {
-            //     is_new_info = true;
-            //     localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
-            //     localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
-            // } else if(localMapInfo.symInfo == -1) {
-            //     is_new_info = true;
-            //     localMapInfo.symInfo = Util.mapInfo2int(mi);
+            // is_new_info = ((Passable.seenCache[xmod60] & Unrolled.idxMask[mapLoc.y]) == 0);
+            // Passable.seenCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+
+            // if(mi.hasCheeseMine()) {
+            //     Passable.mineCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            // } else {
+            //     Passable.mineCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
             // }
 
-            // localMapInfo.mapInfo = mi;
-            // feature = localMapInfo.symInfo;
-            if(mi.isPassable()) {
-                Passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                Passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                Passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-                Passable.wallCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-                // Util.log("Marking map loc as wall: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
-            } else if(mi.isDirt()) {
-                Passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                Passable.dirtCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-                Passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-                Passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                // Util.log("Marking map loc as dirt: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
-            } else {
-                Passable.passableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
-                Passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                Passable.impassableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                Passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
-                // Util.log("Marking map loc as passable: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
-            }
+            // if(mi.isPassable()) {
+            //     Passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.wallCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     // Util.log("Marking map loc as wall: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            // } else if(mi.isDirt()) {
+            //     Passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.dirtCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     // Util.log("Marking map loc as dirt: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            // } else {
+            //     Passable.passableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.impassableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     // Util.log("Marking map loc as passable: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            // }
             
 
             // Check for any new symmetry info.
@@ -214,10 +214,12 @@ public class Brat extends Robot {
                 // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
                 if(possibleSymmetries[0] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
-                    // symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
-                    if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
-                        // symFeature = symMapInfo.symInfo;
-                        if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                    // if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                        // if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[0] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(0);
                             adjustKratTarget();
@@ -227,11 +229,12 @@ public class Brat extends Robot {
                 }
                 if(possibleSymmetries[1] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
-                    // symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
-                    if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
-                        // symFeature = symMapInfo.symInfo;
-                        // if (symFeature != -1 && feature != symFeature) {
-                        if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                    // if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    //     if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[1] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(1);
                             adjustKratTarget();
@@ -241,11 +244,12 @@ public class Brat extends Robot {
                 }
                 if(possibleSymmetries[2] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
-                    // symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
-                    if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
-                        // symFeature = symMapInfo.symInfo;
-                        // if (symFeature != -1 && feature != symFeature) {
-                        if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                    // if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    //     if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[2] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(2);
                             adjustKratTarget();
@@ -753,18 +757,12 @@ public class Brat extends Robot {
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
-        combatSqueaking.onTurnUpdate();
-
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
-        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
-
-        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
-        updateLocalMap(nearLocInfos, scanForSymmetry);
-
         updateNearbyRobots(); // 200 bytecode
 
         combat.computeEnemiesToConsider();
+
+
+        combatSqueaking.onTurnUpdate();
 
         boolean movedWhileAttacking = combat.attackLogic();
         // If we didn't move, attempt a throw plan if we're carrying
@@ -782,6 +780,13 @@ public class Brat extends Robot {
                 lastRequestSentRound = rc.getRoundNum();
             }
         }
+
+        Util.addToIndicatorString("targetLoc: " + targetLocation);
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+        updateLocalMap(nearLocInfos, scanForSymmetry);
         
         for(RobotInfo cat: nearbyCats){
             if(cat == null) {
