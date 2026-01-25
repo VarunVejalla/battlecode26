@@ -235,7 +235,11 @@ public class Krat extends Robot{
         super.run();
         Util.addToIndicatorString("Run start: " + Clock.getBytecodesLeft());
 
+        Util.logBytecode("Start of run");
+
         tryPanic();
+
+        Util.logBytecode("After panic");
 
         ///// COMMS FUNCTIONS /////
          
@@ -337,9 +341,13 @@ public class Krat extends Robot{
         // }
         Util.addToIndicatorString("Unexplored tally: " + totalNumUnexplored);
 
+        Util.logBytecode("After main comms stuff");
+
         // Publish soft guidance to Brats (best-effort only).
         // This does NOT assign specific brats; it just advertises good targets.
         publishExplorationGuidance();
+
+        Util.logBytecode("After publishing guidance");
 
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
@@ -348,17 +356,27 @@ public class Krat extends Robot{
 
         updateIncomeModel();
 
+        Util.logBytecode("After updating income model");
+
         // Krat attack logic.
         runAttackLogic();
+
+        Util.logBytecode("Run attack logic");
 
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
 
+        Util.logBytecode("Run escape and defensive spawning logic");
+
         // Krat spawning logic.
         runSpawningLogic();
 
+        Util.logBytecode("Run spawning logic");
+
         // Krat assignment logic.
         runAssignmentLogic();
+
+        Util.logBytecode("Run assignment logic");
 
         int kcm = cheeseMineSectors.size();
         Util.addToIndicatorString("KCM: " + kcm);
@@ -370,6 +388,8 @@ public class Krat extends Robot{
             cheeseMineSectors.add(sectorId);
         }
         Util.log(logString);
+
+        Util.logBytecode("Logged");
     }
 
     public void runSpawningLogic() throws GameActionException {
