@@ -81,6 +81,8 @@ public class Brat extends Robot {
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
+        Floodfill.brat = this;
+        Floodfill.rc = rc;
         // mode = Mode.EXPLORING;
         mode = Mode.WAITING_FOR_ASSIGNMENT;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
@@ -174,6 +176,22 @@ public class Brat extends Robot {
 
             localMapInfo.mapInfo = mi;
             feature = localMapInfo.symInfo;
+            if(mi.isPassable()) {
+                Passable.passableCache[mapLoc.x % 60] |= Unrolled.idxMask[mapLoc.y];
+                Passable.dirtCache[mapLoc.x % 60] &= Unrolled.idxMaskInv[mapLoc.y];
+                Passable.impassableCache[mapLoc.x % 60] &= Unrolled.idxMaskInv[mapLoc.y];
+                // Util.log("Marking map loc as passable: " + mapLoc + ", " + ((Passable.passableCache[mapLoc.x % 60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            } else if(mi.isDirt()) {
+                Passable.passableCache[mapLoc.x % 60] &= Unrolled.idxMaskInv[mapLoc.y];
+                Passable.dirtCache[mapLoc.x % 60] |= Unrolled.idxMask[mapLoc.y];
+                Passable.impassableCache[mapLoc.x % 60] |= Unrolled.idxMask[mapLoc.y];
+                // Util.log("Marking map loc as dirt: " + mapLoc + ", " + ((Passable.passableCache[mapLoc.x % 60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            } else {
+                Passable.passableCache[mapLoc.x % 60] &= Unrolled.idxMaskInv[mapLoc.y];
+                Passable.dirtCache[mapLoc.x % 60] &= Unrolled.idxMaskInv[mapLoc.y];
+                Passable.impassableCache[mapLoc.x % 60] |= Unrolled.idxMask[mapLoc.y];
+                // Util.log("Marking map loc as impassable: " + mapLoc + ", " + ((Passable.passableCache[mapLoc.x % 60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            }
             
 
             // Check for any new symmetry info.
@@ -287,7 +305,7 @@ public class Brat extends Robot {
 
         // COMBAT-MINING SAFETY GUARD:
         // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
-        if (enemies > 0) {
+        if (combat.numEnemiesToConsider > 0) {
             return;
         }
 
@@ -644,7 +662,7 @@ public class Brat extends Robot {
     int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
     // Quick local friendly estimate (visible), plus committed squeak support.
     int localFriends = friendlies + 1;
-    int localEnemies = enemies;
+    int localEnemies = combat.numEnemiesToConsider;
     // If we don't currently see the enemies, don't assume we can take it.
     // Require either a visible buddy or committed support, and avoid doing this with cheese.
     if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
@@ -703,30 +721,34 @@ public class Brat extends Robot {
 
         // Keep this line, makes it works for some reason WHAT THE HELL
 
-        Util.logBytecode("Before check");
         keyInfoHandler.checkForNewInfo();
-        Util.logBytecode("After check");
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
         if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
             mode = Mode.RETURNING_WITH_INFO;
         }
-        Util.logBytecode("After a bit");
 
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             runWaitingForAssignmentLogic();
         }
         
-        updateNearbyRobots(); // 200 bytecode
-
-        combat.computeEnemiesToConsider();
-
         combat.handleUnseenBabyRatDamage();
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
         combatSqueaking.onTurnUpdate();
+
+        Util.addToIndicatorString("targetLoc: " + targetLocation);
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+        updateLocalMap(nearLocInfos, scanForSymmetry);
+
+        updateNearbyRobots(); // 200 bytecode
+
+        combat.computeEnemiesToConsider();
 
         boolean movedWhileAttacking = combat.attackLogic();
         // If we didn't move, attempt a throw plan if we're carrying
@@ -745,13 +767,6 @@ public class Brat extends Robot {
             }
         }
         
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
-        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
-
-        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
-        updateLocalMap(nearLocInfos, scanForSymmetry);
-
         for(RobotInfo cat: nearbyCats){
             if(cat == null) {
                 break;

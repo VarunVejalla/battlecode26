@@ -1,3 +1,6 @@
+from unittest import case
+
+
 def generate_cardinal_locations(min_x, max_x, min_y, max_y):
     locations = []
     for dx in range(min_x, max_x + 1):
@@ -36,6 +39,20 @@ names = ["North", "South", "East", "West", "Northeast", "Northwest", "Southeast"
 
 f = open(f"outputs/floodfill.txt", "w+")
 
+f.write("""package avoiding_standoff;
+
+import battlecode.common.*;
+
+public class Floodfill {
+
+    static Brat brat;
+    static RobotController rc;
+""")
+
+mapping_strings = []
+nbr_methods = []
+valid_methods = []
+
 for loc_list, name in zip(locs, names):
     nbr_lookup = {}
     for loc in loc_list:
@@ -51,11 +68,12 @@ for loc_list, name in zip(locs, names):
     loc_to_index = {loc: idx for idx, loc in enumerate(locs_sorted)}
 
     nbr_string = """
-    public int[] getFloodfillNeighbors{name}(int idx) {{
+    public static int[] getFloodfillNeighbors{name}(int idx) {{
         switch(idx) {{""".format(name=name)
 
     for idx, loc in enumerate(locs_sorted):
-        ret_string = ', '.join([str(loc_to_index[nbr]) for nbr in nbr_lookup[loc]])
+        temp_nbr_lookup = nbr_lookup[loc].copy()
+        ret_string = ', '.join([str(loc_to_index[nbr]) for nbr in temp_nbr_lookup])
         nbr_string += """            
             case {idx}: return new int[] {{{ret_string}}};""".format(idx=idx, ret_string=ret_string)
 
@@ -65,9 +83,33 @@ for loc_list, name in zip(locs, names):
     }
     """
 
+    # relative_locs_string = "    public static final MapLocation[] relativeLocs{name} = {{".format(name=name) + ", ".join(["new MapLocation({x}, {y})".format(x=loc[0], y=loc[1]) for loc in locs_sorted]) + "};\n"
+    relative_locs_string = """    public static int relativeLoc{name}(int dx, int dy) {{
+        switch(dx) {{
+""".format(name=name)
+
+    locs_with_idx = [ (loc, idx) for idx, loc in enumerate(locs_sorted) ]
+    locs_with_idx.sort()
+    prev_x = None
+    for loc, idx in locs_with_idx:
+        if loc[0] != prev_x:
+            if prev_x is not None:
+                relative_locs_string += "                   default: return -1;\n               }\n\n"
+            prev_x = loc[0]
+            relative_locs_string += "            case {x}: \n                switch(dy) {{\n".format(x=loc[0])
+        relative_locs_string += "                    case {y}: return {idx};\n".format(y=loc[1], idx=idx)
+
+    relative_locs_string += """                    default: return -1;
+                }
+            default: return -1;
+        }
+    }
+
+"""
+
     size = len(locs_sorted)
     valid_string = """
-    public boolean[] getFloodfillValid{name}() {{
+    public static boolean[] getFloodfillValid{name}() {{
         LocalMapInfo info;
         MapLocation loc;
         boolean[] valid = new boolean[{size}];
@@ -78,22 +120,102 @@ for loc_list, name in zip(locs, names):
         valid_string += """
         loc = brat.myLoc.translate({loc[0]}, {loc[1]});            
         if(rc.onTheMap(loc)) {{
-            info = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(loc));
-            valid[{idx}] = info != null && info.mapInfo != null && info.mapInfo.isPassable();
+            valid[{idx}] = (Passable.passableCache[loc.x % 60] & Unrolled.idxMask[loc.y]) != 0;
         }}
 """.format(loc=loc, idx=idx)
+
+
+            # info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(loc));
+            # valid[{idx}] = info != null && info.mapInfo != null && info.mapInfo.isPassable();
 
     valid_string += """
         return valid;
     }
     """
+    
+    mapping_strings.append(relative_locs_string)
+    nbr_methods.append(nbr_string)
+    valid_methods.append(valid_string)
 
+
+rel_loc_helper = """    public static int getRelativeLoc(Direction dir, int dx, int dy) {
+        switch(dir) {
+"""
+nbr_helper = """    public static int[] getFloodfillNeighbors(Direction dir, int idx) {
+        switch(dir) {
+"""
+valid_helper = """    public static boolean[] getFloodfillValid(Direction dir) {
+        switch(dir) {
+"""
+
+for name in names:
+    rel_loc_helper += "            case {caps}: return relativeLoc{name}(dx, dy);\n".format(caps=name.upper(), name=name)
+    nbr_helper += "            case {caps}: return getFloodfillNeighbors{name}(idx);\n".format(caps=name.upper(), name=name)
+    valid_helper += "            case {caps}: return getFloodfillValid{name}();\n".format(caps=name.upper(), name=name)
+
+rel_loc_helper += """           default: return -1;
+        }
+    }
+"""
+
+nbr_helper += """           default: return new int[] {};
+        }
+    }
+"""
+
+valid_helper += """           default: return new boolean[] {};
+        }
+    }
+"""
+
+for mapping_string in mapping_strings:
+    f.write(mapping_string)
+
+f.write("\n")
+
+f.write(rel_loc_helper)
+
+f.write("\n")
+
+f.write(nbr_helper)
+
+f.write("\n")
+
+for nbr_string in nbr_methods:
     f.write(nbr_string)
-    f.write("\n\n")
+
+f.write("\n")
+
+f.write(valid_helper)
+
+f.write("\n")
+
+for valid_string in valid_methods:
     f.write(valid_string)
-    f.write("\n\n")
+
+f.write("}\n")
 
 f.close()
+
+
+ifstatement = ""
+
+numtabs = 0
+for i in range(8):
+    ifstatement += """
+            if(nbrs.length <= {i1}) {{
+                if(!visited[nbrs[{i}]]) {{
+                    queueArray[addIdx++] = nbrs[{i}] + 1;
+                    parent[nbrs[{i}]] = idx;
+                    visited[nbrs[{i}]] = true;
+                }}
+""".format(i=i, i1=i+1)
+
+for i in range(8):
+    ifstatement += "            }\n"
+
+with open("outputs/floodfill_unrolled.txt", "w+") as f:
+    f.write(ifstatement)
 
 # import matplotlib.pyplot as plt
 

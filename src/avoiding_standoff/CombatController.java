@@ -33,7 +33,6 @@ public class CombatController {
         }
 
         void executePlan(RobotController rc) throws GameActionException {
-            System.out.println("Executing plan: " + this.toString());
             if(rc.getDirection() != initialTurnDir) {
                 if(rc.canTurn(initialTurnDir)) {
                     rc.turn(initialTurnDir);
@@ -102,37 +101,82 @@ public class CombatController {
     private CombatSqueaking cs() { return brat.combatSqueaking; }
 
     public void computeEnemiesToConsider() {
-        boolean[] reachable = new boolean[81];
-        numEnemiesToConsider = 0;
-        boolean passableDirs[] = new boolean[8];
-        MapLocation loc;
-        LocalMapInfo info;
-        for(Direction dir : Constants.directions) {
-            if(rc.canMove(dir)) {
-                passableDirs[dir.ordinal()] = true;
-            }
-            loc = rc.getLocation().add(dir);
-            if(rc.onTheMap(loc)) {
-                int locIdx = Util.getMapLocationAsInt(loc);
-                info = brat.localMapInfos.getLocalMapInfo(locIdx);
-                // TODO: Maybe don't ignore if dirt.
-                if(info == null || info.mapInfo == null || info.mapInfo.isPassable()) {
-                    passableDirs[dir.ordinal()] = true;
-                }
-            }
-        }
+        // Floodfill is ~7k bytecode.
+        Util.logBytecode("Before floodfill"); // 12k left
+        Direction myDir = rc.getDirection();
+        Util.log("Running floodfill in direction: " + myDir);
+        Floodfill.runFloodfill(myDir);
+        Util.logBytecode("After floodfill"); // 12k left
 
+        MapLocation enemyLoc;
+        numEnemiesToConsider = 0;
         for (RobotInfo e : brat.nearbyEnemies) {
             if (e == null) break;
 
-            Direction dirToEnemy = rc.getLocation().directionTo(e.getLocation());
-            if(passableDirs[dirToEnemy.ordinal()] || passableDirs[dirToEnemy.rotateLeft().ordinal()] || passableDirs[dirToEnemy.rotateRight().ordinal()]) {
+            enemyLoc = e.getLocation();
+            if(e.getType() == UnitType.RAT_KING) {
+                enemyLoc = enemyLoc.add(enemyLoc.directionTo(brat.myLoc));
+                continue;
+            }
+            int locIdx = Floodfill.getRelativeLoc(myDir, enemyLoc.x - brat.myLoc.x, enemyLoc.y - brat.myLoc.y);
+            // Util.log("Loc idx: " + locIdx + ", Direction: " + myDir + " Enemy loc: " + enemyLoc + ", Brat loc: " + brat.myLoc + ", " + rc.getLocation());
+            if(Floodfill.visited[locIdx]) {
                 Util.addToIndicatorString("ETC: " + e.getLocation());
                 enemiesToConsider[numEnemiesToConsider] = e;
                 numEnemiesToConsider += 1;
             }
         }
         enemiesToConsider[numEnemiesToConsider] = null;
+        Util.addToIndicatorString("Num ETC: " + numEnemiesToConsider);
+
+        // for(int dx = -4; dx <= 4; dx++) {
+        //     for(int dy = -4; dy <= 4; dy++) {
+        //         int locIdx = Floodfill.getRelativeLoc(myDir, dx, dy);
+        //         if(locIdx == -1) {
+        //             continue;
+        //         }
+
+        //         if(Floodfill.visited[locIdx]) {
+        //             Util.log("Reachable: " + locIdx + " at " + (brat.myLoc.x + dx) + "," + (brat.myLoc.y + dy));
+        //         }
+        //         else {
+        //             Util.log("Unreachable: " + locIdx + " at " + (brat.myLoc.x + dx) + "," + (brat.myLoc.y + dy));
+        //         }
+        //     }
+        // }
+
+
+        // boolean[] reachable = new boolean[81];
+        // numEnemiesToConsider = 0;
+        // boolean passableDirs[] = new boolean[8];
+        // MapLocation loc;
+        // LocalMapInfo info;
+        // for(Direction dir : Constants.directions) {
+        //     if(rc.canMove(dir)) {
+        //         passableDirs[dir.ordinal()] = true;
+        //     }
+        //     loc = rc.getLocation().add(dir);
+        //     if(rc.onTheMap(loc)) {
+        //         int locIdx = Util.getMapLocationAsInt(loc);
+        //         info = brat.localMapInfos.getLocalMapInfo(locIdx);
+        //         // TODO: Maybe don't ignore if dirt.
+        //         if(info == null || info.mapInfo == null || info.mapInfo.isPassable()) {
+        //             passableDirs[dir.ordinal()] = true;
+        //         }
+        //     }
+        // }
+
+        // for (RobotInfo e : brat.nearbyEnemies) {
+        //     if (e == null) break;
+
+        //     Direction dirToEnemy = rc.getLocation().directionTo(e.getLocation());
+        //     if(passableDirs[dirToEnemy.ordinal()] || passableDirs[dirToEnemy.rotateLeft().ordinal()] || passableDirs[dirToEnemy.rotateRight().ordinal()]) {
+        //         Util.addToIndicatorString("ETC: " + e.getLocation());
+        //         enemiesToConsider[numEnemiesToConsider] = e;
+        //         numEnemiesToConsider += 1;
+        //     }
+        // }
+        // enemiesToConsider[numEnemiesToConsider] = null;
     }
 
     private boolean moveAndNote(Direction d) throws GameActionException {
@@ -511,7 +555,6 @@ public class CombatController {
         Direction forwardDir = rc.getDirection();
         if (rc.canAttack(enemy.getLocation()) && 
                 (!trynaRatnap || isRatnappable(rc.getLocation(), forwardDir, enemy))) {
-            System.out.println("Case 1");
             return new MotionPlan(forwardDir, null, forwardDir);
         }
 
@@ -523,14 +566,12 @@ public class CombatController {
         MapLocation forwardLoc = rc.getLocation().add(forwardDir);
         if (rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) && 
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardDir, enemy))) {
-            System.out.println("Case 2");
             return new MotionPlan(forwardDir, forwardDir, forwardDir);
         }
 
         // Case 3: We can attack them by moving forward and then turning.
         if (rc.isTurningReady() && rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2) &&
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardLoc.directionTo(enemy.getLocation()), enemy))) {
-            System.out.println("Case 3");
             return new MotionPlan(forwardDir, forwardDir, forwardLoc.directionTo(enemy.getLocation()));
         }
 
@@ -546,11 +587,9 @@ public class CombatController {
                 continue;
             }
 
-            System.out.println("Can move in adjDir: " + adjDir);
             // Case 4: We can attack them by turning and then moving forward. Best of these cases so just break.
             if (rc.isTurningReady() && adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, adjDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjDir, enemy))) {
-                System.out.println("Case 4");
                 bestMotionPlan = new MotionPlan(adjDir, adjDir, adjDir);
                 break;
             }
@@ -558,12 +597,10 @@ public class CombatController {
             // Case 5: Just strafe.
             if(adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, forwardDir, enemy))) {
-                System.out.println("Case 5");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, forwardDir);
             } else if(bestMotionPlan != null && rc.isTurningReady() &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjLoc.directionTo(enemy.getLocation()), enemy))) {
                 // Case 6: Strafe then turn.
-                System.out.println("Case 6");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, adjLoc.directionTo(enemy.getLocation()));
             }
         }
@@ -756,6 +793,7 @@ public class CombatController {
         // We also want to pick up adjacent cheese before placing a trap when available.
         if (numEnemiesToConsider > 0 && rc.isActionReady() && rc.isMovementReady()) {
             if (tryAdvanceThenTrap(cs)) {
+                Util.addToIndicatorString("Tryna advance then trap");
                 return true;
             }
         }
@@ -800,7 +838,6 @@ public class CombatController {
 
             if(bestBratToAttack != null){
                 Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-                System.out.println("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
@@ -814,8 +851,8 @@ public class CombatController {
         // when the situation is favorable (otherwise we standoff and lose mines / initiative).
         // Only do this if we have NOT used our action yet (no attack/throw/ratnap/trap this round).
         if (numEnemiesToConsider > 0 && rc.isActionReady() && rc.isMovementReady()) {
-            Util.addToIndicatorString("Try approach distant enemy");
             if (tryApproachDistantEnemy(cs)) {
+                Util.addToIndicatorString("Try approach distant enemy");
                 return true;
             }
         }
@@ -1147,7 +1184,7 @@ public class CombatController {
 
         // simulate up to 8 tiles along the ray (2 tiles per turn * 4 turns)
         MapLocation cur = start;
-        LocalMapInfo info;
+        // LocalMapInfo info;
         for (int step = 1; step <= 8; step++) {
             cur = cur.add(dir);
 
@@ -1174,8 +1211,8 @@ public class CombatController {
                 }
             }
 
-            info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
-            if(rc.onTheMap(cur) && info != null && info.mapInfo != null && !info.mapInfo.isPassable()){
+            // info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
+            if(rc.onTheMap(cur) && ((Passable.impassableCache[cur.x % 60] & Unrolled.idxMask[cur.y]) != 0)){
                 return true;
             }
         }

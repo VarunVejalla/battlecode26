@@ -272,7 +272,8 @@ public class CombatSqueaking {
         // Pick focus enemy: prefer adjacent, else nearest.
         RobotInfo focus = null;
         int bestDist = 999;
-        for (RobotInfo r : brat.nearbyEnemies) {
+        for (RobotInfo r : brat.combat.enemiesToConsider) {
+        // for (RobotInfo r : brat.nearbyEnemies) { // Maybe this one should stay as nearbyEnemies?
             if (r == null) break;
             int d = Util.minMovesToReach(brat.myLoc, r.getLocation());
             if (d < bestDist) { bestDist = d; focus = r; }
