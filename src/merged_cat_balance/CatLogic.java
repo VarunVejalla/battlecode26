@@ -47,10 +47,10 @@ public class CatLogic {
     MapLocation[] optimalRelLocsChirality0 = new MapLocation[9];
     MapLocation[] optimalRelLocsChirality1 = new MapLocation[9];
 
-    int[] catIDsToIgnore = new int[10];
-    int[] roundsToIgnoreCatID = new int[10];
-    RobotInfo[] knownCats = new RobotInfo[10];
-    int[] knownCatsLastRound = new int[10];
+    int[] catIDsToIgnore = new int[5];
+    int[] roundsToIgnoreCatID = new int[5];
+    RobotInfo[] knownCats = new RobotInfo[5];
+    int[] knownCatsLastRound = new int[5];
     int lastCatChasedId = -1;
 
     public CatLogic(Brat brat) {
@@ -77,7 +77,6 @@ public class CatLogic {
     }
 
     public void updateModes(RobotInfo[] nearbyCats) throws GameActionException {
-        Util.logBytecode("Update modes start");
         if(chasingCat != null && chasingCat.catInfo != null && rc.canSenseRobot(chasingCat.catInfo.getID())) {
             RobotInfo newInfo = rc.senseRobot(chasingCat.catInfo.getID());
             if(newInfo.getLocation().equals(chasingCat.catInfo.getLocation()) && !newInfo.getDirection().equals(chasingCat.catInfo.getDirection())) {
@@ -100,8 +99,6 @@ public class CatLogic {
                 chasingCat.lastSeen = rc.getRoundNum();
             }
         }
-
-        Util.logBytecode("After first if");
 
         // Run away from cats logic.
         for(RobotInfo cat: nearbyCats){
@@ -154,8 +151,6 @@ public class CatLogic {
             }
         }
 
-        Util.logBytecode("After first loop");
-
         if(brat.mode != Mode.CHASING_CAT) {
             for(RobotInfo cat : nearbyCats){
                 if(cat == null) {
@@ -174,8 +169,6 @@ public class CatLogic {
                 }
             }
         }
-
-        Util.logBytecode("After check chasing");
 
         if(brat.mode == Mode.RUN_AWAY_FROM_CAT) {
             if(rc.canSenseRobot(runningFromCat.catInfo.getID())) {
@@ -196,8 +189,6 @@ public class CatLogic {
                 }
             }
         }
-
-        Util.logBytecode("After check running");
 
         // Chase cats logic.
         if(brat.mode == Mode.EXPLORING || brat.mode == Mode.MINING || brat.mode == Mode.CHASING_CAT) {
@@ -227,8 +218,6 @@ public class CatLogic {
             }
         }
 
-        Util.logBytecode("After chasing loop");
-
         for(RobotInfo cat : nearbyCats) {
             if(cat == null) {
                 break;
@@ -250,19 +239,14 @@ public class CatLogic {
             knownCatsLastRound[bestIdx] = rc.getRoundNum();
         }
 
-        Util.logBytecode("After direction loop");
-
         Direction[] defaultDisallowedDirections = new Direction[8];
         int numDisallowed = 0;
-        for(Direction dir : Direction.allDirections()) {
-            if(dir == Direction.CENTER) {
-                continue;
+        for(int i = 0; i < knownCats.length; i++) {
+            if(knownCats[i] == null || knownCatsLastRound[i] < rc.getRoundNum() - 10) {
+                break;
             }
-            for(int i = 0; i < knownCats.length; i++) {
-                if(knownCats[i] == null || knownCatsLastRound[i] < rc.getRoundNum() - 10) {
-                    break;
-                }
-                MapLocation catPredLoc = getPredictedCatLocation(knownCats[i], knownCatsLastRound[i]);
+            MapLocation catPredLoc = getPredictedCatLocation(knownCats[i], knownCatsLastRound[i]);
+            for(Direction dir : Constants.directions) {
                 if(catHitsMeNextTurn(rc.getLocation().add(dir), catPredLoc, knownCats[i].getDirection())) {
                     defaultDisallowedDirections[numDisallowed] = dir;
                     numDisallowed++;                    
@@ -275,8 +259,6 @@ public class CatLogic {
             finalDisallowed[i] = defaultDisallowedDirections[i];
         }
         brat.nav.defaultDisallowedDirections = finalDisallowed;
-
-        Util.logBytecode("End");
     }
 
     // If directly in cat's path, need to move out asap.
@@ -304,40 +286,11 @@ public class CatLogic {
         // Otherwise its moving forwards, so try to move to a safe square.
         MapLocation catPredLocation = getPredictedCatLocation(runningFromCat.catInfo, runningFromCat.lastSeen);
         // if(runningFromCat.catTurningStartRound == -1 && runningFromCat.catInfo.direction != Direction.CENTER) {
-        if(false) {
-            // Get behind cat.
-            MapLocation targetLoc = null;
-            int bestDist = Integer.MAX_VALUE;
-            MapLocation[] catSquare = getCatSquare(catPredLocation);
-            for(MapLocation loc : catSquare) {
-                MapLocation candidateLoc = loc.subtract(runningFromCat.catInfo.direction);
-                if(catHitsMeNextTurn(candidateLoc, catPredLocation, runningFromCat.catInfo.direction)) {
-                    continue;
-                }
-
-                int dist = rc.getLocation().distanceSquaredTo(candidateLoc);
-                if(dist < bestDist) {
-                    targetLoc = candidateLoc;
-                    bestDist = dist;
-                }
-            }
-
-            Util.addToIndicatorString("Going behind " + targetLoc);
-            if(targetLoc == null) {
-                Util.logError("No safe behind location found?? RAC");
-                return;
-            }
-            runFromCatSafe(targetLoc, catPredLocation, runningFromCat.catInfo.direction, false);
-            if(rc.canTurn()) {
-                rc.turn(rc.getLocation().directionTo(catPredLocation));
-            }
-        } else {
-            // Run away from cat if its in attack mode.
-            Direction oppositeDir = catPredLocation.directionTo(rc.getLocation());
-            MapLocation targetLoc = rc.getLocation().translate(oppositeDir.dx * 5, oppositeDir.dy * 5);
-            Util.addToIndicatorString("Running to " + targetLoc);
-            runFromCatSafe(targetLoc, catPredLocation, runningFromCat.catInfo.direction, true);
-        }
+        // Run away from cat if its in attack mode.
+        Direction oppositeDir = catPredLocation.directionTo(rc.getLocation());
+        MapLocation targetLoc = rc.getLocation().translate(oppositeDir.dx * 5, oppositeDir.dy * 5);
+        Util.addToIndicatorString("Running to " + targetLoc);
+        runFromCatSafe(targetLoc, catPredLocation, runningFromCat.catInfo.direction, true);
     }
 
     // TODO: Picking up traps for cats that have since died.
@@ -352,14 +305,14 @@ public class CatLogic {
             chasingCat.catCircleComplete = false;
 
             // If we are chasing a cat that is not turning but we lost sight of it, predict its location and go there safely.
-            Util.addToIndicatorString("A");
-            if(chasingCat.catTurningStartRound == -1 && !rc.canSenseRobot(chasingCat.catInfo.getID())) {
+            boolean triedGoingToSafeChasing = false;
+            if(chasingCat.catTurningStartRound == -1 && !rc.canSenseRobot(chasingCat.catInfo.getID()) && rc.isMovementReady()) {
                 MapLocation catPredLocation = getPredictedCatLocation(chasingCat.catInfo, chasingCat.lastSeen);
                 Util.addToIndicatorString("Cat pred loc: " + catPredLocation + ", " + chasingCat.catInfo.direction);
                 goToSafeChasing(catPredLocation, catPredLocation, chasingCat.catInfo.direction, chasingCat.catInfo.chirality);
+                triedGoingToSafeChasing = true;
             }
 
-            Util.addToIndicatorString("B");
             // Check if the cat has completed its circle (8 turns).
             boolean catCircleComplete = false;
             if(chasingCat.catTurningStartRound != -1 && rc.getRoundNum() - chasingCat.catTurningStartRound >= Constants.CAT_TURNING_NUM_ROUNDS) {
@@ -368,7 +321,6 @@ public class CatLogic {
             }
 
             Util.addToIndicatorString("C");
-            Util.addToIndicatorString(catCircleComplete + ", " + chasingCat.catTurningStartRound + ", " + rc.getRoundNum());
             // Move away once the cat has completed its circle.
             if(catCircleComplete) {
                 chasingCat.catCircleComplete = true;
@@ -381,7 +333,7 @@ public class CatLogic {
                     rc.turn(dirToCat);
                 }
             }
-            else if(chasingCat.catTurningStartRound != -1) {
+            else if(chasingCat.catTurningStartRound != -1 && rc.isMovementReady()) {
                 // If we're right next to the cat, try circling it normally.
                 Direction catDirectionPrediction = chasingCat.catInfo.direction;
                 for(int i = chasingCat.catTurningStartRound; i < rc.getRoundNum(); i += 1) {
@@ -403,9 +355,9 @@ public class CatLogic {
                 Util.addToIndicatorString("D");
                 if(!tryAttackingCat(chasingCat.catInfo.getLocation())) {
                     // If not close enough to attack the cat, move towards predicted location safely.
-                    if(!isCloseEnoughToAttackCat(catPredLocation)) {
+                    if(!isCloseEnoughToAttackCat(catPredLocation) && rc.isMovementReady() && !triedGoingToSafeChasing) {
                         goToSafeChasing(catPredLocation, catPredLocation, chasingCat.catInfo.direction, chasingCat.catInfo.chirality);
-                    } 
+                    }
                 }
                 Util.addToIndicatorString("Cat is turning: " + chasingCat.catTurningStartRound);
             }
@@ -430,10 +382,7 @@ public class CatLogic {
 
         Direction[] disallowed = new Direction[8];
         int numDisallowed = 0;
-        for(Direction dir : Direction.allDirections()) {
-            if(dir == Direction.CENTER) {
-                continue;
-            }
+        for(Direction dir : Constants.directions) {
             if(catCanSeeMeInOneTurn(rc.getLocation().add(dir), catLoc, catDir, catChirality)) {
                 Util.addToIndicatorString("Dis " + dir + " bc " + rc.getLocation().add(dir) + ", " + catLoc + ", " + catDir + ", " + catChirality);
                 disallowed[numDisallowed] = dir;
@@ -476,10 +425,7 @@ public class CatLogic {
         Direction[] disallowed = new Direction[8];
         int numDisallowed = 0;
         
-        for(Direction dir : Direction.allDirections()) {
-            if(dir == Direction.CENTER) {
-                continue;
-            }
+        for(Direction dir : Constants.directions) {
             if(catHitsMeNextTurn(rc.getLocation().add(dir), catPredLocation, catDir)) {
                 disallowed[numDisallowed] = dir;
                 numDisallowed++;
@@ -502,10 +448,7 @@ public class CatLogic {
     public void goToSafeChasing(MapLocation target, MapLocation catPredLocation, Direction catDir, int catChirality) throws GameActionException {
         Direction[] disallowed = new Direction[8];
         int numDisallowed = 0;
-        for(Direction dir : Direction.allDirections()) {
-            if(dir == Direction.CENTER) {
-                continue;
-            }
+        for(Direction dir : Constants.directions) {
             if(catCanSeeMeInOneTurn(rc.getLocation().add(dir), catPredLocation, catDir, catChirality)) {
                 Util.addToIndicatorString("DIS: " + dir + ", " + rc.getLocation().add(dir));
                 disallowed[numDisallowed] = dir;
@@ -517,6 +460,7 @@ public class CatLogic {
         for(int i = 0; i < numDisallowed; i++) {
             finalDisallowed[i] = disallowed[i];
         }
+
         brat.nav.goTo(target, NavigationMode.BUGNAV, finalDisallowed);
     }
 
@@ -560,16 +504,28 @@ public class CatLogic {
     }
 
     public boolean catHitsMeNextTurn(MapLocation myLoc, MapLocation catLoc, Direction catDir) {
-        // Copied from engine code.
-        MapLocation[] currentCatLocs = getCatSquare(catLoc);
-
-        for(MapLocation loc : currentCatLocs) {
-            if(loc.equals(myLoc) || loc.add(catDir).equals(myLoc) || loc.add(catDir).add(catDir).equals(myLoc)) {
-                return true;
-            }
+        int dx = myLoc.x - catLoc.x;
+        int dy = myLoc.y - catLoc.y;
+        switch(catDir) {
+            case NORTH:
+                return (myLoc.x == catLoc.x || myLoc.x == catLoc.x + 1) && (myLoc.y >= catLoc.y && myLoc.y <= catLoc.y + 3);
+            case SOUTH:
+                return (myLoc.x == catLoc.x || myLoc.x == catLoc.x + 1) && (myLoc.y <= catLoc.y + 1 && myLoc.y >= catLoc.y - 2);
+            case EAST:
+                return (myLoc.y == catLoc.y || myLoc.y == catLoc.y + 1) && (myLoc.x >= catLoc.x && myLoc.x <= catLoc.x + 3);
+            case WEST:
+                return (myLoc.y == catLoc.y || myLoc.y == catLoc.y + 1) && (myLoc.x <= catLoc.x + 1 && myLoc.x >= catLoc.x - 2);
+            case NORTHEAST:
+                return (myLoc.x >= catLoc.x && myLoc.x <= catLoc.x + 3) && (dx == dy || dx == dy - 1 || dx == dy + 1);
+            case SOUTHWEST:
+                return (myLoc.x <= catLoc.x + 1 && myLoc.x >= catLoc.x - 2) && (dx == dy || dx == dy - 1 || dx == dy + 1);
+            case SOUTHEAST:
+                return (myLoc.x >= catLoc.x && myLoc.x <= catLoc.x + 3) && (dx == -dy || dx == -dy - 1 || dx == -dy + 1);
+            case NORTHWEST:
+                return (myLoc.x <= catLoc.x + 1 && myLoc.x >= catLoc.x - 2) && (dx == -dy || dx == -dy - 1 || dx == -dy + 1);
+            default:
+                return false;
         }
-
-        return false;
     }
 
     

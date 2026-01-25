@@ -698,9 +698,9 @@ public class CombatController {
             if (rc.canCarryRat(bestBratToRatnap)) {
                 rc.carryRat(bestBratToRatnap);
                 ratnapStart = rc.getRoundNum();
-            } else if(isRatnappable(rc.getLocation(), rc.getDirection(), rc.senseRobotAtLocation(bestBratToRatnap))) {
-                rc.carryRat(bestBratToRatnap);
-                Util.logError("HOW CAN I NOT CARRY TF??");
+            // } else if(isRatnappable(rc.getLocation(), rc.getDirection(), rc.senseRobotAtLocation(bestBratToRatnap))) {
+            //     rc.carryRat(bestBratToRatnap);
+            //     Util.logError("HOW CAN I NOT CARRY TF??");
             }
         }
 
