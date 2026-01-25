@@ -92,6 +92,23 @@ public class Constants {
     static final int COMBAT_TRAP_MIN_CLUSTER_DIST_SQ = 5;
     static final int COMBAT_TRAP_MEMORY = 6;
     static final int COMBAT_TRAP_MEMORY_TTL = 80;
+    // ------------------------------------------------------------------
+    // Value-based trap scoring
+    // ------------------------------------------------------------------
+    static final int RAT_TRAP_COST = 30; // updated game version uses 30 (not 20)
+    static final double TRAP_VALUE_MIN_SCORE = 2.5; // minimum net-value score to place a trap
+    static final int TRAP_MOVE_THEN_TRAP_MAX_ENEMY_MOVES = 4; // only do move-then-trap when enemies are 3-4 moves away
+    static final int TRAP_CHEESE_RESTICENCE_RAW = 18; // if carrying >= this much raw cheese, be more conservative away from mines
+    static final int TRAP_RETREAT_HP = 35; // after trapping, retreat when below this HP or outnumbered
+    static final int TRAP_DENY_HP = 30; // if below this and likely dying, value cheese-denial
+    static final int TRAP_DENY_MIN_ENEMIES = 2;
+    static final int TRAP_EXPECT_MAX_MOVES = 3; // enemies within this many moves contribute to expected trigger/damage
+    static final double TRAP_KILL_PROB_FACTOR = 0.85; // scales kill probability when hp <= 50
+    static final double TRAP_ENEMY_CHEESE_SWING_FACTOR = 0.55; // fraction of enemy carried cheese to count as swing value
+    static final double TRAP_MULTI_ENEMY_BONUS = 1.5; // bonus for likely multi-hit triggers
+    static final double TRAP_CHEESE_DENY_FACTOR = 0.55; // how much we value denying our carried cheese when likely dying
+    static final double TRAP_NEAR_MINE_BONUS = 1.75; // objective bonus for trapping near mines
+    static final double TRAP_COST_WEIGHT = 1.0;
 
     static final int CAT_TURNING_NUM_ROUNDS = 8;
     static final int TIME_TO_IGNORE_CATS = 50;
