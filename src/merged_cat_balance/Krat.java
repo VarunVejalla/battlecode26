@@ -243,6 +243,8 @@ public class Krat extends Robot{
         super.run();
         Util.addToIndicatorString("Run start: " + Clock.getBytecodesLeft());
 
+        Util.logBytecode("Start of run");
+
         if(boxedIn()){
             //TO-DO: Is there a particular direction we want to dig in?
             MapLocation curLoc = rc.getLocation();
@@ -257,7 +259,11 @@ public class Krat extends Robot{
             }
         }
 
+        Util.logBytecode("After boxed in");
+
         tryPanic();
+
+        Util.logBytecode("After tryPanic");
 
         ///// COMMS FUNCTIONS /////
          
@@ -345,11 +351,13 @@ public class Krat extends Robot{
             }
         }
 
+        Util.logBytecode("After main comms");
+
         Util.addToIndicatorString("BC0: " + Clock.getBytecodesLeft());
 
         // totalNumUnexplored = 0;
-        int redColor = rc.getTeam() == Team.A ? 255 : 0;
-        int greenColor = rc.getTeam() == Team.A ? 0 : 255;
+        // int redColor = rc.getTeam() == Team.A ? 255 : 0;
+        // int greenColor = rc.getTeam() == Team.A ? 0 : 255;
         // for(int i = 0; i < numSectors; i++) {
         //     // if(Util.sectorIsMarkedUnexplored(i)) {
         //     if(!isExplored[i]) {
@@ -363,6 +371,8 @@ public class Krat extends Robot{
         // This does NOT assign specific brats; it just advertises good targets.
         publishExplorationGuidance();
 
+        Util.logBytecode("After exploration guidance");
+
         // Update self info.
         aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
         sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
@@ -370,45 +380,45 @@ public class Krat extends Robot{
 
         updateIncomeModel();
 
+        Util.logBytecode("After income model");
+
         // Krat attack logic.
         runAttackLogic();
+
+        Util.logBytecode("After attack logic");
 
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
 
+        Util.logBytecode("After defensive logic");
+
         // Krat spawning logic.
         runSpawningLogic();
+
+        Util.logBytecode("After spawning logic");
 
         // Krat assignment logic.
         runAssignmentLogic();
 
-        int kcm = cheeseMineSectors.size();
-        Util.addToIndicatorString("KCM: " + kcm);
-        String logString = "KCM: " + kcm;
-        for(int i = 0; i < kcm; i++){
-            int sectorId = cheeseMineSectors.pop_front();
-            MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
-            logString += ", CMS: " + i + "->" + cheeseMineLoc;
-            cheeseMineSectors.add(sectorId);
-        }
-        Util.log(logString);
+        Util.logBytecode("After assignment logic");
 
+        if(Constants.DEBUG_MODE) {
+            int kcm = cheeseMineSectors.size();
+            Util.addToIndicatorString("KCM: " + kcm);
+            String logString = "KCM: " + kcm;
+            for(int i = 0; i < kcm; i++){
+                int sectorId = cheeseMineSectors.pop_front();
+                MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
+                logString += ", CMS: " + i + "->" + cheeseMineLoc;
+                cheeseMineSectors.add(sectorId);
+            }
+            Util.log(logString);
+
+            Util.logBytecode("After logging");
+        }
         //bytecode - 600 worst case
 
-        RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
-        RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
-        if(nearbyEnemies.length + nearbyCats.length == 0){
-            MapLocation curLoc = rc.getLocation();
-            for(Direction d1 : Direction.values()){
-                for(Direction d2 : Direction.values()){
-                    MapLocation cand = curLoc.add(d1).add(d2);
-                    if(rc.onTheMap(cand) && rc.canRemoveDirt(cand)){
-                        rc.removeDirt(cand); //should we keep track of mined dirt?
-                        break;
-                    }
-                }
-            }
-        }
+        Util.logBytecode("End of method");
     }
 
     public void runSpawningLogic() throws GameActionException {
