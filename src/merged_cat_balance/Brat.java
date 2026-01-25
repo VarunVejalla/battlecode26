@@ -5,7 +5,6 @@ import battlecode.common.*;
 enum Mode {
     EXPLORING,
     MINING,
-    ATTACKING_CAT,
     ATTACKING_RAT,
     DEPOSITING,
     RETURNING_WITH_INFO,

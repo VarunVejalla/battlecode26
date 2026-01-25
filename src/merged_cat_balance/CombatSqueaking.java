@@ -238,7 +238,17 @@ public class CombatSqueaking {
 
     public void sendBestEffort() throws GameActionException {
         // If some other module already squeaked, do not interfere.
-        if (brat.squeakedThisTurn) return;
+        if (brat.squeakedThisTurn || brat.mode == Mode.RUN_AWAY_FROM_CAT || brat.mode == Mode.CHASING_CAT) return;
+        for(int i = 0; i < 5; i++){
+            if(rc.getRoundNum() - brat.catLogic.knownCatsLastRound[i] <= 4){
+                return;
+            }   
+        }
+        for(int i = 0; i < 5; i++){
+            if(brat.catLogic.knownCats[i] != null && rc.getLocation().distanceSquaredTo(brat.catLogic.knownCats[i].getLocation()) <= 25){
+                return;
+            }   
+        }
 
         int rawCheese = rc.getRawCheese();
         int mineState = computeMineStateLocal();
