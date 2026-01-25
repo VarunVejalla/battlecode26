@@ -75,15 +75,15 @@ public class Constants {
     static final double LOW_INCOME_FRACTION = 0.15; // 15% of rat cost per round
     static final int NUM_ROUNDS_TO_GIVE_UP_EXPLORATION = 2000;
 
-// Combat squeaking / coordination hyperparameters (tune freely)
-static final int COMBAT_STATUS_SUPPORT_MAX_MOVES = 4; // support counted within this Chebyshev distance
-static final int COMBAT_CONTACT_USE_MAX_ANCHOR_MOVES = 2; // only treat focus as "local" within this range
-static final int COMBAT_CONTACT_FOCUS_DIR_TOLERANCE = 1; // octants
-static final int COMBAT_FOCUS_OVERRIDE_MIN_NEED = 4; // only override turning if ally is likely in trouble
-static final int COMBAT_CHEESE_MED = 6; // raw cheese threshold: more reticent above this
-static final int COMBAT_CHEESE_HIGH = 13; // very reticent above this
-static final int COMBAT_MINE_CONTEST_MIN_SUPPORT = 1; // additional committed allies needed to contest enemy mine when outnumbered
-static final int COMBAT_MINE_CONTEST_HARD_LOSE_GAP = 2; // if enemy-friend >= this, don't charge even at mine
+    // Combat squeaking / coordination hyperparameters (tune freely)
+    static final int COMBAT_STATUS_SUPPORT_MAX_MOVES = 4; // support counted within this Chebyshev distance
+    static final int COMBAT_CONTACT_USE_MAX_ANCHOR_MOVES = 2; // only treat focus as "local" within this range
+    static final int COMBAT_CONTACT_FOCUS_DIR_TOLERANCE = 1; // octants
+    static final int COMBAT_FOCUS_OVERRIDE_MIN_NEED = 4; // only override turning if ally is likely in trouble
+    static final int COMBAT_CHEESE_MED = 6; // raw cheese threshold: more reticent above this
+    static final int COMBAT_CHEESE_HIGH = 13; // very reticent above this
+    static final int COMBAT_MINE_CONTEST_MIN_SUPPORT = 1; // additional committed allies needed to contest enemy mine when outnumbered
+    static final int COMBAT_MINE_CONTEST_HARD_LOSE_GAP = 2; // if enemy-friend >= this, don't charge even at mine
 
     static final int COMBAT_DESPERATION_HP = 30;
     static final int COMBAT_DESPERATION_MAX_ENEMY_MOVES = 4;
