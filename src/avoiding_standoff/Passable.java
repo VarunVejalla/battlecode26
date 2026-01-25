@@ -67,4 +67,7 @@ class Passable {
         4611686018427387903L,
     };
     public static long[] dirtCache = new long[60]; // Defaults to unknown locations as being non-dirt
+    public static long[] wallCache = new long[60]; // Defaults to unknown locations as being non-walls
+    public static long[] mineCache = new long[60]; // Defaults to unknown locations as being non-mines
+    public static long[] seenCache = new long[60]; // Defaults to unknown locations as being unseen
 }

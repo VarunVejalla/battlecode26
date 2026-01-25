@@ -102,32 +102,35 @@ public class CombatController {
 
     public void computeEnemiesToConsider() {
         // Floodfill is ~7k bytecode.
-        Util.logBytecode("Before floodfill"); // 12k left
-        Direction myDir = rc.getDirection();
-        Util.log("Running floodfill in direction: " + myDir);
-        Floodfill.runFloodfill(myDir);
-        Util.logBytecode("After floodfill"); // 12k left
+        // Util.logBytecode("Before floodfill"); // 12k left
+        // Direction myDir = rc.getDirection();
+        // Util.log("Running floodfill in direction: " + myDir);
+        // Floodfill.runFloodfill(myDir);
+        // Util.logBytecode("After floodfill"); // 12k left
 
-        MapLocation enemyLoc;
-        numEnemiesToConsider = 0;
-        for (RobotInfo e : brat.nearbyEnemies) {
-            if (e == null) break;
+        // MapLocation enemyLoc;
+        // numEnemiesToConsider = 0;
+        // for (RobotInfo e : brat.nearbyEnemies) {
+        //     if (e == null) break;
 
-            enemyLoc = e.getLocation();
-            if(e.getType() == UnitType.RAT_KING) {
-                enemyLoc = enemyLoc.add(enemyLoc.directionTo(brat.myLoc));
-                continue;
-            }
-            int locIdx = Floodfill.getRelativeLoc(myDir, enemyLoc.x - brat.myLoc.x, enemyLoc.y - brat.myLoc.y);
-            // Util.log("Loc idx: " + locIdx + ", Direction: " + myDir + " Enemy loc: " + enemyLoc + ", Brat loc: " + brat.myLoc + ", " + rc.getLocation());
-            if(Floodfill.visited[locIdx]) {
-                Util.addToIndicatorString("ETC: " + e.getLocation());
-                enemiesToConsider[numEnemiesToConsider] = e;
-                numEnemiesToConsider += 1;
-            }
-        }
-        enemiesToConsider[numEnemiesToConsider] = null;
-        Util.addToIndicatorString("Num ETC: " + numEnemiesToConsider);
+        //     enemyLoc = e.getLocation();
+        //     if(e.getType() == UnitType.RAT_KING) {
+        //         enemyLoc = enemyLoc.add(enemyLoc.directionTo(brat.myLoc));
+        //         continue;
+        //     }
+        //     int locIdx = Floodfill.getRelativeLoc(myDir, enemyLoc.x - brat.myLoc.x, enemyLoc.y - brat.myLoc.y);
+        //     // Util.log("Loc idx: " + locIdx + ", Direction: " + myDir + " Enemy loc: " + enemyLoc + ", Brat loc: " + brat.myLoc + ", " + rc.getLocation());
+        //     if(Floodfill.visited[locIdx]) {
+        //         Util.addToIndicatorString("ETC: " + e.getLocation());
+        //         enemiesToConsider[numEnemiesToConsider] = e;
+        //         numEnemiesToConsider += 1;
+        //     }
+        // }
+        // enemiesToConsider[numEnemiesToConsider] = null;
+        // Util.addToIndicatorString("Num ETC: " + numEnemiesToConsider);
+
+        enemiesToConsider = brat.nearbyEnemies;
+        numEnemiesToConsider = brat.enemies;
 
         // for(int dx = -4; dx <= 4; dx++) {
         //     for(int dy = -4; dy <= 4; dy++) {
