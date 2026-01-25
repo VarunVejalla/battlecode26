@@ -392,6 +392,21 @@ public class Krat extends Robot{
             cheeseMineSectors.add(sectorId);
         }
         Util.log(logString);
+
+        RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
+        RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
+        if(nearbyEnemies.length + nearbyCats.length == 0){
+            MapLocation curLoc = rc.getLocation();
+            for(Direction d1 : Direction.values()){
+                for(Direction d2 : Direction.values()){
+                    MapLocation cand = curLoc.add(d1).add(d2);
+                    if(rc.onTheMap(cand) && rc.canRemoveDirt(cand)){
+                        rc.removeDirt(cand); //should we keep track of mined dirt?
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     public void runSpawningLogic() throws GameActionException {
