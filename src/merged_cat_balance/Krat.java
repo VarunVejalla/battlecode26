@@ -69,6 +69,14 @@ public class Krat extends Robot{
         Util.addToIndicatorString("Krat constructor end: " + Clock.getBytecodesLeft());
     }
 
+    private boolean boxedIn(){
+        for (Direction d : Direction.values()) {
+            if (d == Direction.CENTER) continue;
+            if (rc.canMove(d)) return false;
+        }
+        return true;
+    }
+
     private void updateIncomeModel() throws GameActionException {
         int g = rc.getGlobalCheese();
         if (lastGlobalCheese == -1) {
@@ -234,6 +242,20 @@ public class Krat extends Robot{
     public void run() throws GameActionException {
         super.run();
         Util.addToIndicatorString("Run start: " + Clock.getBytecodesLeft());
+
+        if(boxedIn()){
+            //TO-DO: Is there a particular direction we want to dig in?
+            MapLocation curLoc = rc.getLocation();
+            for(Direction d1 : Direction.values()){
+                for(Direction d2 : Direction.values()){
+                    MapLocation cand = curLoc.add(d1).add(d2);
+                    if(rc.onTheMap(cand) && rc.canRemoveDirt(cand)){
+                        rc.removeDirt(cand); //should we keep track of mined dirt?
+                        break;
+                    }
+                }
+            }
+        }
 
         tryPanic();
 
