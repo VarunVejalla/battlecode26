@@ -33,7 +33,7 @@ public class CombatController {
         }
 
         void executePlan(RobotController rc) throws GameActionException {
-            System.out.println("Executing plan: " + this.toString());
+            Util.log("Executing plan: " + this.toString());
             if(rc.getDirection() != initialTurnDir) {
                 if(rc.canTurn(initialTurnDir)) {
                     rc.turn(initialTurnDir);
@@ -475,7 +475,7 @@ public class CombatController {
         Direction forwardDir = rc.getDirection();
         if (rc.canAttack(enemy.getLocation()) && 
                 (!trynaRatnap || isRatnappable(rc.getLocation(), forwardDir, enemy))) {
-            System.out.println("Case 1");
+            Util.log("Case 1");
             return new MotionPlan(forwardDir, null, forwardDir);
         }
 
@@ -487,14 +487,14 @@ public class CombatController {
         MapLocation forwardLoc = rc.getLocation().add(forwardDir);
         if (rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) && 
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardDir, enemy))) {
-            System.out.println("Case 2");
+            Util.log("Case 2");
             return new MotionPlan(forwardDir, forwardDir, forwardDir);
         }
 
         // Case 3: We can attack them by moving forward and then turning.
         if (rc.isTurningReady() && rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2) &&
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardLoc.directionTo(enemy.getLocation()), enemy))) {
-            System.out.println("Case 3");
+            Util.log("Case 3");
             return new MotionPlan(forwardDir, forwardDir, forwardLoc.directionTo(enemy.getLocation()));
         }
 
@@ -510,11 +510,11 @@ public class CombatController {
                 continue;
             }
 
-            System.out.println("Can move in adjDir: " + adjDir);
+            Util.log("Can move in adjDir: " + adjDir);
             // Case 4: We can attack them by turning and then moving forward. Best of these cases so just break.
             if (rc.isTurningReady() && adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, adjDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjDir, enemy))) {
-                System.out.println("Case 4");
+                Util.log("Case 4");
                 bestMotionPlan = new MotionPlan(adjDir, adjDir, adjDir);
                 break;
             }
@@ -522,12 +522,12 @@ public class CombatController {
             // Case 5: Just strafe.
             if(adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, forwardDir, enemy))) {
-                System.out.println("Case 5");
+                Util.log("Case 5");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, forwardDir);
             } else if(bestMotionPlan != null && rc.isTurningReady() &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjLoc.directionTo(enemy.getLocation()), enemy))) {
                 // Case 6: Strafe then turn.
-                System.out.println("Case 6");
+                Util.log("Case 6");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, adjLoc.directionTo(enemy.getLocation()));
             }
         }
@@ -763,7 +763,7 @@ public class CombatController {
 
             if(bestBratToAttack != null){
                 Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-                System.out.println("Attack Mode: " + bestBratToAttack);
+                Util.log("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
@@ -887,136 +887,6 @@ public class CombatController {
             return moveAndNote(best);
         }
         return false;
-    }
-
-    /**
-     * If enemies are visible but trappingAllowedForAttacking() is currently false because the closest
-     * enemy is still 3+ moves away, we sometimes still want to step forward and then place a trap.
-     *
-     * Intended use-cases:
-     *  - Contesting / holding cheese mines (fast-moving fronts): advance one step to establish a trap line.
-     *  - Multi-enemy clusters: trap is more valuable when it can threaten multiple enemies.
-     *
-     * This is conservative when we are carrying a lot of raw cheese.
-     */
-    private boolean tryAdvanceThenTrap(CombatSqueaking cs) throws GameActionException {
-        if (!rc.isActionReady() || !rc.isMovementReady()) return false;
-
-        // If we already satisfy trappingAllowedForAttacking(), the normal trap block will handle it.
-        if (trappingAllowedForAttacking()) return false;
-
-        // Find closest enemy by move distance and compute a simple centroid.
-        MapLocation closest = null;
-        int bestMoves = Integer.MAX_VALUE;
-        int ex = 0, ey = 0, cnt = 0;
-        for (RobotInfo e : brat.nearbyEnemies) {
-            if (e == null) break;
-            MapLocation el = e.getLocation();
-            int mv = Util.minMovesToReach(brat.myLoc, el);
-            if (mv < bestMoves) {
-                bestMoves = mv;
-                closest = el;
-            }
-            ex += el.x;
-            ey += el.y;
-            cnt++;
-        }
-        if (closest == null) return false;
-
-        // Only meaningful when enemies are not already in close-range micro.
-        if (bestMoves <= 2) return false;
-        // Avoid stepping for very distant sightings; let normal approach logic handle longer chases.
-        if (bestMoves > 4) return false;
-
-        // Mine context: if we're targeting / near a mine, we are more willing to step to set traps.
-        boolean nearMine = isNearRelevantCheeseMine();
-        boolean multiEnemy = (brat.enemies >= 2);
-        if (!nearMine && !multiEnemy) return false;
-
-        // Cheese risk gating: do not spend time/position when carrying a lot.
-        int raw = rc.getRawCheese();
-        if (raw >= Constants.COMBAT_CHEESE_HIGH) return false;
-
-        // Decide desired step direction: toward mine if relevant, else toward enemy centroid.
-        MapLocation target;
-        if (nearMine && brat.targetCheeseMine != null) {
-            target = brat.targetCheeseMine;
-        } else {
-            target = new MapLocation(ex / cnt, ey / cnt);
-        }
-
-        Direction desired = brat.myLoc.directionTo(target);
-        if (desired == null || desired == Direction.CENTER) desired = brat.myLoc.directionTo(closest);
-        if (desired == null || desired == Direction.CENTER) return false;
-
-        // Step that reduces distance to the closest enemy (prefer) OR keeps us near the mine.
-        Direction bestStep = null;
-        int bestNew = bestMoves;
-        for (Direction d : Util.closeDirections(desired)) {
-            if (!rc.canMove(d)) continue;
-            MapLocation n = brat.myLoc.add(d);
-            int nm = Util.minMovesToReach(n, closest);
-            if (nm < bestNew) {
-                bestNew = nm;
-                bestStep = d;
-            }
-        }
-        if (bestStep == null) return false;
-
-        // Execute step.
-        if (!moveAndNote(bestStep)) return false;
-
-        // Always pick up adjacent cheese before placing a trap (if possible).
-        brat.tryPickupAdjacentCheese();
-
-        // After moving, re-check if trapping is now allowed OR if mine context suggests placing anyway.
-        boolean allowNow = trappingAllowedForAttacking();
-        if (!allowNow && nearMine) {
-            // In mine fights, allow trap if the closest enemy is now within 3 moves and we can afford it.
-            int newBest = Integer.MAX_VALUE;
-            for (RobotInfo e : brat.nearbyEnemies) {
-                if (e == null) break;
-                int mv = Util.minMovesToReach(brat.myLoc, e.getLocation());
-                if (mv < newBest) newBest = mv;
-            }
-            allowNow = (rc.getAllCheese() >= 30 && newBest <= 3);
-        }
-
-        if (!allowNow) return true; // we advanced; that's still useful/ we advanced; that's still useful
-
-        // Place the best-scoring adjacent trap.
-        if (rc.getAllCheese() < 30) return true;
-
-        MapLocation bestTrap = null;
-        int bestScore = Integer.MIN_VALUE;
-        for (Direction d : Util.closeDirections(desired)) {
-            MapLocation tl = brat.myLoc.add(d);
-            if (!rc.canPlaceRatTrap(tl)) continue;
-            if (isTrapClustered(tl)) continue;
-            int score = scoreTrapLocation(tl, nearMine);
-            if (score > bestScore) {
-                bestScore = score;
-                bestTrap = tl;
-            }
-        }
-        if (bestTrap != null && bestScore >= 3) {
-            rc.placeRatTrap(bestTrap);
-                    noteTrapPlaced(bestTrap);
-        }
-        return true;
-    }
-
-    private int scoreTrapLocation(MapLocation trapLoc, boolean nearMine) {
-        int score = 0;
-        for (RobotInfo e : brat.nearbyEnemies) {
-            if (e == null) break;
-            int mv = Util.minMovesToReach(trapLoc, e.getLocation());
-            if (mv <= 1) score += 4;
-            else if (mv == 2) score += 2;
-            else if (mv == 3) score += 1;
-        }
-        if (nearMine) score += 2;
-        return score;
     }
 
     private boolean isNearRelevantCheeseMine() {
@@ -1266,393 +1136,318 @@ public class CombatController {
     }
 
 
-// ---------------------------------------------------------------------
-// Value-based trap decision-making
-// ---------------------------------------------------------------------
+    // ---------------------------------------------------------------------
+    // Value-based trap decision-making
+    // ---------------------------------------------------------------------
 
-/**
- * Decide whether placing a rat trap this turn improves expected net value.
- * Uses a simple expected-swing model:
- *   - Enemy value reduced by expected damage (scaled by current rat cost)
- *   - Trap cheese cost is a direct value cost
- *   - When we are likely to die soon, we additionally value denying our carried cheese
- *     (spending cheese on a trap reduces what the enemy can capture).
- *
- * This is intentionally approximate but monotone in the right variables.
- */
-private boolean tryValueTrapAndMaybeRetreat() throws GameActionException {
-    if (!rc.isActionReady()) return false;
-    if (brat.enemies <= 0) return false;
+    /**
+     * Decide whether placing a rat trap this turn improves expected net value.
+     * Uses a simple expected-swing model:
+     *   - Enemy value reduced by expected damage (scaled by current rat cost)
+     *   - Trap cheese cost is a direct value cost
+     *   - When we are likely to die soon, we additionally value denying our carried cheese
+     *     (spending cheese on a trap reduces what the enemy can capture).
+     *
+     * This is intentionally approximate but monotone in the right variables.
+     */
+    private boolean tryValueTrapAndMaybeRetreat() throws GameActionException {
+        if (!rc.isActionReady()) return false;
+        if (brat.enemies <= 0) return false;
 
-    final int trapCost = Constants.RAT_TRAP_COST;
-    if (rc.getAllCheese() < trapCost) return false;
-    if (rc.getActionCooldownTurns() >= 10) return false;
+        final int trapCost = Constants.RAT_TRAP_COST;
+        if (rc.getAllCheese() < trapCost) return false;
+        if (rc.getActionCooldownTurns() >= 10) return false;
 
-    // Candidate tiles: adjacent (including diagonals) that are legal trap placements.
-    MapLocation bestLoc = null;
-    double bestScore = Constants.TRAP_VALUE_MIN_SCORE - 1.0;
+        // Candidate tiles: adjacent (including diagonals) that are legal trap placements.
+        MapLocation bestLoc = null;
+        double bestScore = Constants.TRAP_VALUE_MIN_SCORE - 1.0;
 
-    for (Direction d : Constants.directions) {
-        if (d == Direction.CENTER) continue;
-        MapLocation loc = brat.myLoc.add(d);
-        if (!rc.canPlaceRatTrap(loc)) continue;
-        if (isTrapClustered(loc)) continue;
+        for (Direction d : Constants.directions) {
+            if (d == Direction.CENTER) continue;
+            MapLocation loc = brat.myLoc.add(d);
+            if (!rc.canPlaceRatTrap(loc)) continue;
+            if (isTrapClustered(loc)) continue;
 
-        double score = evaluateTrapNetValue(loc);
-        if (score > bestScore) {
-            bestScore = score;
-            bestLoc = loc;
+            double score = evaluateTrapNetValue(loc);
+            if (score > bestScore) {
+                bestScore = score;
+                bestLoc = loc;
+            }
         }
+
+        if (bestLoc == null) return false;
+        if (bestScore < Constants.TRAP_VALUE_MIN_SCORE) return false;
+
+        // Prefer picking up adjacent cheese before spending global/held cheese.
+        brat.tryPickupAdjacentCheese();
+
+        if (!rc.canPlaceRatTrap(bestLoc)) return false;
+        rc.placeRatTrap(bestLoc);
+        noteTrapPlaced(bestLoc);
+
+        // Optional micro: if we are very low HP or outnumbered, step away after trapping.
+        if (rc.isMovementReady() && shouldRetreatAfterTrap()) {
+            Direction away = retreatDirFromEnemies();
+            if (away != null && away != Direction.CENTER) {
+                Util.tryMove(away);
+            }
+        }
+
+        return true;
     }
 
-    if (bestLoc == null) return false;
-    if (bestScore < Constants.TRAP_VALUE_MIN_SCORE) return false;
+    /**
+     * If enemies are not yet within immediate trap value range (often 3-4 moves),
+     * take a single step that (a) collects cheese if present and (b) improves trap geometry,
+     * then re-evaluate trap placement with the updated position.
+     */
+    private boolean tryMoveThenValueTrap() throws GameActionException {
+        if (!rc.isActionReady() || !rc.isMovementReady()) return false;
+        if (brat.enemies <= 0) return false;
 
-    // Prefer picking up adjacent cheese before spending global/held cheese.
-    brat.tryPickupAdjacentCheese();
+        int closestMoves = getClosestEnemyMoves();
+        if (closestMoves <= 2) return false; // we already have direct micro / trap options
+        if (closestMoves > Constants.TRAP_MOVE_THEN_TRAP_MAX_ENEMY_MOVES) return false;
 
-    if (!rc.canPlaceRatTrap(bestLoc)) return false;
-    rc.placeRatTrap(bestLoc);
-    noteTrapPlaced(bestLoc);
-
-    // Optional micro: if we are very low HP or outnumbered, step away after trapping.
-    if (rc.isMovementReady() && shouldRetreatAfterTrap()) {
-        Direction away = retreatDirFromEnemies();
-        if (away != null && away != Direction.CENTER) {
-            Util.tryMove(away);
+        // Do not over-spend when we are carrying lots of cheese; prefer surviving + depositing.
+        if (rc.getRawCheese() >= Constants.TRAP_CHEESE_RESTICENCE_RAW && !isNearRelevantCheeseMine()) {
+            return false;
         }
-    }
 
-    return true;
-}
+        Direction step = pickAdvanceStepForTrap();
+        if (step == null || step == Direction.CENTER) return false;
 
-/**
- * If enemies are not yet within immediate trap value range (often 3-4 moves),
- * take a single step that (a) collects cheese if present and (b) improves trap geometry,
- * then re-evaluate trap placement with the updated position.
- */
-private boolean tryMoveThenValueTrap() throws GameActionException {
-    if (!rc.isActionReady() || !rc.isMovementReady()) return false;
-    if (brat.enemies <= 0) return false;
-
-    int closestMoves = getClosestEnemyMoves();
-    if (closestMoves <= 2) return false; // we already have direct micro / trap options
-    if (closestMoves > Constants.TRAP_MOVE_THEN_TRAP_MAX_ENEMY_MOVES) return false;
-
-    // Do not over-spend when we are carrying lots of cheese; prefer surviving + depositing.
-    if (rc.getRawCheese() >= Constants.TRAP_CHEESE_RESTICENCE_RAW && !isNearRelevantCheeseMine()) {
+        // Move first
+        if (rc.canMove(step)) {
+            rc.move(step);
+            brat.myLoc = rc.getLocation(); // keep local cached location consistent
+            // After moving, pick up adjacent cheese if any.
+            brat.tryPickupAdjacentCheese();
+            // Re-evaluate trap placement.
+            return tryValueTrapAndMaybeRetreat();
+        }
         return false;
     }
 
-    Direction step = pickAdvanceStepForTrap();
-    if (step == null || step == Direction.CENTER) return false;
-
-    // Move first
-    if (rc.canMove(step)) {
-        rc.move(step);
-        brat.myLoc = rc.getLocation(); // keep local cached location consistent
-        // After moving, pick up adjacent cheese if any.
-        brat.tryPickupAdjacentCheese();
-        // Re-evaluate trap placement.
-        return tryValueTrapAndMaybeRetreat();
+    private int getClosestEnemyMoves() {
+        int best = Constants.INF;
+        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
+            RobotInfo ri = brat.nearbyEnemies[i];
+            if (ri == null) break;
+            if (ri.getType() != UnitType.BABY_RAT && ri.getType() != UnitType.RAT_KING) continue;
+            int mv = Util.minMovesToReach(brat.myLoc, ri.getLocation());
+            if (mv < best) best = mv;
+        }
+        return best == Constants.INF ? 99 : best;
     }
-    return false;
-}
-
-private int getClosestEnemyMoves() {
-    int best = Constants.INF;
-    for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-        RobotInfo ri = brat.nearbyEnemies[i];
-        if (ri == null) break;
-        if (ri.getType() != UnitType.BABY_RAT && ri.getType() != UnitType.RAT_KING) continue;
-        int mv = Util.minMovesToReach(brat.myLoc, ri.getLocation());
-        if (mv < best) best = mv;
-    }
-    return best == Constants.INF ? 99 : best;
-}
 
 
 
-private Direction pickAdvanceStepForTrap() {
-    // Heuristic: advance toward the closest enemy, but if adjacent cheese exists in a forward-ish direction, bias that.
-    RobotInfo closest = null;
-    int best = Constants.INF;
-    for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-        RobotInfo ri = brat.nearbyEnemies[i];
-        if (ri == null) break;
-        int mv = Util.minMovesToReach(brat.myLoc, ri.getLocation());
-        if (mv < best) { best = mv; closest = ri; }
-    }
-    if (closest == null) return null;
+    private Direction pickAdvanceStepForTrap() {
+        // Heuristic: advance toward the closest enemy, but if adjacent cheese exists in a forward-ish direction, bias that.
+        RobotInfo closest = null;
+        int best = Constants.INF;
+        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
+            RobotInfo ri = brat.nearbyEnemies[i];
+            if (ri == null) break;
+            int mv = Util.minMovesToReach(brat.myLoc, ri.getLocation());
+            if (mv < best) { best = mv; closest = ri; }
+        }
+        if (closest == null) return null;
 
-    Direction toward = brat.myLoc.directionTo(closest.getLocation());
-    Direction[] dirs = Util.closeDirections(toward);
+        Direction toward = brat.myLoc.directionTo(closest.getLocation());
+        Direction[] dirs = Util.closeDirections(toward);
 
-    // If we can pick up cheese with a step and it doesn't move away from the enemy, do it.
-    MapLocation bestCheeseStep = null;
-    Direction bestCheeseDir = null;
-    int bestCheeseMv = Constants.INF;
+        // If we can pick up cheese with a step and it doesn't move away from the enemy, do it.
+        MapLocation bestCheeseStep = null;
+        Direction bestCheeseDir = null;
+        int bestCheeseMv = Constants.INF;
 
-    if (brat.bestCheese != null) {
-        for (Direction d : dirs) {
-            if (!rc.canMove(d)) continue;
-            MapLocation nl = brat.myLoc.add(d);
-            if (nl.distanceSquaredTo(brat.bestCheese) <= 2) {
-                int mv = Util.minMovesToReach(nl, closest.getLocation());
-                if (mv < bestCheeseMv) {
-                    bestCheeseMv = mv;
-                    bestCheeseStep = nl;
-                    bestCheeseDir = d;
+        if (brat.bestCheese != null) {
+            for (Direction d : dirs) {
+                if (!rc.canMove(d)) continue;
+                MapLocation nl = brat.myLoc.add(d);
+                if (nl.distanceSquaredTo(brat.bestCheese) <= 2) {
+                    int mv = Util.minMovesToReach(nl, closest.getLocation());
+                    if (mv < bestCheeseMv) {
+                        bestCheeseMv = mv;
+                        bestCheeseStep = nl;
+                        bestCheeseDir = d;
+                    }
                 }
             }
         }
-    }
-    if (bestCheeseDir != null && bestCheeseMv <= best) return bestCheeseDir;
+        if (bestCheeseDir != null && bestCheeseMv <= best) return bestCheeseDir;
 
-    // Otherwise just take the first feasible close-direction step toward the enemy.
-    for (Direction d : dirs) {
-        if (rc.canMove(d)) return d;
-    }
-    return null;
-}
-
-private boolean shouldRetreatAfterTrap() {
-    int hp = rc.getHealth();
-    if (hp <= Constants.TRAP_RETREAT_HP) return true;
-    // If we're outnumbered adjacent-ish, prefer disengaging after spending cheese.
-    int nearEnemy = 0;
-    for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-        RobotInfo ri = brat.nearbyEnemies[i];
-        if (ri == null) break;
-        if (Util.minMovesToReach(brat.myLoc, ri.getLocation()) <= 2) nearEnemy++;
-    }
-    return nearEnemy >= 2 && brat.friendlies == 0;
-}
-
-private Direction retreatDirFromEnemies() {
-    // Move away from the centroid of nearby enemies, but keep it simple.
-    int ex = 0, ey = 0, cnt = 0;
-    for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-        RobotInfo ri = brat.nearbyEnemies[i];
-        if (ri == null) break;
-        MapLocation l = ri.getLocation();
-        ex += l.x; ey += l.y; cnt++;
-    }
-    if (cnt == 0) return null;
-    MapLocation cen = new MapLocation(ex / cnt, ey / cnt);
-    Direction away = cen.directionTo(brat.myLoc);
-    Direction[] dirs = Util.closeDirections(away);
-    for (Direction d : dirs) {
-        if (rc.canMove(d)) return d;
-    }
-    return null;
-}
-
-private double evaluateTrapNetValue(MapLocation trapLoc) {
-    final int trapCost = Constants.RAT_TRAP_COST;
-    final double ratCost = rc.getCurrentRatCost(); // treat as cheese-equivalent value
-    final int myHp = rc.getHealth();
-    final int myRaw = rc.getRawCheese();
-
-    // Estimate probability we die soon (used for cheese denial value).
-    boolean likelyDieSoon = (myHp <= Constants.TRAP_DENY_HP)
-            && (brat.enemies >= Constants.TRAP_DENY_MIN_ENEMIES)
-            && (brat.friendlies == 0);
-
-    double enemyDamageValue = 0.0;
-    double enemyCheeseSwing = 0.0;
-
-    // Expected value from damaging enemies.
-    for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-        RobotInfo e = brat.nearbyEnemies[i];
-        if (e == null) break;
-        if (e.getType() != UnitType.BABY_RAT && e.getType() != UnitType.RAT_KING) continue;
-
-        int mv = Util.minMovesToReach(e.getLocation(), trapLoc);
-        if (mv > Constants.TRAP_EXPECT_MAX_MOVES) continue;
-
-        double p = (mv <= 1) ? 1.0 : (mv == 2 ? 0.55 : 0.25);
-        int dmg = Math.min(50, e.getHealth());
-        enemyDamageValue += p * (ratCost * (dmg / 100.0));
-
-        // If the trap could kill, treat some fraction of enemy carried cheese as swing value.
-        if (e.getHealth() <= 50) {
-            double pkill = p * Constants.TRAP_KILL_PROB_FACTOR;
-            if (pkill > 1.0) pkill = 1.0;
-            enemyCheeseSwing += pkill * e.cheeseAmount * Constants.TRAP_ENEMY_CHEESE_SWING_FACTOR;
+        // Otherwise just take the first feasible close-direction step toward the enemy.
+        for (Direction d : dirs) {
+            if (rc.canMove(d)) return d;
         }
+        return null;
     }
 
-    // Bonus for multi-enemy trigger potential.
-    int near = 0;
-    for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-        RobotInfo e = brat.nearbyEnemies[i];
-        if (e == null) break;
-        int mv = Util.minMovesToReach(e.getLocation(), trapLoc);
-        if (mv <= 2) near++;
-    }
-    double multiBonus = (near >= 2) ? Constants.TRAP_MULTI_ENEMY_BONUS : 0.0;
-
-    // Deny cheese value when likely dying: spending cheese reduces what the enemy can capture.
-    double deny = likelyDieSoon ? (myRaw * Constants.TRAP_CHEESE_DENY_FACTOR) : 0.0;
-
-    // Prefer trapping near mines (defensive / objective fights), but do not override massive disadvantages.
-    double mineBonus = isNearRelevantCheeseMine() ? Constants.TRAP_NEAR_MINE_BONUS : 0.0;
-
-    // Direct cost of the trap.
-    double cost = trapCost * Constants.TRAP_COST_WEIGHT;
-
-    return enemyDamageValue + enemyCheeseSwing + multiBonus + deny + mineBonus - cost;
-}
-
-private void noteTrapPlaced(MapLocation loc) {
-    if (loc == null) return;
-    recentTrapLocs[recentTrapIdx] = loc;
-    recentTrapRounds[recentTrapIdx] = rc.getRoundNum();
-    recentTrapIdx++;
-    if (recentTrapIdx >= recentTrapLocs.length) recentTrapIdx = 0;
-}
-
-/**
- * Bias turning toward visible enemies to keep the vision cone on threats.
- * Lightweight: turns only when we are clearly facing away from the nearest enemy.
- */
-private void tryTurnTowardEnemies(CombatSqueaking cs) throws GameActionException {
-    if (brat.enemies <= 0) return;
-
-    // Do not override a confirmed adjacent focus hint.
-    if (cs != null && cs.shouldUseLocalFocusOverride() && cs.focusDistBucket() == 0) return;
-
-    MapLocation closest = null;
-    int best = Integer.MAX_VALUE;
-    for (RobotInfo e : brat.nearbyEnemies) {
-        if (e == null) break;
-        int mv = Util.minMovesToReach(brat.myLoc, e.getLocation());
-        if (mv < best) { best = mv; closest = e.getLocation(); }
-    }
-    if (closest == null) return;
-
-    Direction want = brat.myLoc.directionTo(closest);
-    if (want == null || want == Direction.CENTER) return;
-
-    Direction cur = rc.getDirection();
-    if (cur == want) return;
-
-    boolean roughly = false;
-    for (Direction d : Util.closeDirections(want)) {
-        if (d == cur) { roughly = true; break; }
-    }
-    if (roughly) return;
-
-    if (rc.canTurn(want)) rc.turn(want);
-}
-
-/**
- * Desperation trap when we are likely to die with cheese or get ratnapped soon.
- * Goal: deny enemy value and punish clustered approaches. If possible, trap then step away.
- */
-private boolean tryDesperationTrapAndRetreat(CombatSqueaking cs) throws GameActionException {
-    if (!rc.isActionReady()) return false;
-    if (brat.enemies <= 0) return false;
-
-    int hp = rc.getHealth();
-    int raw = rc.getRawCheese();
-    int all = rc.getAllCheese();
-    if (all < 30) return false;
-
-    // Gate: only when low HP OR carrying meaningful raw cheese.
-    if (hp > Constants.COMBAT_DESPERATION_HP && raw < Constants.COMBAT_DESPERATION_MIN_RAW_CHEESE) return false;
-
-    // If we have solid support, fight normally.
-    int support = brat.friendlies + 1;
-    if (cs != null) support += cs.committedSupportCount();
-    if (support >= brat.enemies) return false;
-
-    MapLocation closest = null;
-    int closestMoves = Integer.MAX_VALUE;
-    int ex = 0, ey = 0, cnt = 0;
-    for (RobotInfo e : brat.nearbyEnemies) {
-        if (e == null) break;
-        MapLocation el = e.getLocation();
-        int mv = Util.minMovesToReach(brat.myLoc, el);
-        if (mv < closestMoves) { closestMoves = mv; closest = el; }
-        ex += el.x; ey += el.y; cnt++;
-    }
-    if (closest == null) return false;
-    if (closestMoves > Constants.COMBAT_DESPERATION_MAX_ENEMY_MOVES) return false;
-
-    boolean mineContext = isNearRelevantCheeseMine() || (cs != null && cs.mineStateHint() >= 2);
-
-    // Away from mines, only do this when truly desperate (low HP).
-    if (!mineContext && hp > Constants.COMBAT_DESPERATION_HP) return false;
-
-    // Face the approach to widen cone coverage before committing.
-    if (cnt > 0) {
-        Direction want = brat.myLoc.directionTo(new MapLocation(ex / cnt, ey / cnt));
-        if (want != null && want != Direction.CENTER && rc.canTurn(want)) rc.turn(want);
-    }
-
-    Direction desired = brat.myLoc.directionTo(closest);
-    if (desired == null || desired == Direction.CENTER) desired = rc.getDirection();
-
-    // Always pick up adjacent cheese first if possible (before spending).
-    brat.tryPickupAdjacentCheese();
-
-    MapLocation bestTrap = null;
-    int bestScore = Integer.MIN_VALUE;
-    for (Direction d : Util.closeDirections(desired)) {
-        MapLocation tl = brat.myLoc.add(d);
-        if (!rc.canPlaceRatTrap(tl)) continue;
-        if (isTrapClustered(tl)) continue;
-        int score = scoreTrapLocation(tl, mineContext);
-        if (score > bestScore) { bestScore = score; bestTrap = tl; }
-    }
-    if (bestTrap == null) return false;
-
-    rc.placeRatTrap(bestTrap);
-    noteTrapPlaced(bestTrap);
-
-    // After trapping, if movement is still available, step away to reduce ratnap risk.
-    if (rc.isMovementReady()) {
-        Direction away = brat.myLoc.directionTo(closest).opposite();
-        for (Direction d : Util.closeDirections(away)) {
-            if (rc.canMove(d)) { moveAndNote(d); break; }
+    private boolean shouldRetreatAfterTrap() {
+        int hp = rc.getHealth();
+        if (hp <= Constants.TRAP_RETREAT_HP) return true;
+        // If we're outnumbered adjacent-ish, prefer disengaging after spending cheese.
+        int nearEnemy = 0;
+        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
+            RobotInfo ri = brat.nearbyEnemies[i];
+            if (ri == null) break;
+            if (Util.minMovesToReach(brat.myLoc, ri.getLocation()) <= 2) nearEnemy++;
         }
+        return nearEnemy >= 2 && brat.friendlies == 0;
     }
-    return true;
-}
 
-/**
- * Avoid wasting traps too close to existing traps.
- * Uses:
- *  (a) local memory of traps we placed recently, and
- *  (b) best-effort reflection-based trap detection on nearby MapInfo.
- */
-private boolean isTrapClustered(MapLocation loc) {
-    int now = rc.getRoundNum();
-
-    for (int i = 0; i < recentTrapLocs.length; i++) {
-        MapLocation t = recentTrapLocs[i];
-        if (t == null) continue;
-        if (now - recentTrapRounds[i] > Constants.COMBAT_TRAP_MEMORY_TTL) continue;
-        if (t.distanceSquaredTo(loc) <= Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) return true;
-    }
-    
-    MapInfo[] infos = rc.senseNearbyMapInfos();
-    for (int i = 0; i < infos.length; i++) {
-        MapInfo mi = infos[i];
-        if (mi == null) continue;
-        MapLocation ml = mi.getMapLocation();
-        if (ml == null) continue;
-        if (ml.distanceSquaredTo(loc) > Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) continue;
-
-        if (mi.getTrap() == TrapType.RAT_TRAP) {
-            return true;
+    private Direction retreatDirFromEnemies() {
+        // Move away from the centroid of nearby enemies, but keep it simple.
+        int ex = 0, ey = 0, cnt = 0;
+        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
+            RobotInfo ri = brat.nearbyEnemies[i];
+            if (ri == null) break;
+            MapLocation l = ri.getLocation();
+            ex += l.x; ey += l.y; cnt++;
         }
+        if (cnt == 0) return null;
+        MapLocation cen = new MapLocation(ex / cnt, ey / cnt);
+        Direction away = cen.directionTo(brat.myLoc);
+        Direction[] dirs = Util.closeDirections(away);
+        for (Direction d : dirs) {
+            if (rc.canMove(d)) return d;
+        }
+        return null;
     }
 
-    return false;
-}
+    private double evaluateTrapNetValue(MapLocation trapLoc) {
+        final int trapCost = Constants.RAT_TRAP_COST;
+        final double ratCost = rc.getCurrentRatCost(); // treat as cheese-equivalent value
+        final int myHp = rc.getHealth();
+        final int myRaw = rc.getRawCheese();
+
+        // Estimate probability we die soon (used for cheese denial value).
+        boolean likelyDieSoon = (myHp <= Constants.TRAP_DENY_HP)
+                && (brat.enemies >= Constants.TRAP_DENY_MIN_ENEMIES)
+                && (brat.friendlies == 0);
+
+        double enemyDamageValue = 0.0;
+        double enemyCheeseSwing = 0.0;
+
+        // Expected value from damaging enemies.
+        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
+            RobotInfo e = brat.nearbyEnemies[i];
+            if (e == null) break;
+            if (e.getType() != UnitType.BABY_RAT && e.getType() != UnitType.RAT_KING) continue;
+
+            int mv = Util.minMovesToReach(e.getLocation(), trapLoc);
+            if (mv > Constants.TRAP_EXPECT_MAX_MOVES) continue;
+
+            double p = (mv <= 1) ? 1.0 : (mv == 2 ? 0.55 : 0.25);
+            int dmg = Math.min(50, e.getHealth());
+            enemyDamageValue += p * (ratCost * (dmg / 100.0));
+
+            // If the trap could kill, treat some fraction of enemy carried cheese as swing value.
+            if (e.getHealth() <= 50) {
+                double pkill = p * Constants.TRAP_KILL_PROB_FACTOR;
+                if (pkill > 1.0) pkill = 1.0;
+                enemyCheeseSwing += pkill * e.cheeseAmount * Constants.TRAP_ENEMY_CHEESE_SWING_FACTOR;
+            }
+        }
+
+        // Bonus for multi-enemy trigger potential.
+        int near = 0;
+        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
+            RobotInfo e = brat.nearbyEnemies[i];
+            if (e == null) break;
+            int mv = Util.minMovesToReach(e.getLocation(), trapLoc);
+            if (mv <= 2) near++;
+        }
+        double multiBonus = (near >= 2) ? Constants.TRAP_MULTI_ENEMY_BONUS : 0.0;
+
+        // Deny cheese value when likely dying: spending cheese reduces what the enemy can capture.
+        double deny = likelyDieSoon ? (myRaw * Constants.TRAP_CHEESE_DENY_FACTOR) : 0.0;
+
+        // Prefer trapping near mines (defensive / objective fights), but do not override massive disadvantages.
+        double mineBonus = isNearRelevantCheeseMine() ? Constants.TRAP_NEAR_MINE_BONUS : 0.0;
+
+        // Direct cost of the trap.
+        double cost = trapCost * Constants.TRAP_COST_WEIGHT;
+
+        return enemyDamageValue + enemyCheeseSwing + multiBonus + deny + mineBonus - cost;
+    }
+
+    private void noteTrapPlaced(MapLocation loc) {
+        if (loc == null) return;
+        recentTrapLocs[recentTrapIdx] = loc;
+        recentTrapRounds[recentTrapIdx] = rc.getRoundNum();
+        recentTrapIdx++;
+        if (recentTrapIdx >= recentTrapLocs.length) recentTrapIdx = 0;
+    }
+
+    /**
+     * Bias turning toward visible enemies to keep the vision cone on threats.
+     * Lightweight: turns only when we are clearly facing away from the nearest enemy.
+     */
+    private void tryTurnTowardEnemies(CombatSqueaking cs) throws GameActionException {
+        if (brat.enemies <= 0) return;
+
+        // Do not override a confirmed adjacent focus hint.
+        if (cs != null && cs.shouldUseLocalFocusOverride() && cs.focusDistBucket() == 0) return;
+
+        MapLocation closest = null;
+        int best = Integer.MAX_VALUE;
+        for (RobotInfo e : brat.nearbyEnemies) {
+            if (e == null) break;
+            int mv = Util.minMovesToReach(brat.myLoc, e.getLocation());
+            if (mv < best) { best = mv; closest = e.getLocation(); }
+        }
+        if (closest == null) return;
+
+        Direction want = brat.myLoc.directionTo(closest);
+        if (want == null || want == Direction.CENTER) return;
+
+        Direction cur = rc.getDirection();
+        if (cur == want) return;
+
+        boolean roughly = false;
+        for (Direction d : Util.closeDirections(want)) {
+            if (d == cur) { roughly = true; break; }
+        }
+        if (roughly) return;
+
+        if (rc.canTurn(want)) rc.turn(want);
+    }
+
+    /**
+     * Avoid wasting traps too close to existing traps.
+     * Uses:
+     *  (a) local memory of traps we placed recently, and
+     *  (b) best-effort reflection-based trap detection on nearby MapInfo.
+     */
+    private boolean isTrapClustered(MapLocation loc) {
+        int now = rc.getRoundNum();
+
+        for (int i = 0; i < recentTrapLocs.length; i++) {
+            MapLocation t = recentTrapLocs[i];
+            if (t == null) continue;
+            if (now - recentTrapRounds[i] > Constants.COMBAT_TRAP_MEMORY_TTL) continue;
+            if (t.distanceSquaredTo(loc) <= Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) return true;
+        }
+        
+        MapInfo[] infos = rc.senseNearbyMapInfos();
+        for (int i = 0; i < infos.length; i++) {
+            MapInfo mi = infos[i];
+            if (mi == null) continue;
+            MapLocation ml = mi.getMapLocation();
+            if (ml == null) continue;
+            if (ml.distanceSquaredTo(loc) > Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) continue;
+
+            if (mi.getTrap() == TrapType.RAT_TRAP) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
 
 }
