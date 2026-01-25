@@ -48,7 +48,7 @@ public class Krat extends Robot{
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
 
-    public Krat(RobotController rc) throws GameActionException{
+    public Krat(RobotController rc) throws GameActionException {
         super(rc);
         Util.addToIndicatorString("Krat constructor start: " + Clock.getBytecodesLeft());
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {

@@ -33,7 +33,6 @@ public class CombatController {
         }
 
         void executePlan(RobotController rc) throws GameActionException {
-            System.out.println("Executing plan: " + this.toString());
             if(rc.getDirection() != initialTurnDir) {
                 if(rc.canTurn(initialTurnDir)) {
                     rc.turn(initialTurnDir);
@@ -92,12 +91,96 @@ public class CombatController {
     int ratnapStart = -1;  
 
     Brat brat;
+    RobotInfo[] enemiesToConsider = new RobotInfo[23];
+    int numEnemiesToConsider = 0;
     public CombatController(Brat brat) {
         this.rc = brat.rc;
         this.brat = brat;
     }
 
     private CombatSqueaking cs() { return brat.combatSqueaking; }
+
+    public void computeEnemiesToConsider() {
+        // Floodfill is ~7k bytecode.
+        // Util.logBytecode("Before floodfill"); // 12k left
+        // Direction myDir = rc.getDirection();
+        // Util.log("Running floodfill in direction: " + myDir);
+        // Floodfill.runFloodfill(myDir);
+        // Util.logBytecode("After floodfill"); // 12k left
+
+        // MapLocation enemyLoc;
+        // numEnemiesToConsider = 0;
+        // for (RobotInfo e : brat.nearbyEnemies) {
+        //     if (e == null) break;
+
+        //     enemyLoc = e.getLocation();
+        //     if(e.getType() == UnitType.RAT_KING) {
+        //         enemyLoc = enemyLoc.add(enemyLoc.directionTo(brat.myLoc));
+        //         continue;
+        //     }
+        //     int locIdx = Floodfill.getRelativeLoc(myDir, enemyLoc.x - brat.myLoc.x, enemyLoc.y - brat.myLoc.y);
+        //     // Util.log("Loc idx: " + locIdx + ", Direction: " + myDir + " Enemy loc: " + enemyLoc + ", Brat loc: " + brat.myLoc + ", " + rc.getLocation());
+        //     if(Floodfill.visited[locIdx]) {
+        //         Util.addToIndicatorString("ETC: " + e.getLocation());
+        //         enemiesToConsider[numEnemiesToConsider] = e;
+        //         numEnemiesToConsider += 1;
+        //     }
+        // }
+        // enemiesToConsider[numEnemiesToConsider] = null;
+        // Util.addToIndicatorString("Num ETC: " + numEnemiesToConsider);
+
+        enemiesToConsider = brat.nearbyEnemies;
+        numEnemiesToConsider = brat.enemies;
+
+        // for(int dx = -4; dx <= 4; dx++) {
+        //     for(int dy = -4; dy <= 4; dy++) {
+        //         int locIdx = Floodfill.getRelativeLoc(myDir, dx, dy);
+        //         if(locIdx == -1) {
+        //             continue;
+        //         }
+
+        //         if(Floodfill.visited[locIdx]) {
+        //             Util.log("Reachable: " + locIdx + " at " + (brat.myLoc.x + dx) + "," + (brat.myLoc.y + dy));
+        //         }
+        //         else {
+        //             Util.log("Unreachable: " + locIdx + " at " + (brat.myLoc.x + dx) + "," + (brat.myLoc.y + dy));
+        //         }
+        //     }
+        // }
+
+
+        // boolean[] reachable = new boolean[81];
+        // numEnemiesToConsider = 0;
+        // boolean passableDirs[] = new boolean[8];
+        // MapLocation loc;
+        // LocalMapInfo info;
+        // for(Direction dir : Constants.directions) {
+        //     if(rc.canMove(dir)) {
+        //         passableDirs[dir.ordinal()] = true;
+        //     }
+        //     loc = rc.getLocation().add(dir);
+        //     if(rc.onTheMap(loc)) {
+        //         int locIdx = Util.getMapLocationAsInt(loc);
+        //         info = brat.localMapInfos.getLocalMapInfo(locIdx);
+        //         // TODO: Maybe don't ignore if dirt.
+        //         if(info == null || info.mapInfo == null || info.mapInfo.isPassable()) {
+        //             passableDirs[dir.ordinal()] = true;
+        //         }
+        //     }
+        // }
+
+        // for (RobotInfo e : brat.nearbyEnemies) {
+        //     if (e == null) break;
+
+        //     Direction dirToEnemy = rc.getLocation().directionTo(e.getLocation());
+        //     if(passableDirs[dirToEnemy.ordinal()] || passableDirs[dirToEnemy.rotateLeft().ordinal()] || passableDirs[dirToEnemy.rotateRight().ordinal()]) {
+        //         Util.addToIndicatorString("ETC: " + e.getLocation());
+        //         enemiesToConsider[numEnemiesToConsider] = e;
+        //         numEnemiesToConsider += 1;
+        //     }
+        // }
+        // enemiesToConsider[numEnemiesToConsider] = null;
+    }
 
     private boolean moveAndNote(Direction d) throws GameActionException {
         if (d == null) return false;
@@ -251,8 +334,8 @@ public class CombatController {
         RobotInfo bestTarget = null;
         int bestScore = Integer.MAX_VALUE;
 
-        for (int i = 0; i < brat.enemies; i++) {
-            RobotInfo e = brat.nearbyEnemies[i];
+        for (int i = 0; i < numEnemiesToConsider; i++) {
+            RobotInfo e = enemiesToConsider[i];
             if (e == null) break;
             if (e.getType() != UnitType.BABY_RAT) continue;
 
@@ -329,7 +412,7 @@ public class CombatController {
             hits[(rc.getHealth()-1)/10] += 1;
             visibleTeam = brat.nearbyFriendlies;
         } else {
-            visibleTeam = brat.nearbyEnemies;
+            visibleTeam = enemiesToConsider;
         }
         
         for (RobotInfo ri : visibleTeam) {
@@ -344,7 +427,7 @@ public class CombatController {
     }
 
     public boolean inLosingFight() {
-        if (brat.enemies <= 0) {
+        if (numEnemiesToConsider <= 0) {
             return false;
         }
         
@@ -362,12 +445,12 @@ public class CombatController {
         int remHitsE = (kE+1) * cE[kE];
 
         int friens = brat.friendlies+1;
-        int ens = brat.enemies;
+        int ens = numEnemiesToConsider;
 
         while(true) {
             if (friens <= 0) {
                 return true;
-            } else if (brat.enemies <= 0) {
+            } else if (ens <= 0) { // TODOSG: Should this be ens??
                 return false;
             }
             int rateF = friens;
@@ -398,8 +481,8 @@ public class CombatController {
             }
 
             if (remHitsE == 0) {
-                brat.enemies -= cE[kE];
-                if (brat.enemies <= 0) {
+                ens -= cE[kE];
+                if (ens <= 0) {
                     return false;
                 }
                 kE += 1;
@@ -475,7 +558,6 @@ public class CombatController {
         Direction forwardDir = rc.getDirection();
         if (rc.canAttack(enemy.getLocation()) && 
                 (!trynaRatnap || isRatnappable(rc.getLocation(), forwardDir, enemy))) {
-            System.out.println("Case 1");
             return new MotionPlan(forwardDir, null, forwardDir);
         }
 
@@ -487,14 +569,12 @@ public class CombatController {
         MapLocation forwardLoc = rc.getLocation().add(forwardDir);
         if (rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) && 
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardDir, enemy))) {
-            System.out.println("Case 2");
             return new MotionPlan(forwardDir, forwardDir, forwardDir);
         }
 
         // Case 3: We can attack them by moving forward and then turning.
         if (rc.isTurningReady() && rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2) &&
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardLoc.directionTo(enemy.getLocation()), enemy))) {
-            System.out.println("Case 3");
             return new MotionPlan(forwardDir, forwardDir, forwardLoc.directionTo(enemy.getLocation()));
         }
 
@@ -510,11 +590,9 @@ public class CombatController {
                 continue;
             }
 
-            System.out.println("Can move in adjDir: " + adjDir);
             // Case 4: We can attack them by turning and then moving forward. Best of these cases so just break.
             if (rc.isTurningReady() && adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, adjDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjDir, enemy))) {
-                System.out.println("Case 4");
                 bestMotionPlan = new MotionPlan(adjDir, adjDir, adjDir);
                 break;
             }
@@ -522,12 +600,10 @@ public class CombatController {
             // Case 5: Just strafe.
             if(adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, forwardDir, enemy))) {
-                System.out.println("Case 5");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, forwardDir);
             } else if(bestMotionPlan != null && rc.isTurningReady() &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjLoc.directionTo(enemy.getLocation()), enemy))) {
                 // Case 6: Strafe then turn.
-                System.out.println("Case 6");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, adjLoc.directionTo(enemy.getLocation()));
             }
         }
@@ -612,7 +688,7 @@ public class CombatController {
 
             // Do not turn needlessly if we already have a visible adjacent attack.
             boolean hasVisibleAdjAttack = false;
-            for (RobotInfo e : brat.nearbyEnemies) {
+            for (RobotInfo e : enemiesToConsider) {
                 if (e == null) break;
                 if (e.getType() != UnitType.BABY_RAT) continue;
                 if (brat.myLoc.distanceSquaredTo(e.getLocation()) <= 2) {
@@ -638,17 +714,19 @@ public class CombatController {
         }
 
         // --- General facing: keep vision on enemies when possible ---
-        if (brat.enemies > 0) {
+        if (numEnemiesToConsider > 0) {
             tryTurnTowardEnemies(cs);
         }
 
         
         // TODO: Run away (i.e. strafe backwards)?
         if(!rc.isActionReady()) {
+            Util.addToIndicatorString("Strafing back if threat adjacent");
             return strafeBackIfThreatAdjacent();
         }
         if (rc.canThrowRat()) {
             if (tryThrowAtEnemyBabyRatWithOneStepReposition()) {
+                Util.addToIndicatorString("Throwing");
                 return true;                      // if your attackLogic expects “I used my action”
             }
 
@@ -662,7 +740,7 @@ public class CombatController {
         int enemyX = 0;
         int enemyY = 0;
 
-        for(RobotInfo info : brat.nearbyEnemies) {
+        for(RobotInfo info : enemiesToConsider) {
             if (info == null) {
                 break;
             }
@@ -705,8 +783,9 @@ public class CombatController {
         }
 
         // --- Desperation trap: low HP / carrying cheese / outnumbered ---
-        if (brat.enemies > 0 && rc.isActionReady()) {
+        if (numEnemiesToConsider > 0 && rc.isActionReady()) {
             if (tryDesperationTrapAndRetreat(cs)) {
+                Util.addToIndicatorString("Desperation trap");
                 return true;
             }
         }
@@ -715,15 +794,16 @@ public class CombatController {
         // trappingAllowedForAttacking() can be false when enemies are 3+ moves away, even though
         // a single step forward would make trapping both possible and desirable.
         // We also want to pick up adjacent cheese before placing a trap when available.
-        if (brat.enemies > 0 && rc.isActionReady() && rc.isMovementReady()) {
+        if (numEnemiesToConsider > 0 && rc.isActionReady() && rc.isMovementReady()) {
             if (tryAdvanceThenTrap(cs)) {
+                Util.addToIndicatorString("Tryna advance then trap");
                 return true;
             }
         }
 
-        if (brat.enemies > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
-            enemyX /= brat.enemies;
-            enemyY /= brat.enemies;
+        if (numEnemiesToConsider > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
+            enemyX /= numEnemiesToConsider;
+            enemyY /= numEnemiesToConsider;
             Direction[] trapBuilding = Util.closeDirections(brat.myLoc.directionTo(new MapLocation(enemyX, enemyY)));
             MapLocation trapLoc;
             for (Direction dir : trapBuilding) {
@@ -745,7 +825,7 @@ public class CombatController {
             MapLocation bestBratToAttack = null;
             int bestBratHealth = Integer.MAX_VALUE;
             MotionPlan bestBratMotionPlan = null;
-            for(RobotInfo info : brat.nearbyEnemies) {
+            for(RobotInfo info : enemiesToConsider) {
                 if (info == null) {
                     break;
                 }
@@ -761,7 +841,6 @@ public class CombatController {
 
             if(bestBratToAttack != null){
                 Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-                System.out.println("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
@@ -774,8 +853,9 @@ public class CombatController {
         // If enemies are visible but all are still "far" (>=3 moves), we still need to take space
         // when the situation is favorable (otherwise we standoff and lose mines / initiative).
         // Only do this if we have NOT used our action yet (no attack/throw/ratnap/trap this round).
-        if (brat.enemies > 0 && rc.isActionReady() && rc.isMovementReady()) {
+        if (numEnemiesToConsider > 0 && rc.isActionReady() && rc.isMovementReady()) {
             if (tryApproachDistantEnemy(cs)) {
+                Util.addToIndicatorString("Try approach distant enemy");
                 return true;
             }
         }
@@ -817,7 +897,7 @@ public class CombatController {
         int bestMoves = Integer.MAX_VALUE;
         boolean targetIsKing = false;
 
-        for (RobotInfo e : brat.nearbyEnemies) {
+        for (RobotInfo e : enemiesToConsider) {
             if (e == null) break;
             MapLocation el = e.getLocation();
             int mv = Util.minMovesToReach(brat.myLoc, el);
@@ -837,7 +917,7 @@ public class CombatController {
         // Credible support: visible friendlies + nearby STATUS commit pings.
         int support = brat.friendlies + 1; // include self
         if (cs != null) support += cs.committedSupportCount();
-        int enemyCnt = brat.enemies;
+        int enemyCnt = numEnemiesToConsider;
 
         // Carrying cheese increases risk (dying gives enemy cheese). Be conservative.
         boolean cheeseHigh = rawCheese >= Constants.COMBAT_CHEESE_HIGH;
@@ -907,7 +987,7 @@ public class CombatController {
         MapLocation closest = null;
         int bestMoves = Integer.MAX_VALUE;
         int ex = 0, ey = 0, cnt = 0;
-        for (RobotInfo e : brat.nearbyEnemies) {
+        for (RobotInfo e : enemiesToConsider) {
             if (e == null) break;
             MapLocation el = e.getLocation();
             int mv = Util.minMovesToReach(brat.myLoc, el);
@@ -928,7 +1008,7 @@ public class CombatController {
 
         // Mine context: if we're targeting / near a mine, we are more willing to step to set traps.
         boolean nearMine = isNearRelevantCheeseMine();
-        boolean multiEnemy = (brat.enemies >= 2);
+        boolean multiEnemy = (numEnemiesToConsider >= 2);
         if (!nearMine && !multiEnemy) return false;
 
         // Cheese risk gating: do not spend time/position when carrying a lot.
@@ -972,7 +1052,7 @@ public class CombatController {
         if (!allowNow && nearMine) {
             // In mine fights, allow trap if the closest enemy is now within 3 moves and we can afford it.
             int newBest = Integer.MAX_VALUE;
-            for (RobotInfo e : brat.nearbyEnemies) {
+            for (RobotInfo e : enemiesToConsider) {
                 if (e == null) break;
                 int mv = Util.minMovesToReach(brat.myLoc, e.getLocation());
                 if (mv < newBest) newBest = mv;
@@ -1006,7 +1086,7 @@ public class CombatController {
 
     private int scoreTrapLocation(MapLocation trapLoc, boolean nearMine) {
         int score = 0;
-        for (RobotInfo e : brat.nearbyEnemies) {
+        for (RobotInfo e : enemiesToConsider) {
             if (e == null) break;
             int mv = Util.minMovesToReach(trapLoc, e.getLocation());
             if (mv <= 1) score += 4;
@@ -1135,6 +1215,7 @@ public class CombatController {
             }
 
             info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
+            // if(rc.onTheMap(cur) && ((Passable.impassableCache[cur.x % 60] & Unrolled.idxMask[cur.y]) != 0)){
             if(rc.onTheMap(cur) && info != null && info.mapInfo != null && !info.mapInfo.isPassable()){
                 return true;
             }
@@ -1265,14 +1346,14 @@ private void noteTrapPlaced(MapLocation loc) {
  * Lightweight: turns only when we are clearly facing away from the nearest enemy.
  */
 private void tryTurnTowardEnemies(CombatSqueaking cs) throws GameActionException {
-    if (brat.enemies <= 0) return;
+    if (numEnemiesToConsider <= 0) return;
 
     // Do not override a confirmed adjacent focus hint.
     if (cs != null && cs.shouldUseLocalFocusOverride() && cs.focusDistBucket() == 0) return;
 
     MapLocation closest = null;
     int best = Integer.MAX_VALUE;
-    for (RobotInfo e : brat.nearbyEnemies) {
+    for (RobotInfo e : enemiesToConsider) {
         if (e == null) break;
         int mv = Util.minMovesToReach(brat.myLoc, e.getLocation());
         if (mv < best) { best = mv; closest = e.getLocation(); }
@@ -1300,7 +1381,7 @@ private void tryTurnTowardEnemies(CombatSqueaking cs) throws GameActionException
  */
 private boolean tryDesperationTrapAndRetreat(CombatSqueaking cs) throws GameActionException {
     if (!rc.isActionReady()) return false;
-    if (brat.enemies <= 0) return false;
+    if (numEnemiesToConsider <= 0) return false;
 
     int hp = rc.getHealth();
     int raw = rc.getRawCheese();
@@ -1313,12 +1394,12 @@ private boolean tryDesperationTrapAndRetreat(CombatSqueaking cs) throws GameActi
     // If we have solid support, fight normally.
     int support = brat.friendlies + 1;
     if (cs != null) support += cs.committedSupportCount();
-    if (support >= brat.enemies) return false;
+    if (support >= numEnemiesToConsider) return false;
 
     MapLocation closest = null;
     int closestMoves = Integer.MAX_VALUE;
     int ex = 0, ey = 0, cnt = 0;
-    for (RobotInfo e : brat.nearbyEnemies) {
+    for (RobotInfo e : enemiesToConsider) {
         if (e == null) break;
         MapLocation el = e.getLocation();
         int mv = Util.minMovesToReach(brat.myLoc, el);

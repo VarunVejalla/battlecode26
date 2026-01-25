@@ -81,6 +81,8 @@ public class Brat extends Robot {
     // 550 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
+        Floodfill.brat = this;
+        Floodfill.rc = rc;
         // mode = Mode.EXPLORING;
         mode = Mode.WAITING_FOR_ASSIGNMENT;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
@@ -129,7 +131,7 @@ public class Brat extends Robot {
                 bestLoc = kratInfo.location;
             }
         }
-        // if (bestLoc == null) rc.resign(); //shouldn't happen
+        if (bestLoc == null) rc.resign(); //shouldn't happen
         return bestLoc;
     }
 
@@ -156,10 +158,12 @@ public class Brat extends Robot {
         int feature;
         int symFeature;
         boolean is_new_info;
+        int xmod60;
         for (int i = 0; i < nearLocInfos.length; i++) {
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
             mapLocIdx = Util.getMapLocationAsInt(mapLoc);
+            xmod60 = mapLoc.x % 60;
             LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
             is_new_info = false;
@@ -171,9 +175,37 @@ public class Brat extends Robot {
                 is_new_info = true;
                 localMapInfo.symInfo = Util.mapInfo2int(mi);
             }
-
             localMapInfo.mapInfo = mi;
             feature = localMapInfo.symInfo;
+
+            is_new_info = ((Passable.seenCache[xmod60] & Unrolled.idxMask[mapLoc.y]) == 0);
+            Passable.seenCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+
+            // if(mi.hasCheeseMine()) {
+            //     Passable.mineCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            // } else {
+            //     Passable.mineCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            // }
+
+            // if(mi.isPassable()) {
+            //     Passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.wallCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     // Util.log("Marking map loc as wall: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            // } else if(mi.isDirt()) {
+            //     Passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.dirtCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     // Util.log("Marking map loc as dirt: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            // } else {
+            //     Passable.passableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+            //     Passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.impassableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     Passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+            //     // Util.log("Marking map loc as passable: " + mapLoc + ", " + ((Passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            // }
             
 
             // Check for any new symmetry info.
@@ -186,6 +218,8 @@ public class Brat extends Robot {
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
+                    // if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                        // if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[0] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(0);
                             adjustKratTarget();
@@ -199,6 +233,8 @@ public class Brat extends Robot {
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
+                    // if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    //     if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[1] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(1);
                             adjustKratTarget();
@@ -212,6 +248,8 @@ public class Brat extends Robot {
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
+                    // if(((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                    //     if (mi.isWall() != ((Passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((Passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[2] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(2);
                             adjustKratTarget();
@@ -287,7 +325,7 @@ public class Brat extends Robot {
 
         // COMBAT-MINING SAFETY GUARD:
         // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
-        if (enemies > 0) {
+        if (combat.numEnemiesToConsider > 0) {
             return;
         }
 
@@ -644,7 +682,7 @@ public class Brat extends Robot {
     int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
     // Quick local friendly estimate (visible), plus committed squeak support.
     int localFriends = friendlies + 1;
-    int localEnemies = enemies;
+    int localEnemies = combat.numEnemiesToConsider;
     // If we don't currently see the enemies, don't assume we can take it.
     // Require either a visible buddy or committed support, and avoid doing this with cheese.
     if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
@@ -703,16 +741,13 @@ public class Brat extends Robot {
 
         // Keep this line, makes it works for some reason WHAT THE HELL
 
-        Util.logBytecode("Before check");
         keyInfoHandler.checkForNewInfo();
-        Util.logBytecode("After check");
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
         if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
             mode = Mode.RETURNING_WITH_INFO;
         }
-        Util.logBytecode("After a bit");
 
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             runWaitingForAssignmentLogic();
@@ -722,9 +757,18 @@ public class Brat extends Robot {
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
+        combatSqueaking.onTurnUpdate();
+
+        Util.addToIndicatorString("targetLoc: " + targetLocation);
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+        updateLocalMap(nearLocInfos, scanForSymmetry);
+
         updateNearbyRobots(); // 200 bytecode
 
-        combatSqueaking.onTurnUpdate();
+        combat.computeEnemiesToConsider();
 
         boolean movedWhileAttacking = combat.attackLogic();
         // If we didn't move, attempt a throw plan if we're carrying
@@ -743,13 +787,6 @@ public class Brat extends Robot {
             }
         }
         
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
-        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
-
-        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
-        updateLocalMap(nearLocInfos, scanForSymmetry);
-
         for(RobotInfo cat: nearbyCats){
             if(cat == null) {
                 break;

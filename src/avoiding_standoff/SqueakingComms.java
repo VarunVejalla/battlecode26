@@ -232,7 +232,7 @@ public class SqueakingComms {
 
 
     public boolean squeakEncoded(int message) {
-        Util.log("Sending squeak: " + message);
+        // Util.log("Sending squeak: " + message);
         if (message < (1 << (32-Constants.CODE_BITS))) {
             message = shiftMessage(message, Constants.CODE_BITS);
             message |= SQUEAK_CODE;
