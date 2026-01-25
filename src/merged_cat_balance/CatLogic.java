@@ -479,19 +479,14 @@ public class CatLogic {
         //     this.controller.turn(this.dir.rotateRight());
         // else
         //     this.controller.turn(this.dir.rotateLeft());
-        Direction[] testDirs = {
-            catDir,
-            (chirality == 0) ? catDir.rotateRight() : catDir.rotateLeft(),
-        };
 
-        for(Direction dir : testDirs) {
-            if(catLoc.isWithinDistanceSquared(myLoc, UnitType.CAT.visionConeRadiusSquared, dir,
-            UnitType.CAT.visionConeAngle, true)) {
-                return true;
-            }
+        if(chirality == 0) {
+            return catLoc.isWithinDistanceSquared(myLoc, UnitType.CAT.visionConeRadiusSquared, catDir, UnitType.CAT.visionConeAngle, true) || 
+                   catLoc.isWithinDistanceSquared(myLoc, UnitType.CAT.visionConeRadiusSquared, catDir.rotateRight(), UnitType.CAT.visionConeAngle, true);
         }
-
-        return false;
+        
+        return catLoc.isWithinDistanceSquared(myLoc, UnitType.CAT.visionConeRadiusSquared, catDir, UnitType.CAT.visionConeAngle, true) || 
+                   catLoc.isWithinDistanceSquared(myLoc, UnitType.CAT.visionConeRadiusSquared, catDir.rotateLeft(), UnitType.CAT.visionConeAngle, true);
     }
 
     public MapLocation[] getCatSquare(MapLocation catLoc) {

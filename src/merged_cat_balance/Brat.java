@@ -137,24 +137,35 @@ public class Brat extends Robot {
         int symFeature;
         boolean is_new_info;
         combat.numScannedRatTraps = 0;
+
+        Util.log("Updating local map with " + nearLocInfos.length + " loc infos, scanForSymmetry=" + scanForSymmetry);
+
         for (int i = 0; i < nearLocInfos.length; i++) {
+            Util.log("Beginning loop: " + Clock.getBytecodesLeft());
+
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
             mapLocIdx = Util.getMapLocationAsInt(mapLoc);
             LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
+            Util.log("A loop: " + Clock.getBytecodesLeft());
+
             is_new_info = false;
             if(localMapInfo == null) {
                 is_new_info = true;
                 localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
+                Util.log("B1 loop: " + Clock.getBytecodesLeft());
                 localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
             } else if(localMapInfo.symInfo == -1) {
                 is_new_info = true;
                 localMapInfo.symInfo = Util.mapInfo2int(mi);
+                Util.log("B3 loop: " + Clock.getBytecodesLeft());
             }
 
             localMapInfo.mapInfo = mi;
             feature = localMapInfo.symInfo;
+
+            Util.log("B loop: " + Clock.getBytecodesLeft());
 
             if(mi.getTrap() == TrapType.CAT_TRAP) {
                 if(localMapInfo.catTrapPlacedRound == -1) {
@@ -168,6 +179,7 @@ public class Brat extends Robot {
                 combat.scannedRatTraps[combat.numScannedRatTraps++] = mapLoc;
             }
             
+            Util.log("B2 loop: " + Clock.getBytecodesLeft());
 
             // Check for any new symmetry info.
             if(is_new_info && scanForSymmetry) {
@@ -214,6 +226,8 @@ public class Brat extends Robot {
                 }
             }
 
+            Util.log("C loop: " + Clock.getBytecodesLeft());
+
             if(is_new_info && mi.hasCheeseMine()){
                 int sectorId = Util.getSectorIdFromLocation(mapLoc);
                 if(Util.sectorIsMarkedUnexplored(sectorId)) {
@@ -237,6 +251,7 @@ public class Brat extends Robot {
             } else if(mi.hasCheeseMine()) {
                 Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
             }
+
             if(mi.getCheeseAmount() == 0){
                 continue;
             }
@@ -783,17 +798,21 @@ public class Brat extends Robot {
         }
         if(mode == Mode.CHASING_CAT) {
             catLogic.chaseCat();
+            Util.logBytecode("After chasing cat");
         }
         if (mode == Mode.MINING) {
             runMiningLogic();
+            Util.logBytecode("After mining logic");
         }
 
         if (mode == Mode.DEPOSITING) {
             runDepositingLogic();
+            Util.logBytecode("After depositing logic");
         }
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
+            Util.logBytecode("After returning from info");
         } else {
             keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
         }
@@ -801,15 +820,18 @@ public class Brat extends Robot {
         if(mode == Mode.RUN_AWAY_FROM_CAT){
             Util.addToIndicatorString(mode.toString());
             catLogic.runAwayFromCat();
-        }        
+            Util.logBytecode("After running from cat");
+        }
 
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
+            Util.logBytecode("After exploring from cat");
         }
     
         catLogic.pickUpStaleCatTrap();
         catLogic.placeCatTrap();
 
+        Util.logBytecode("Done");
 
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();
