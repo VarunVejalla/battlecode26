@@ -382,15 +382,15 @@ public class Krat extends Robot{
 
         Util.logBytecode("After income model");
 
-        // Krat attack logic.
-        runAttackLogic();
-
-        Util.logBytecode("After attack logic");
-
         //Krat escape logic.
         runEscapeAndDefensiveSpawningLogic();
 
         Util.logBytecode("After defensive logic");
+
+        // Krat attack logic.
+        runAttackLogic();
+
+        Util.logBytecode("After attack logic");
 
         // Krat spawning logic.
         runSpawningLogic();
