@@ -19,7 +19,7 @@ public class Robot {
     int roundSpawned;
     SymmetryType[] possibleSymmetries = {SymmetryType.HORIZONTAL, SymmetryType.VERTICAL, SymmetryType.ROTATIONAL};
     SymmetryType confirmedSymmetry = null;
-    LocalMapInfo[] localMapInfos; 
+    LocalMapInfoArray localMapInfos; 
     // Sector statuses: bit of 1 corresponds to that cell being explored, bit of 0 unexplored. If the sector is -1, then there is a cheese mine there.
     // 0 1 2
     // 3 4 5
@@ -41,7 +41,7 @@ public class Robot {
         Util.robot = this;
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
-        localMapInfos = new LocalMapInfo[rc.getMapWidth() * rc.getMapHeight()]; // 3600 bytecode
+        localMapInfos = new LocalMapInfoArray(); 
         this.nav = new Navigation(rc, this);
         this.sharedComms = new SharedArrayComms(rc, this); // 300 bytecode
         this.squeakingComms = new SqueakingComms(rc, this);

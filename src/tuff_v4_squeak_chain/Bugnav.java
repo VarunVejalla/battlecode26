@@ -57,6 +57,7 @@ public class Bugnav {
         }
 
         boolean canDig = closestReachableDist >= currDist;
+        LocalMapInfo info;
 
         for (Direction dir : Constants.directions){
             MapLocation adjLoc = robot.myLoc.add(dir);
@@ -72,7 +73,8 @@ public class Bugnav {
                     moveArray[dir.ordinal()] = IMPASSABLE;
                 } else {
                     int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
-                    moveArray[dir.ordinal()] = (robot.localMapInfos[adjLocMapIdx] != null && robot.localMapInfos[adjLocMapIdx].mapInfo != null && robot.localMapInfos[adjLocMapIdx].mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
+                    info = robot.localMapInfos.getLocalMapInfo(adjLocMapIdx);
+                    moveArray[dir.ordinal()] = (info != null && info.mapInfo != null && info.mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
                 }
             } else {
                 moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
@@ -298,14 +300,14 @@ public class Bugnav {
         }
 
         int myLocIdx = Util.getMapLocationAsInt(robot.myLoc);
-        if(robot.localMapInfos[myLocIdx] == null) {
-            robot.localMapInfos[myLocIdx] = new LocalMapInfo(null, -1, 0);
+        if(robot.localMapInfos.getLocalMapInfo(myLocIdx) == null) {
+            robot.localMapInfos.setLocalMapInfo(myLocIdx, null, -1, 0);
         }
 
-        if (robot.localMapInfos[myLocIdx].state == state){
+        if (robot.localMapInfos.getLocalMapInfo(myLocIdx).state == state){
             resetPathfinding();
         }
 
-        robot.localMapInfos[myLocIdx].state = state;
+        robot.localMapInfos.getLocalMapInfo(myLocIdx).state = state;
     }
 }

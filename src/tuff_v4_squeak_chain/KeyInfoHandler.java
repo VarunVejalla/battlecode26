@@ -84,10 +84,11 @@ public class KeyInfoHandler {
     }
 
     public void checkForNewInfo() throws GameActionException {
-        Message[] incomingSqueaks = brat.rc.readSqueaks(-1);
+        Message[] incomingSqueaks = brat.rc.readSqueaks(brat.rc.getRoundNum() - 1);
+        Util.addToIndicatorString("Number of incoming squeaks: " + incomingSqueaks.length);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
-            // Util.addToIndicatorString("Msg: " + msg);
+            Util.addToIndicatorString("ID: " + msg.getSenderID());
             // Util.log("Msg: " + msg);
             if(!brat.squeakingComms.verifyMessage(message)) {
                 Util.log("INVALID MESSAGE??");
@@ -128,7 +129,8 @@ public class KeyInfoHandler {
                     }
 
                     // Other guy is closer, ignore this message for the next X number of rounds to avoid returning too often.
-                    int currDistToKrat = Util.minMovesToReach(brat.rc.getLocation(), brat.findNearestKrat(null));
+                    // int currDistToKrat = Util.minMovesToReach(brat.rc.getLocation(), brat.findNearestKrat(null));
+                    int currDistToKrat = closestToKratWhileReturning;
                     if(minDistToKrat < Math.min(closestToKratWhileReturning, currDistToKrat)) {
                         currentCorrespondingInfo.lastRoundSqueaked = brat.rc.getRoundNum();
                         currentCorrespondingInfo.roundsToIgnoreUntil = brat.rc.getRoundNum() + 100;

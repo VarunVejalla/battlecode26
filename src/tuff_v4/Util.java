@@ -310,7 +310,7 @@ public class Util {
             System.out.println(str);
         }
 
-        System.out.println(str);
+        // System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
@@ -318,7 +318,7 @@ public class Util {
     }
 
     public static void logError(String str) {
-        System.out.println(str);
+        // System.out.println(str);
         // rc.resign();
     }
 

@@ -133,44 +133,6 @@ public class Brat extends Robot {
         return bestLoc;
     }
 
-    // Update this to only test new info.
-    // Uses 3k bytecode on spawn round, ~1k bytecode on average.
-    public void testSymmetries(MapInfo[] nearLocInfos, boolean[] newInfos) {
-        // System.out.print("Bytecode before testing: " + Clock.getBytecodesLeft());
-        int feature, symFeature;
-        MapLocation loc, symLoc;
-        SymmetryType sym;
-        LocalMapInfo symMapInfo;
-        for (int j = 0; j < nearLocInfos.length; j++) { //3*22*
-            if (!newInfos[j]) continue;
-
-            loc = nearLocInfos[j].getMapLocation();
-            int mapIdx = Util.getMapLocationAsInt(loc);
-            feature = localMapInfos[mapIdx].symInfo;
-
-            for (int i = 0; i < possibleSymmetries.length; i++) {
-                sym = possibleSymmetries[i];
-                if (sym == null) continue;
-
-                symLoc = Util.applySymmetry(loc, sym);
-                symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
-                if(symMapInfo == null) {
-                    continue;
-                }
-                symFeature = symMapInfo.symInfo;
-
-                if (symFeature != -1 && feature != symFeature) {
-                    // System.out.println("GOT UPDATED SYMMETRY INFO: " + sym.toString() + " is invalid!");
-                    possibleSymmetries[i] = null;
-                    mode = Mode.RETURNING_WITH_INFO;
-                    break;
-                }
-            }
-        }
-        // System.out.print("Bytecode after testing: " + Clock.getBytecodesLeft());
-    }
-
-    
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
 
@@ -190,7 +152,6 @@ public class Brat extends Robot {
         LocalMapInfo symMapInfo;
         MapLocation mapLoc;
         MapLocation symLoc;
-        int sectorId;
         int mapLocIdx;
         int feature;
         int symFeature;
@@ -199,20 +160,21 @@ public class Brat extends Robot {
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
             mapLocIdx = Util.getMapLocationAsInt(mapLoc);
-            sectorId = Util.getSectorIdFromLocation(mapLoc);
-            feature = Util.mapInfo2int(mi);
+            LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
-            if(localMapInfos[mapLocIdx] == null) {
+            is_new_info = false;
+            if(localMapInfo == null) {
                 is_new_info = true;
-                localMapInfos[mapLocIdx] = new LocalMapInfo(mi, feature, 0);
-            } else if(localMapInfos[mapLocIdx].mapInfo == null) {
-                localMapInfos[mapLocIdx].mapInfo = mi;
-                localMapInfos[mapLocIdx].symInfo = feature;
+                localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
+                localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+            } else if(localMapInfo.symInfo == -1) {
                 is_new_info = true;
-            } else {
-                localMapInfos[mapLocIdx].mapInfo = mi;
-                is_new_info = false;
+                localMapInfo.symInfo = Util.mapInfo2int(mi);
             }
+
+            localMapInfo.mapInfo = mi;
+            feature = localMapInfo.symInfo;
+            
 
             // Check for any new symmetry info.
             if(is_new_info && scanForSymmetry) {
@@ -220,7 +182,7 @@ public class Brat extends Robot {
                 // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
                 if(possibleSymmetries[0] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
-                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
@@ -233,7 +195,7 @@ public class Brat extends Robot {
                 }
                 if(possibleSymmetries[1] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
-                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
@@ -246,7 +208,7 @@ public class Brat extends Robot {
                 }
                 if(possibleSymmetries[2] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
-                    symMapInfo = localMapInfos[Util.getMapLocationAsInt(symLoc)];
+                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
@@ -259,8 +221,9 @@ public class Brat extends Robot {
                 }
             }
 
-            if(is_new_info && Util.sectorIsMarkedUnexplored(sectorId)) {
-                if(mi.hasCheeseMine()) {
+            if(is_new_info && mi.hasCheeseMine()){
+                int sectorId = Util.getSectorIdFromLocation(mapLoc);
+                if(Util.sectorIsMarkedUnexplored(sectorId)) {
                     keyInfoHandler.addNewCheeseMine(sectorId);
                     int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                     Util.markSectorCheeseMine(sectorId, sectorLocIdx);
@@ -740,13 +703,16 @@ public class Brat extends Robot {
 
         // Keep this line, makes it works for some reason WHAT THE HELL
 
+        Util.logBytecode("Before check");
         keyInfoHandler.checkForNewInfo();
+        Util.logBytecode("After check");
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
         if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
             mode = Mode.RETURNING_WITH_INFO;
         }
+        Util.logBytecode("After a bit");
 
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             runWaitingForAssignmentLogic();
