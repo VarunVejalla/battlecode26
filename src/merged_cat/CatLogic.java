@@ -3,6 +3,7 @@ package merged_cat;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
@@ -74,6 +75,71 @@ public class CatLogic {
         optimalRelLocsChirality1[Direction.NORTHWEST.ordinal()] = new MapLocation(2, 1);
         optimalRelLocsChirality1[Direction.WEST.ordinal()] = new MapLocation(1, 2);
         optimalRelLocsChirality1[Direction.SOUTHWEST.ordinal()] = new MapLocation(0, 2);
+    }
+
+
+    private boolean shouldChaseCat(RobotInfo cat) throws GameActionException {
+        // --------------- Hard blocks (never chase) ---------------
+        if (brat.mode == Mode.DEPOSITING || brat.mode == Mode.RETURNING_WITH_INFO) return false;
+
+        // If we’re almost full, cheese is king: don’t get baited.
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT - 5) return false;
+
+        // --------------- CheeseScore ---------------
+        int cheeseScore = 0;
+
+        // Mining/exploring commitment: prefer not to abandon mines lightly.
+        if (brat.mode == Mode.MINING) cheeseScore += 120;
+
+        // Carrying cheese increases urgency to keep collecting / finish deposit cycle.
+        cheeseScore += rc.getRawCheese() * 3;
+
+        // If team is on low global cheese (your existing heuristic), boost cheese priority.
+        if (brat.kratNeedsCheese()) cheeseScore += 150;
+
+        // Nearby cheese pile value (bestCheese is sensed this turn in updateLocalMap()).
+        if (brat.bestCheese != null && rc.canSenseLocation(brat.bestCheese)) {
+            MapInfo mi = rc.senseMapInfo(brat.bestCheese);
+            int amt = mi.getCheeseAmount();
+            int moves = Util.minMovesToReach(rc.getLocation(), brat.bestCheese);
+            cheeseScore += amt * 6 - moves * 10;
+        }
+
+        // If we have a mine target, add value for staying on that plan.
+        if (brat.targetCheeseMine != null) {
+            int movesMine = Util.minMovesToReach(rc.getLocation(), brat.targetCheeseMine);
+            cheeseScore += 80 - movesMine * 6;
+        }
+
+        // --------------- CatScore ---------------
+        int catScore = 0;
+
+        int movesCat = Util.minMovesToReach(rc.getLocation(), cat.getLocation());
+        // Fast-to-reach cats are much more worth it.
+        catScore += 180 - movesCat * 25;
+
+        // If we’re already in bite/trap range, it’s a real conversion opportunity.
+        if (isCloseEnoughToAttackCat(cat.getLocation())) catScore += 120;
+
+        // Health advantage matters: chasing while losing trades is usually bait.
+        int hpDiff = rc.getHealth() - cat.getHealth();
+        if (hpDiff > 0) catScore += Math.min(120, hpDiff * 6);
+        else catScore += Math.max(-80, hpDiff * 4);
+
+        // If cat is near your current mine target, chasing is “defensive” not indulgent.
+        if (brat.targetCheeseMine != null) {
+            int catToMine = Util.minMovesToReach(cat.getLocation(), brat.targetCheeseMine);
+            if (catToMine <= 4) catScore += 120;
+        }
+
+        // --------------- Hysteresis (avoid thrashing) ---------------
+        // If we’re already chasing THIS cat, keep chasing unless cheese clearly wins.
+        int hysteresis =
+            (brat.mode == Mode.CHASING_CAT && chasingCat != null && cat.getID() == chasingCat.catInfo.getID())
+                ? -30   // easier to keep chasing
+                : 40;   // harder to start chasing
+
+        return (catScore + hysteresis) > cheeseScore;
     }
 
     public void updateModes(RobotInfo[] nearbyCats) throws GameActionException {
@@ -180,7 +246,7 @@ public class CatLogic {
         if(brat.mode == Mode.RUN_AWAY_FROM_CAT) {
             if(rc.canSenseRobot(runningFromCat.catInfo.getID())) {
                 RobotInfo info = rc.senseRobot(runningFromCat.catInfo.getID());
-                if(!catCanSeeMeInOneTurn(rc.getLocation(), info.getLocation(), info.getDirection(), info.getChirality())) {
+                if(!catCanSeeMeInOneTurn(rc.getLocation(), info.getLocation(), info.getDirection(), info.getChirality()) && shouldChaseCat(info)) {
                     if(shouldIgnoreCat(runningFromCat.catInfo.getID())) {
                         Util.addToIndicatorString("Safe now, ignoring cat");
                         brat.mode = runningFromCat.prevMode;
