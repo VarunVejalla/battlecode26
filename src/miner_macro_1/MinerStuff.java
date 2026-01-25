@@ -1,3 +1,4 @@
+package miner_macro_1;
 // import battlecode.common.*;
 
 // public class MinerStuff {

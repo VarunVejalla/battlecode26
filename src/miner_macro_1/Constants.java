@@ -1,4 +1,4 @@
-package miner_macro;
+package miner_macro_1;
 
 import battlecode.common.Direction;
 
