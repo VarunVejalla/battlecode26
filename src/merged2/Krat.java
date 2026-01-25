@@ -47,6 +47,7 @@ public class Krat extends Robot{
 
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
+    MapLocation closestCheeseMine = null;
 
     public Krat(RobotController rc) throws GameActionException{
         super(rc);
@@ -235,6 +236,7 @@ public class Krat extends Robot{
         super.run();
         Util.addToIndicatorString("Run start: " + Clock.getBytecodesLeft());
 
+        tryPickupAdjacentCheese();
         tryPanic();
 
         ///// COMMS FUNCTIONS /////
@@ -360,16 +362,38 @@ public class Krat extends Robot{
         // Krat assignment logic.
         runAssignmentLogic();
 
+        // Navigation to closest cheese mine.
+        runMovementLogic();
+    }
+
+    public void runMovementLogic() throws GameActionException {
+        if(closestCheeseMine == null) {
+            closestCheeseMine = rc.getLocation();
+        }
+        closestCheeseMine = getClosestCheeseMine(closestCheeseMine);
+
+        if(closestCheeseMine == null) {
+            return;
+        }
+
+        nav.goTo(closestCheeseMine, NavigationMode.BUGNAV);
+    }
+
+    public MapLocation getClosestCheeseMine(MapLocation currCheeseMine) {
         int kcm = cheeseMineSectors.size();
-        Util.addToIndicatorString("KCM: " + kcm);
         String logString = "KCM: " + kcm;
+        MapLocation closestCheeseMine = null;
         for(int i = 0; i < kcm; i++){
             int sectorId = cheeseMineSectors.pop_front();
             MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
+            if(closestCheeseMine == null || currCheeseMine.distanceSquaredTo(cheeseMineLoc) < currCheeseMine.distanceSquaredTo(closestCheeseMine)){
+                closestCheeseMine = cheeseMineLoc;
+            }
             logString += ", CMS: " + i + "->" + cheeseMineLoc;
             cheeseMineSectors.add(sectorId);
         }
         Util.log(logString);
+        return closestCheeseMine;
     }
 
     public void runSpawningLogic() throws GameActionException {

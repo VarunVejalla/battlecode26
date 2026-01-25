@@ -7,6 +7,18 @@ public class Unrolled {
     static Robot robot;
     static RobotController rc;
 
+    // Order; NORTH, NORTHEAST, EAST, SOUTHEAST, SOUTH, SOUTHWEST, WEST, NORTHWEST
+    public static final MapLocation[][] relativeKratLocs = {
+        {new MapLocation(-1, 2), new MapLocation(0, 2), new MapLocation(1, 2)},
+        {new MapLocation(0, 2), new MapLocation(1, 2), new MapLocation(2, 2), new MapLocation(2, 1), new MapLocation(2, 0)},
+        {new MapLocation(2, 1), new MapLocation(2, 0), new MapLocation(2, -1)},
+        {new MapLocation(0, -2), new MapLocation(1, -2), new MapLocation(2, -2), new MapLocation(2, -1), new MapLocation(2, 0)},
+        {new MapLocation(-1, -2), new MapLocation(0, -2), new MapLocation(1, -2)},
+        {new MapLocation(0, -2), new MapLocation(-1, -2), new MapLocation(-2, -2), new MapLocation(-2, -1), new MapLocation(-2, 0)},
+        {new MapLocation(-2, 1), new MapLocation(-2, 0), new MapLocation(-2, -1)},
+        {new MapLocation(0, 2), new MapLocation(-1, 2), new MapLocation(-2, 2), new MapLocation(-2, 1), new MapLocation(-2, 0)},
+    };
+
     // Only works up to values of 31.
     public static int shiftByFive(int val) {
         switch(val) {

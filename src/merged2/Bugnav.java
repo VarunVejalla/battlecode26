@@ -75,6 +75,18 @@ public class Bugnav {
             } else {
                 moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
             }
+
+            if(dir != Direction.CENTER && rc.getType() == UnitType.RAT_KING) {
+                MapLocation[] relativeLocs = Unrolled.relativeKratLocs[dir.ordinal()];
+                boolean passable = true;
+                for (MapLocation relLoc : relativeLocs) {
+                    MapLocation checkLoc = robot.myLoc.translate(relLoc.x, relLoc.y);
+                    if(!rc.onTheMap(checkLoc) || !rc.senseMapInfo(checkLoc).isPassable()) {
+                        passable = false;
+                    }
+                }
+                moveArray[dir.ordinal()] = passable ? PASSABLE : IMPASSABLE;
+            }
         }
         moveArray[Direction.CENTER.ordinal()] = PASSABLE;
     }
