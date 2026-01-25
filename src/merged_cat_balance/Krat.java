@@ -393,6 +393,8 @@ public class Krat extends Robot{
         }
         Util.log(logString);
 
+        //bytecode - 600 worst case
+
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         if(nearbyEnemies.length + nearbyCats.length == 0){
