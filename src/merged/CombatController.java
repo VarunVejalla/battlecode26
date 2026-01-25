@@ -33,7 +33,6 @@ public class CombatController {
         }
 
         void executePlan(RobotController rc) throws GameActionException {
-            System.out.println("Executing plan: " + this.toString());
             if(rc.getDirection() != initialTurnDir) {
                 if(rc.canTurn(initialTurnDir)) {
                     rc.turn(initialTurnDir);
@@ -475,7 +474,6 @@ public class CombatController {
         Direction forwardDir = rc.getDirection();
         if (rc.canAttack(enemy.getLocation()) && 
                 (!trynaRatnap || isRatnappable(rc.getLocation(), forwardDir, enemy))) {
-            System.out.println("Case 1");
             return new MotionPlan(forwardDir, null, forwardDir);
         }
 
@@ -487,14 +485,12 @@ public class CombatController {
         MapLocation forwardLoc = rc.getLocation().add(forwardDir);
         if (rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) && 
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardDir, enemy))) {
-            System.out.println("Case 2");
             return new MotionPlan(forwardDir, forwardDir, forwardDir);
         }
 
         // Case 3: We can attack them by moving forward and then turning.
         if (rc.isTurningReady() && rc.canMoveForward() && forwardLoc.isWithinDistanceSquared(enemy.getLocation(), 2) &&
                 (!trynaRatnap || isRatnappable(forwardLoc, forwardLoc.directionTo(enemy.getLocation()), enemy))) {
-            System.out.println("Case 3");
             return new MotionPlan(forwardDir, forwardDir, forwardLoc.directionTo(enemy.getLocation()));
         }
 
@@ -510,11 +506,9 @@ public class CombatController {
                 continue;
             }
 
-            System.out.println("Can move in adjDir: " + adjDir);
             // Case 4: We can attack them by turning and then moving forward. Best of these cases so just break.
             if (rc.isTurningReady() && adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, adjDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjDir, enemy))) {
-                System.out.println("Case 4");
                 bestMotionPlan = new MotionPlan(adjDir, adjDir, adjDir);
                 break;
             }
@@ -522,12 +516,10 @@ public class CombatController {
             // Case 5: Just strafe.
             if(adjLoc.isWithinDistanceSquared(enemy.getLocation(), 2, forwardDir, UnitType.BABY_RAT.visionConeAngle) &&
                     (!trynaRatnap || isRatnappable(adjLoc, forwardDir, enemy))) {
-                System.out.println("Case 5");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, forwardDir);
             } else if(bestMotionPlan != null && rc.isTurningReady() &&
                     (!trynaRatnap || isRatnappable(adjLoc, adjLoc.directionTo(enemy.getLocation()), enemy))) {
                 // Case 6: Strafe then turn.
-                System.out.println("Case 6");
                 bestMotionPlan = new MotionPlan(forwardDir, adjDir, adjLoc.directionTo(enemy.getLocation()));
             }
         }
@@ -761,7 +753,6 @@ public class CombatController {
 
             if(bestBratToAttack != null){
                 Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-                System.out.println("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
