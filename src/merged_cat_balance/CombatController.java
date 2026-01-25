@@ -85,6 +85,9 @@ public class CombatController {
     private int recentTrapIdx = 0;
     boolean evadeClockwise = true;      // pick a direction so we don't jitter
 
+    MapLocation[] scannedRatTraps = new MapLocation[23];
+    int numScannedRatTraps = 0;
+
 // --- throwing scan state ---
     int throwScanStartRound = -1;   // when we started scanning
     int throwScanStep = 0;                 // 0..3 for 90-deg scan (or 0..7 for 45-deg scan)
@@ -1432,20 +1435,17 @@ public class CombatController {
             if (now - recentTrapRounds[i] > Constants.COMBAT_TRAP_MEMORY_TTL) continue;
             if (t.distanceSquaredTo(loc) <= Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) return true;
         }
-        
-        MapInfo[] infos = rc.senseNearbyMapInfos();
-        for (int i = 0; i < infos.length; i++) {
-            MapInfo mi = infos[i];
-            if (mi == null) continue;
-            MapLocation ml = mi.getMapLocation();
-            if (ml == null) continue;
-            if (ml.distanceSquaredTo(loc) > Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) continue;
 
-            if (mi.getTrap() == TrapType.RAT_TRAP) {
+        for(MapLocation trapLoc : scannedRatTraps) {
+            if(trapLoc == null) {
+                break;
+            }
+
+            if(trapLoc.distanceSquaredTo(loc) <= Constants.COMBAT_TRAP_MIN_CLUSTER_DIST_SQ) {
                 return true;
             }
         }
-
+        
         return false;
     }
 

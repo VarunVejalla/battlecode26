@@ -136,6 +136,7 @@ public class Brat extends Robot {
         int feature;
         int symFeature;
         boolean is_new_info;
+        combat.numScannedRatTraps = 0;
         for (int i = 0; i < nearLocInfos.length; i++) {
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
@@ -161,6 +162,10 @@ public class Brat extends Robot {
                 }
             } else {
                 localMapInfo.catTrapPlacedRound = -1;
+            }
+
+            if(mi.getTrap() == TrapType.RAT_TRAP) {
+                combat.scannedRatTraps[combat.numScannedRatTraps++] = mapLoc;
             }
             
 
@@ -240,8 +245,9 @@ public class Brat extends Robot {
                 bestCheese = mapLoc;
                 bestCheeseHeuristic = cheeseHeuristic;
             }
-
         }
+
+        combat.scannedRatTraps[combat.numScannedRatTraps] = null;
     }
 
     public void runWaitingForAssignmentLogic() {
@@ -720,9 +726,20 @@ public class Brat extends Robot {
 
         updateNearbyRobots(); // 200 bytecode
 
+        Util.logBytecode("Before sensing");
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+        Util.logBytecode("After sensing");
+
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+        updateLocalMap(nearLocInfos, scanForSymmetry);
+        Util.logBytecode("After updating local map");
+
         combatSqueaking.onTurnUpdate();
 
+        Util.logBytecode("Before attack logic");
         boolean movedWhileAttacking = combat.attackLogic();
+        Util.logBytecode("After attack logic");
         // If we didn't move, attempt a throw plan if we're carrying
         if(!movedWhileAttacking) {
             movedWhileAttacking |= combat.tryThrowCarriedRat();
@@ -740,12 +757,9 @@ public class Brat extends Robot {
         }
         
         Util.addToIndicatorString("targetLoc: " + targetLocation);
-        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
 
-        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
-        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
-        updateLocalMap(nearLocInfos, scanForSymmetry);
         catLogic.updateModes(nearbyCats);
+        Util.logBytecode("After updating modes");
         Util.addToIndicatorString(mode.toString());
 
         if (movedWhileAttacking) return;
