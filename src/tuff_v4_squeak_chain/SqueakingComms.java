@@ -158,6 +158,7 @@ public class SqueakingComms {
 
     public void sendReturningWithSymmetryInfo(int symmetryIdx, int minDistToKrat) throws GameActionException {
         minDistToKrat = Math.min(minDistToKrat, 60);
+        Util.addToIndicatorString("Sending MDTK: " + minDistToKrat);
         int[] messageData = {
             SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE,
             symmetryIdx,
@@ -166,12 +167,14 @@ public class SqueakingComms {
         int[] messageBitCounts = {SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
+        Util.log("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
 
     public void sendReturningWithCheeseMineInfo(int newCheeseMineSector, int newCheeseMineLocIdx, int minDistToKrat) throws GameActionException {
         minDistToKrat = Math.min(minDistToKrat, 60);
+        Util.addToIndicatorString("Sending MDTK: " + minDistToKrat);
         int[] messageData = {
             SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE,
             newCheeseMineSector,
@@ -186,6 +189,7 @@ public class SqueakingComms {
         };
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
+        Util.log("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
@@ -228,6 +232,7 @@ public class SqueakingComms {
 
 
     public boolean squeakEncoded(int message) {
+        Util.log("Sending squeak: " + message);
         if (message < (1 << (32-Constants.CODE_BITS))) {
             message = shiftMessage(message, Constants.CODE_BITS);
             message |= SQUEAK_CODE;

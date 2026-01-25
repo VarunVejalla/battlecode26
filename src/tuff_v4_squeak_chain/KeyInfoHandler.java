@@ -53,14 +53,14 @@ public class KeyInfoHandler {
 
             // Check if sector should be skipped for now.
             if(!includeIgnored && brat.rc.getRoundNum() <= info.roundsToIgnoreUntil) {
-                Util.addToIndicatorString("Ignoring info " + info.sectorId + ", " + info.invalidSymmetryIdx + " until round " + info.roundsToIgnoreUntil);
+                // Util.addToIndicatorString("Ignoring info " + info.sectorId + ", " + info.invalidSymmetryIdx + " until round " + info.roundsToIgnoreUntil);
                 newImportantInfo.pop_front();
                 newImportantInfo.add(info);
                 continue;
             }
 
             if(delete) {
-                Util.addToIndicatorString("Deleting info during return: " + info.sectorId + ", " + info.invalidSymmetryIdx + ", " + info.roundsToIgnoreUntil);
+                // Util.addToIndicatorString("Deleting info during return: " + info.sectorId + ", " + info.invalidSymmetryIdx + ", " + info.roundsToIgnoreUntil);
                 newImportantInfo.pop_front();
             }
 
@@ -83,28 +83,39 @@ public class KeyInfoHandler {
         return null;
     }
 
-    public void checkForNewInfo() {
-        Message[] incomingSqueaks = rc.readSqueaks(-1);
+    public void checkForNewInfo() throws GameActionException {
+        Message[] incomingSqueaks = brat.rc.readSqueaks(-1);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
+            // Util.addToIndicatorString("Msg: " + msg);
+            // Util.log("Msg: " + msg);
             if(!brat.squeakingComms.verifyMessage(message)) {
+                Util.log("INVALID MESSAGE??");
                 continue;
             }
             message = brat.squeakingComms.removeSqueakCode(message);
             switch(brat.squeakingComms.getSqueakType(message)) {
                 case SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE:
                 case SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE:
-                    int minDistToKrat = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS + SqueakingComms.SECTOR_LOC_IDX_NUM_BITS, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS);
+                    int minDistToKrat;
                     Info messageInfo;
+                    Util.log("Incoming message: " + message);
                     if(brat.squeakingComms.getSqueakType(message) == SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE) {
                         int symmetryIdx = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2);
                         brat.possibleSymmetries[symmetryIdx] = null; // Mark symmetry as invalid immediately
+                        minDistToKrat = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + 2, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS);
                         messageInfo = Info.createInvalidSymmetryInfo(symmetryIdx);
                     } else {
                         int sectorId = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, SqueakingComms.SECTOR_ID_NUM_BITS);
                         int locIdx = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS, SqueakingComms.SECTOR_LOC_IDX_NUM_BITS);
                         messageInfo = Info.createSectorIdInfo(sectorId);
+                        minDistToKrat = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS + SqueakingComms.SECTOR_LOC_IDX_NUM_BITS, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS);
                         Util.markSectorCheeseMine(sectorId, locIdx);
+                    }
+
+                    if(checkInfoGloballyUpdated(messageInfo)) {
+                        Util.addToIndicatorString("Stale info: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
+                        break;
                     }
 
                     // Yo we got some new info, add that shit.
@@ -112,14 +123,19 @@ public class KeyInfoHandler {
                     if(currentCorrespondingInfo == null) {
                         currentCorrespondingInfo = messageInfo;
                         newImportantInfo.add(messageInfo);
+                        Util.addToIndicatorString("Message info is new: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
                         // continue;
                     }
 
                     // Other guy is closer, ignore this message for the next X number of rounds to avoid returning too often.
-                    if(minDistToKrat < closestToKratWhileReturning) {
+                    int currDistToKrat = Util.minMovesToReach(brat.rc.getLocation(), brat.findNearestKrat(null));
+                    if(minDistToKrat < Math.min(closestToKratWhileReturning, currDistToKrat)) {
                         currentCorrespondingInfo.lastRoundSqueaked = brat.rc.getRoundNum();
                         currentCorrespondingInfo.roundsToIgnoreUntil = brat.rc.getRoundNum() + 100;
-                        Util.addToIndicatorString("Ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + " until " + currentCorrespondingInfo.roundsToIgnoreUntil);
+                        // Util.addToIndicatorString("Ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + " until " + currentCorrespondingInfo.roundsToIgnoreUntil + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
+                    } else {
+                        // Util.addToIndicatorString("Not ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
+                        closestToKratWhileReturning = Math.min(closestToKratWhileReturning, currDistToKrat);
                     }
                     break;
             }

@@ -382,15 +382,25 @@ public class Brat extends Robot {
         }
     }
 
+    public void tryDeposit() throws GameActionException {
+        for(int i = 0; i < 5; i++) {
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
+            if(kratInfo == null) continue;
+
+            if(rc.canTransferCheese(kratInfo.location, rc.getRawCheese())) {
+                rc.transferCheese(kratInfo.location, rc.getRawCheese());
+                Util.addToIndicatorString("DEPOSITED TO KRAT " + i);
+                return;
+            }
+        }
+    }
+
     public void runDepositingLogic() throws GameActionException {
         adjustKratTarget();
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        if (rc.canTransferCheese(targetLocation, rc.getRawCheese())) {
-            rc.transferCheese(targetLocation, rc.getRawCheese());
-
-            boolean newSymmetryInfo = Util.weHaveNewSymmetryInfo();
-            int newSectorInfoIdx = getNewSectorInfo(false);
-            if(newSymmetryInfo || newSectorInfoIdx != -1) {
+        tryDeposit();
+        if(rc.getRawCheese() == 0) {
+            if(keyInfoHandler.hasNewImportantInfo(targetLocation)) {
                 mode = Mode.RETURNING_WITH_INFO;
                 Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
             } else {
@@ -728,11 +738,13 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
         super.run();
 
+        // Keep this line, makes it works for some reason WHAT THE HELL
+
         keyInfoHandler.checkForNewInfo();
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
         if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
             doneReturningWithInfo();
-        } else if(mode != Mode.RETURNING_WITH_INFO && weHaveNewImportantInfo) {
+        } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
             mode = Mode.RETURNING_WITH_INFO;
         }
 
