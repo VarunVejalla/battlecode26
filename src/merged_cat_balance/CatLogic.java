@@ -597,19 +597,18 @@ public boolean shouldChaseCat(RobotInfo cat) throws GameActionException {
     if (catCanSeeMeInOneTurn(brat.myLoc, cat.getLocation(), cat.getDirection(), cat.getChirality())) return false;
 
     // Global round gating: cat chasing is most valuable earlier; later only do it when nearby.
-    int round = rc.getRoundNum();
-    if (round > Constants.CAT_CHASE_ROUND_CUTOFF && dist > Constants.CAT_CHASE_MAX_MOVES_LATE) return false;
+    // int round = rc.getRoundNum();
+    // if (round > Constants.CAT_CHASE_ROUND_CUTOFF && dist > Constants.CAT_CHASE_MAX_MOVES_LATE) return false;
 
     // Distance gating in general to avoid long distractions.
     if (dist > Constants.CAT_CHASE_MAX_MOVES) return false;
 
     // Deterministic throttling: only a subset of robots chase each cat.
-    int fracMask = Constants.CAT_CHASE_FRACTION_MASK; // e.g., 3 for 1/4
-    if (fracMask > 0) {
-        int h = (rc.getID() * 31) ^ (cat.getID() * 17) ^ (cat.getLocation().x * 13 + cat.getLocation().y * 7) ^ round;
-        if ( (h & fracMask) != 0 ) return false;
-    }
-
+    // int fracMask = Constants.CAT_CHASE_FRACTION_MASK; // e.g., 3 for 1/4
+    // if (fracMask > 0) {
+    //     int h = (rc.getID() * 31) ^ (cat.getID() * 17) ^ (cat.getLocation().x * 13 + cat.getLocation().y * 7) ^ round;
+    //     if ( (h & fracMask) != 0 ) return false;
+    // }
     return true;
 }
 
