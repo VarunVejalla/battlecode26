@@ -719,6 +719,9 @@ public class Brat extends Robot {
 
     public void run() throws GameActionException {
         super.run();
+        if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
+            rc.becomeRatKing();
+        }
 
         // Keep this line, makes it works for some reason WHAT THE HELL
 
@@ -838,6 +841,7 @@ public class Brat extends Robot {
 
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();
+        
 }
 
     
