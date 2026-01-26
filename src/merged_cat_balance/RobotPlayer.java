@@ -40,7 +40,7 @@ public class RobotPlayer {
         //             if(rc.getID() == 13460) {
         //     rc.resign();
         // }
-                    rc.resign();
+                    //rc.resign();
                 }
 
                 // End early for debugging.

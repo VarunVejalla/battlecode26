@@ -239,7 +239,14 @@ public class Brat extends Robot {
             if(mi.getCheeseAmount() == 0){
                 continue;
             }
-            int cheeseHeuristic = mi.getCheeseAmount() / Util.minMovesToReach(myLoc, mapLoc); // Cheese heuristic is cheese amount / moves to reach
+            int minMoves =  Util.minMovesToReach(myLoc, mapLoc);
+            int cheeseHeuristic;
+            if(minMoves == 0){
+                cheeseHeuristic = 1000000;
+            }
+            else{
+                cheeseHeuristic = mi.getCheeseAmount() / minMoves; // Cheese heuristic is cheese amount / moves to reach
+            }
             if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
                 bestCheese = mapLoc;
                 bestCheeseHeuristic = cheeseHeuristic;
