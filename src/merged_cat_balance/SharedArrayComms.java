@@ -293,19 +293,458 @@ public class SharedArrayComms {
     }
 
     // 2k bytecode. Unroll to save bytecode.
-    public void updateBuffer() throws GameActionException{
-        for (int i = 0; i < ARRAY_LENGTH; i++) {
-            sharedArrayBuffer[i] = rc.readSharedArray(i);
-            sharedArrayBufferPrev[i] = sharedArrayBuffer[i];
-        }
+    public void updateBuffer() throws GameActionException {
+
+        sharedArrayBuffer[0] = rc.readSharedArray(0);
+        sharedArrayBufferPrev[0] = sharedArrayBuffer[0];
+    
+        sharedArrayBuffer[1] = rc.readSharedArray(1);
+        sharedArrayBufferPrev[1] = sharedArrayBuffer[1];
+    
+        sharedArrayBuffer[2] = rc.readSharedArray(2);
+        sharedArrayBufferPrev[2] = sharedArrayBuffer[2];
+    
+        sharedArrayBuffer[3] = rc.readSharedArray(3);
+        sharedArrayBufferPrev[3] = sharedArrayBuffer[3];
+    
+        sharedArrayBuffer[4] = rc.readSharedArray(4);
+        sharedArrayBufferPrev[4] = sharedArrayBuffer[4];
+    
+        sharedArrayBuffer[5] = rc.readSharedArray(5);
+        sharedArrayBufferPrev[5] = sharedArrayBuffer[5];
+    
+        sharedArrayBuffer[6] = rc.readSharedArray(6);
+        sharedArrayBufferPrev[6] = sharedArrayBuffer[6];
+    
+        sharedArrayBuffer[7] = rc.readSharedArray(7);
+        sharedArrayBufferPrev[7] = sharedArrayBuffer[7];
+    
+        sharedArrayBuffer[8] = rc.readSharedArray(8);
+        sharedArrayBufferPrev[8] = sharedArrayBuffer[8];
+    
+        sharedArrayBuffer[9] = rc.readSharedArray(9);
+        sharedArrayBufferPrev[9] = sharedArrayBuffer[9];
+    
+        sharedArrayBuffer[10] = rc.readSharedArray(10);
+        sharedArrayBufferPrev[10] = sharedArrayBuffer[10];
+    
+        sharedArrayBuffer[11] = rc.readSharedArray(11);
+        sharedArrayBufferPrev[11] = sharedArrayBuffer[11];
+    
+        sharedArrayBuffer[12] = rc.readSharedArray(12);
+        sharedArrayBufferPrev[12] = sharedArrayBuffer[12];
+    
+        sharedArrayBuffer[13] = rc.readSharedArray(13);
+        sharedArrayBufferPrev[13] = sharedArrayBuffer[13];
+    
+        sharedArrayBuffer[14] = rc.readSharedArray(14);
+        sharedArrayBufferPrev[14] = sharedArrayBuffer[14];
+    
+        sharedArrayBuffer[15] = rc.readSharedArray(15);
+        sharedArrayBufferPrev[15] = sharedArrayBuffer[15];
+    
+        sharedArrayBuffer[16] = rc.readSharedArray(16);
+        sharedArrayBufferPrev[16] = sharedArrayBuffer[16];
+    
+        sharedArrayBuffer[17] = rc.readSharedArray(17);
+        sharedArrayBufferPrev[17] = sharedArrayBuffer[17];
+    
+        sharedArrayBuffer[18] = rc.readSharedArray(18);
+        sharedArrayBufferPrev[18] = sharedArrayBuffer[18];
+    
+        sharedArrayBuffer[19] = rc.readSharedArray(19);
+        sharedArrayBufferPrev[19] = sharedArrayBuffer[19];
+    
+        sharedArrayBuffer[20] = rc.readSharedArray(20);
+        sharedArrayBufferPrev[20] = sharedArrayBuffer[20];
+    
+        sharedArrayBuffer[21] = rc.readSharedArray(21);
+        sharedArrayBufferPrev[21] = sharedArrayBuffer[21];
+    
+        sharedArrayBuffer[22] = rc.readSharedArray(22);
+        sharedArrayBufferPrev[22] = sharedArrayBuffer[22];
+    
+        sharedArrayBuffer[23] = rc.readSharedArray(23);
+        sharedArrayBufferPrev[23] = sharedArrayBuffer[23];
+    
+        sharedArrayBuffer[24] = rc.readSharedArray(24);
+        sharedArrayBufferPrev[24] = sharedArrayBuffer[24];
+    
+        sharedArrayBuffer[25] = rc.readSharedArray(25);
+        sharedArrayBufferPrev[25] = sharedArrayBuffer[25];
+    
+        sharedArrayBuffer[26] = rc.readSharedArray(26);
+        sharedArrayBufferPrev[26] = sharedArrayBuffer[26];
+    
+        sharedArrayBuffer[27] = rc.readSharedArray(27);
+        sharedArrayBufferPrev[27] = sharedArrayBuffer[27];
+    
+        sharedArrayBuffer[28] = rc.readSharedArray(28);
+        sharedArrayBufferPrev[28] = sharedArrayBuffer[28];
+    
+        sharedArrayBuffer[29] = rc.readSharedArray(29);
+        sharedArrayBufferPrev[29] = sharedArrayBuffer[29];
+    
+        sharedArrayBuffer[30] = rc.readSharedArray(30);
+        sharedArrayBufferPrev[30] = sharedArrayBuffer[30];
+    
+        sharedArrayBuffer[31] = rc.readSharedArray(31);
+        sharedArrayBufferPrev[31] = sharedArrayBuffer[31];
+    
+        sharedArrayBuffer[32] = rc.readSharedArray(32);
+        sharedArrayBufferPrev[32] = sharedArrayBuffer[32];
+    
+        sharedArrayBuffer[33] = rc.readSharedArray(33);
+        sharedArrayBufferPrev[33] = sharedArrayBuffer[33];
+    
+        sharedArrayBuffer[34] = rc.readSharedArray(34);
+        sharedArrayBufferPrev[34] = sharedArrayBuffer[34];
+    
+        sharedArrayBuffer[35] = rc.readSharedArray(35);
+        sharedArrayBufferPrev[35] = sharedArrayBuffer[35];
+    
+        sharedArrayBuffer[36] = rc.readSharedArray(36);
+        sharedArrayBufferPrev[36] = sharedArrayBuffer[36];
+    
+        sharedArrayBuffer[37] = rc.readSharedArray(37);
+        sharedArrayBufferPrev[37] = sharedArrayBuffer[37];
+    
+        sharedArrayBuffer[38] = rc.readSharedArray(38);
+        sharedArrayBufferPrev[38] = sharedArrayBuffer[38];
+    
+        sharedArrayBuffer[39] = rc.readSharedArray(39);
+        sharedArrayBufferPrev[39] = sharedArrayBuffer[39];
+    
+        sharedArrayBuffer[40] = rc.readSharedArray(40);
+        sharedArrayBufferPrev[40] = sharedArrayBuffer[40];
+    
+        sharedArrayBuffer[41] = rc.readSharedArray(41);
+        sharedArrayBufferPrev[41] = sharedArrayBuffer[41];
+    
+        sharedArrayBuffer[42] = rc.readSharedArray(42);
+        sharedArrayBufferPrev[42] = sharedArrayBuffer[42];
+    
+        sharedArrayBuffer[43] = rc.readSharedArray(43);
+        sharedArrayBufferPrev[43] = sharedArrayBuffer[43];
+    
+        sharedArrayBuffer[44] = rc.readSharedArray(44);
+        sharedArrayBufferPrev[44] = sharedArrayBuffer[44];
+    
+        sharedArrayBuffer[45] = rc.readSharedArray(45);
+        sharedArrayBufferPrev[45] = sharedArrayBuffer[45];
+    
+        sharedArrayBuffer[46] = rc.readSharedArray(46);
+        sharedArrayBufferPrev[46] = sharedArrayBuffer[46];
+    
+        sharedArrayBuffer[47] = rc.readSharedArray(47);
+        sharedArrayBufferPrev[47] = sharedArrayBuffer[47];
+    
+        sharedArrayBuffer[48] = rc.readSharedArray(48);
+        sharedArrayBufferPrev[48] = sharedArrayBuffer[48];
+    
+        sharedArrayBuffer[49] = rc.readSharedArray(49);
+        sharedArrayBufferPrev[49] = sharedArrayBuffer[49];
+    
+        sharedArrayBuffer[50] = rc.readSharedArray(50);
+        sharedArrayBufferPrev[50] = sharedArrayBuffer[50];
+    
+        sharedArrayBuffer[51] = rc.readSharedArray(51);
+        sharedArrayBufferPrev[51] = sharedArrayBuffer[51];
+    
+        sharedArrayBuffer[52] = rc.readSharedArray(52);
+        sharedArrayBufferPrev[52] = sharedArrayBuffer[52];
+    
+        sharedArrayBuffer[53] = rc.readSharedArray(53);
+        sharedArrayBufferPrev[53] = sharedArrayBuffer[53];
+    
+        sharedArrayBuffer[54] = rc.readSharedArray(54);
+        sharedArrayBufferPrev[54] = sharedArrayBuffer[54];
+    
+        sharedArrayBuffer[55] = rc.readSharedArray(55);
+        sharedArrayBufferPrev[55] = sharedArrayBuffer[55];
+    
+        sharedArrayBuffer[56] = rc.readSharedArray(56);
+        sharedArrayBufferPrev[56] = sharedArrayBuffer[56];
+    
+        sharedArrayBuffer[57] = rc.readSharedArray(57);
+        sharedArrayBufferPrev[57] = sharedArrayBuffer[57];
+    
+        sharedArrayBuffer[58] = rc.readSharedArray(58);
+        sharedArrayBufferPrev[58] = sharedArrayBuffer[58];
+    
+        sharedArrayBuffer[59] = rc.readSharedArray(59);
+        sharedArrayBufferPrev[59] = sharedArrayBuffer[59];
+    
+        sharedArrayBuffer[60] = rc.readSharedArray(60);
+        sharedArrayBufferPrev[60] = sharedArrayBuffer[60];
+    
+        sharedArrayBuffer[61] = rc.readSharedArray(61);
+        sharedArrayBufferPrev[61] = sharedArrayBuffer[61];
+    
+        sharedArrayBuffer[62] = rc.readSharedArray(62);
+        sharedArrayBufferPrev[62] = sharedArrayBuffer[62];
+    
+        sharedArrayBuffer[63] = rc.readSharedArray(63);
+        sharedArrayBufferPrev[63] = sharedArrayBuffer[63];
     }
 
     // Max of 3200 bytecode. Unroll to save bytecode.
     public void commitWrite() throws GameActionException {
-        for (int i = 0; i < ARRAY_LENGTH; i++) {
-            if(sharedArrayBuffer[i] != sharedArrayBufferPrev[i]){
-                rc.writeSharedArray(i, sharedArrayBuffer[i]);
-            }
+
+        if(sharedArrayBuffer[0] != sharedArrayBufferPrev[0]){
+            rc.writeSharedArray(0, sharedArrayBuffer[0]);
+        }
+    
+        if(sharedArrayBuffer[1] != sharedArrayBufferPrev[1]){
+            rc.writeSharedArray(1, sharedArrayBuffer[1]);
+        }
+    
+        if(sharedArrayBuffer[2] != sharedArrayBufferPrev[2]){
+            rc.writeSharedArray(2, sharedArrayBuffer[2]);
+        }
+    
+        if(sharedArrayBuffer[3] != sharedArrayBufferPrev[3]){
+            rc.writeSharedArray(3, sharedArrayBuffer[3]);
+        }
+    
+        if(sharedArrayBuffer[4] != sharedArrayBufferPrev[4]){
+            rc.writeSharedArray(4, sharedArrayBuffer[4]);
+        }
+    
+        if(sharedArrayBuffer[5] != sharedArrayBufferPrev[5]){
+            rc.writeSharedArray(5, sharedArrayBuffer[5]);
+        }
+    
+        if(sharedArrayBuffer[6] != sharedArrayBufferPrev[6]){
+            rc.writeSharedArray(6, sharedArrayBuffer[6]);
+        }
+    
+        if(sharedArrayBuffer[7] != sharedArrayBufferPrev[7]){
+            rc.writeSharedArray(7, sharedArrayBuffer[7]);
+        }
+    
+        if(sharedArrayBuffer[8] != sharedArrayBufferPrev[8]){
+            rc.writeSharedArray(8, sharedArrayBuffer[8]);
+        }
+    
+        if(sharedArrayBuffer[9] != sharedArrayBufferPrev[9]){
+            rc.writeSharedArray(9, sharedArrayBuffer[9]);
+        }
+    
+        if(sharedArrayBuffer[10] != sharedArrayBufferPrev[10]){
+            rc.writeSharedArray(10, sharedArrayBuffer[10]);
+        }
+    
+        if(sharedArrayBuffer[11] != sharedArrayBufferPrev[11]){
+            rc.writeSharedArray(11, sharedArrayBuffer[11]);
+        }
+    
+        if(sharedArrayBuffer[12] != sharedArrayBufferPrev[12]){
+            rc.writeSharedArray(12, sharedArrayBuffer[12]);
+        }
+    
+        if(sharedArrayBuffer[13] != sharedArrayBufferPrev[13]){
+            rc.writeSharedArray(13, sharedArrayBuffer[13]);
+        }
+    
+        if(sharedArrayBuffer[14] != sharedArrayBufferPrev[14]){
+            rc.writeSharedArray(14, sharedArrayBuffer[14]);
+        }
+    
+        if(sharedArrayBuffer[15] != sharedArrayBufferPrev[15]){
+            rc.writeSharedArray(15, sharedArrayBuffer[15]);
+        }
+    
+        if(sharedArrayBuffer[16] != sharedArrayBufferPrev[16]){
+            rc.writeSharedArray(16, sharedArrayBuffer[16]);
+        }
+    
+        if(sharedArrayBuffer[17] != sharedArrayBufferPrev[17]){
+            rc.writeSharedArray(17, sharedArrayBuffer[17]);
+        }
+    
+        if(sharedArrayBuffer[18] != sharedArrayBufferPrev[18]){
+            rc.writeSharedArray(18, sharedArrayBuffer[18]);
+        }
+    
+        if(sharedArrayBuffer[19] != sharedArrayBufferPrev[19]){
+            rc.writeSharedArray(19, sharedArrayBuffer[19]);
+        }
+    
+        if(sharedArrayBuffer[20] != sharedArrayBufferPrev[20]){
+            rc.writeSharedArray(20, sharedArrayBuffer[20]);
+        }
+    
+        if(sharedArrayBuffer[21] != sharedArrayBufferPrev[21]){
+            rc.writeSharedArray(21, sharedArrayBuffer[21]);
+        }
+    
+        if(sharedArrayBuffer[22] != sharedArrayBufferPrev[22]){
+            rc.writeSharedArray(22, sharedArrayBuffer[22]);
+        }
+    
+        if(sharedArrayBuffer[23] != sharedArrayBufferPrev[23]){
+            rc.writeSharedArray(23, sharedArrayBuffer[23]);
+        }
+    
+        if(sharedArrayBuffer[24] != sharedArrayBufferPrev[24]){
+            rc.writeSharedArray(24, sharedArrayBuffer[24]);
+        }
+    
+        if(sharedArrayBuffer[25] != sharedArrayBufferPrev[25]){
+            rc.writeSharedArray(25, sharedArrayBuffer[25]);
+        }
+    
+        if(sharedArrayBuffer[26] != sharedArrayBufferPrev[26]){
+            rc.writeSharedArray(26, sharedArrayBuffer[26]);
+        }
+    
+        if(sharedArrayBuffer[27] != sharedArrayBufferPrev[27]){
+            rc.writeSharedArray(27, sharedArrayBuffer[27]);
+        }
+    
+        if(sharedArrayBuffer[28] != sharedArrayBufferPrev[28]){
+            rc.writeSharedArray(28, sharedArrayBuffer[28]);
+        }
+    
+        if(sharedArrayBuffer[29] != sharedArrayBufferPrev[29]){
+            rc.writeSharedArray(29, sharedArrayBuffer[29]);
+        }
+    
+        if(sharedArrayBuffer[30] != sharedArrayBufferPrev[30]){
+            rc.writeSharedArray(30, sharedArrayBuffer[30]);
+        }
+    
+        if(sharedArrayBuffer[31] != sharedArrayBufferPrev[31]){
+            rc.writeSharedArray(31, sharedArrayBuffer[31]);
+        }
+    
+        if(sharedArrayBuffer[32] != sharedArrayBufferPrev[32]){
+            rc.writeSharedArray(32, sharedArrayBuffer[32]);
+        }
+    
+        if(sharedArrayBuffer[33] != sharedArrayBufferPrev[33]){
+            rc.writeSharedArray(33, sharedArrayBuffer[33]);
+        }
+    
+        if(sharedArrayBuffer[34] != sharedArrayBufferPrev[34]){
+            rc.writeSharedArray(34, sharedArrayBuffer[34]);
+        }
+    
+        if(sharedArrayBuffer[35] != sharedArrayBufferPrev[35]){
+            rc.writeSharedArray(35, sharedArrayBuffer[35]);
+        }
+    
+        if(sharedArrayBuffer[36] != sharedArrayBufferPrev[36]){
+            rc.writeSharedArray(36, sharedArrayBuffer[36]);
+        }
+    
+        if(sharedArrayBuffer[37] != sharedArrayBufferPrev[37]){
+            rc.writeSharedArray(37, sharedArrayBuffer[37]);
+        }
+    
+        if(sharedArrayBuffer[38] != sharedArrayBufferPrev[38]){
+            rc.writeSharedArray(38, sharedArrayBuffer[38]);
+        }
+    
+        if(sharedArrayBuffer[39] != sharedArrayBufferPrev[39]){
+            rc.writeSharedArray(39, sharedArrayBuffer[39]);
+        }
+    
+        if(sharedArrayBuffer[40] != sharedArrayBufferPrev[40]){
+            rc.writeSharedArray(40, sharedArrayBuffer[40]);
+        }
+    
+        if(sharedArrayBuffer[41] != sharedArrayBufferPrev[41]){
+            rc.writeSharedArray(41, sharedArrayBuffer[41]);
+        }
+    
+        if(sharedArrayBuffer[42] != sharedArrayBufferPrev[42]){
+            rc.writeSharedArray(42, sharedArrayBuffer[42]);
+        }
+    
+        if(sharedArrayBuffer[43] != sharedArrayBufferPrev[43]){
+            rc.writeSharedArray(43, sharedArrayBuffer[43]);
+        }
+    
+        if(sharedArrayBuffer[44] != sharedArrayBufferPrev[44]){
+            rc.writeSharedArray(44, sharedArrayBuffer[44]);
+        }
+    
+        if(sharedArrayBuffer[45] != sharedArrayBufferPrev[45]){
+            rc.writeSharedArray(45, sharedArrayBuffer[45]);
+        }
+    
+        if(sharedArrayBuffer[46] != sharedArrayBufferPrev[46]){
+            rc.writeSharedArray(46, sharedArrayBuffer[46]);
+        }
+    
+        if(sharedArrayBuffer[47] != sharedArrayBufferPrev[47]){
+            rc.writeSharedArray(47, sharedArrayBuffer[47]);
+        }
+    
+        if(sharedArrayBuffer[48] != sharedArrayBufferPrev[48]){
+            rc.writeSharedArray(48, sharedArrayBuffer[48]);
+        }
+    
+        if(sharedArrayBuffer[49] != sharedArrayBufferPrev[49]){
+            rc.writeSharedArray(49, sharedArrayBuffer[49]);
+        }
+    
+        if(sharedArrayBuffer[50] != sharedArrayBufferPrev[50]){
+            rc.writeSharedArray(50, sharedArrayBuffer[50]);
+        }
+    
+        if(sharedArrayBuffer[51] != sharedArrayBufferPrev[51]){
+            rc.writeSharedArray(51, sharedArrayBuffer[51]);
+        }
+    
+        if(sharedArrayBuffer[52] != sharedArrayBufferPrev[52]){
+            rc.writeSharedArray(52, sharedArrayBuffer[52]);
+        }
+    
+        if(sharedArrayBuffer[53] != sharedArrayBufferPrev[53]){
+            rc.writeSharedArray(53, sharedArrayBuffer[53]);
+        }
+    
+        if(sharedArrayBuffer[54] != sharedArrayBufferPrev[54]){
+            rc.writeSharedArray(54, sharedArrayBuffer[54]);
+        }
+    
+        if(sharedArrayBuffer[55] != sharedArrayBufferPrev[55]){
+            rc.writeSharedArray(55, sharedArrayBuffer[55]);
+        }
+    
+        if(sharedArrayBuffer[56] != sharedArrayBufferPrev[56]){
+            rc.writeSharedArray(56, sharedArrayBuffer[56]);
+        }
+    
+        if(sharedArrayBuffer[57] != sharedArrayBufferPrev[57]){
+            rc.writeSharedArray(57, sharedArrayBuffer[57]);
+        }
+    
+        if(sharedArrayBuffer[58] != sharedArrayBufferPrev[58]){
+            rc.writeSharedArray(58, sharedArrayBuffer[58]);
+        }
+    
+        if(sharedArrayBuffer[59] != sharedArrayBufferPrev[59]){
+            rc.writeSharedArray(59, sharedArrayBuffer[59]);
+        }
+    
+        if(sharedArrayBuffer[60] != sharedArrayBufferPrev[60]){
+            rc.writeSharedArray(60, sharedArrayBuffer[60]);
+        }
+    
+        if(sharedArrayBuffer[61] != sharedArrayBufferPrev[61]){
+            rc.writeSharedArray(61, sharedArrayBuffer[61]);
+        }
+    
+        if(sharedArrayBuffer[62] != sharedArrayBufferPrev[62]){
+            rc.writeSharedArray(62, sharedArrayBuffer[62]);
+        }
+    
+        if(sharedArrayBuffer[63] != sharedArrayBufferPrev[63]){
+            rc.writeSharedArray(63, sharedArrayBuffer[63]);
         }
     }
 
