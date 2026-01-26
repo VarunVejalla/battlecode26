@@ -77,6 +77,36 @@ public class Krat extends Robot{
         return true;
     }
 
+    // private boolean boxedIn() throws GameActionException {
+    //     MapLocation base = rc.getLocation();
+    //     MapLocation[] places = new MapLocation[16];
+    //     places[0]  = new MapLocation(base.x - 2, base.y + 2);
+    //     places[1]  = new MapLocation(base.x - 1, base.y + 2);
+    //     places[2]  = new MapLocation(base.x + 0, base.y + 2);
+    //     places[3]  = new MapLocation(base.x + 1, base.y + 2);
+    //     places[4]  = new MapLocation(base.x + 2, base.y + 2);
+    //     places[5]  = new MapLocation(base.x - 2, base.y - 2);
+    //     places[6]  = new MapLocation(base.x - 1, base.y - 2);
+    //     places[7]  = new MapLocation(base.x + 0, base.y - 2);
+    //     places[8]  = new MapLocation(base.x + 1, base.y - 2);
+    //     places[9]  = new MapLocation(base.x + 2, base.y - 2);
+    //     places[10] = new MapLocation(base.x - 2, base.y - 1);
+    //     places[11] = new MapLocation(base.x - 2, base.y + 0);
+    //     places[12] = new MapLocation(base.x - 2, base.y + 1);
+    //     places[13] = new MapLocation(base.x + 2, base.y - 1);
+    //     places[14] = new MapLocation(base.x + 2, base.y + 0);
+    //     places[15] = new MapLocation(base.x + 2, base.y + 1);
+    //     for (int i = 0; i < 16; i++) {
+    //         if (!rc.onTheMap(places[i])) continue;
+    //         MapInfo mi = rc.senseMapInfo(places[i]);
+    //         RobotInfo ri = rc.senseRobotAtLocation(places[i]);
+    //         boolean blocked = mi.isWall() || mi.isDirt() || ri != null;
+    //         if (!blocked) return false;
+    //     }
+    //     return true;
+    // }
+
+
     private void updateIncomeModel() throws GameActionException {
         int g = rc.getGlobalCheese();
         if (lastGlobalCheese == -1) {
