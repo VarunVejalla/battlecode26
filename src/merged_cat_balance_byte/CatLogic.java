@@ -623,17 +623,29 @@ public boolean shouldIgnoreCat(int catID) {
         }
         for(Direction dir : Direction.values()) {
             MapLocation adjLoc = brat.myLoc.add(dir);
-            if(!rc.onTheMap(adjLoc)) continue;
+            // if(!rc.onTheMap(adjLoc)) continue;
             if(!rc.canRemoveCatTrap(adjLoc)) continue;
-            if(!rc.canSenseLocation(adjLoc)) continue;
-            int adjIdx = Util.getMapLocationAsInt(adjLoc);
-            LocalMapInfo localMapInfo = brat.localMapInfos.getLocalMapInfo(adjIdx);
-            if(localMapInfo == null) continue;
-            if(localMapInfo.catTrapPlacedRound == -1) continue;
-            Util.log("Considering picking up cat trap at " + adjLoc + " placed at round " + localMapInfo.catTrapPlacedRound);
-            if(rc.getRoundNum() - localMapInfo.catTrapPlacedRound > Constants.CAT_TRAP_STALE_NUM_ROUNDS) {
-                rc.removeCatTrap(adjLoc);
+            // if(!rc.canSenseLocation(adjLoc)) continue;
+            if((brat.passable.catCache[adjLoc.x % 60] & Unrolled.idxMask[adjLoc.y]) == 0) continue;
+
+            for(int i = 0; i < brat.catTrapsSeen.length; i++) {
+                MapLocation loc = brat.catTrapsSeen[i];
+                if(loc != null && loc.equals(adjLoc)) {
+                    if(rc.getRoundNum() - brat.catTrapsPlacedRound[i] > Constants.CAT_TRAP_STALE_NUM_ROUNDS) {
+                        rc.removeCatTrap(adjLoc);
+                    }
+                    break;
+                }
             }
+
+            // int adjIdx = Util.getMapLocationAsInt(adjLoc);
+            // LocalMapInfo localMapInfo = brat.localMapInfos.getLocalMapInfo(adjIdx);
+            // if(localMapInfo == null) continue;
+            // if(localMapInfo.catTrapPlacedRound == -1) continue;
+            // Util.log("Considering picking up cat trap at " + adjLoc + " placed at round " + localMapInfo.catTrapPlacedRound);
+            // if(rc.getRoundNum() - localMapInfo.catTrapPlacedRound > Constants.CAT_TRAP_STALE_NUM_ROUNDS) {
+            //     rc.removeCatTrap(adjLoc);
+            // }
         }
     }
 

@@ -606,7 +606,6 @@ public class CombatController {
         // If a very nearby ally indicates an adjacent threat (even outside our vision cone),
         // prefer turning toward that direction and attempting an attack before other micro.
         CombatSqueaking cs = cs();
-        Util.logBytecode("Combat Controller 606");
         if (cs != null
                 && rc.isActionReady()
                 && cs.shouldUseLocalFocusOverride()
@@ -640,7 +639,6 @@ public class CombatController {
                 }
             }
         }
-        Util.logBytecode("Combat Controller 640");
 
         // --- General facing: keep vision on enemies when possible ---
         if (brat.enemies > 0) {
@@ -658,7 +656,6 @@ public class CombatController {
             }
 
         }
-        Util.logBytecode("Combat Controller 658");
         // MapLocation bestBratToPickUp = null;
         int worstBratHealth = 0;
         MapLocation bestBratToRatnap = null;
@@ -695,7 +692,6 @@ public class CombatController {
             }
         }
 
-        Util.logBytecode("Combat Controller 695");
         // TODO: Check if we just ratnapped them T_T.
         if (bestBratToRatnap != null) {
             Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap);
@@ -709,7 +705,7 @@ public class CombatController {
             //     Util.logError("HOW CAN I NOT CARRY TF??");
             // }
         }
-        Util.logBytecode("Combat Controller 709");
+
         // --- Value-based trapping ---
         // Compute whether placing a trap (possibly after a single step) increases expected net value.
         // This replaces older hard-coded trap heuristics.
@@ -720,7 +716,7 @@ public class CombatController {
                     return true;
                 }
             }
-            Util.logBytecode("Combat Controller 720");
+
             // If closest enemies are a bit far, we may want to step (often toward nearby cheese / mine center)
             // and then re-evaluate trapping with the updated geometry.
             if (rc.isActionReady() && rc.isMovementReady()) {
@@ -729,8 +725,6 @@ public class CombatController {
                 }
             }
         }
-
-        Util.logBytecode("Combat Controller 729");
 
         if (brat.enemies > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
             enemyX /= brat.enemies;
@@ -752,7 +746,6 @@ public class CombatController {
 
         // Try attacking.
         // TODO: Also check if enemy brat is a threat (i.e. are we under attack??)
-        Util.logBytecode("Combat Controller 751");
         if(rc.isActionReady()) {
             MapLocation bestBratToAttack = null;
             int bestBratHealth = Integer.MAX_VALUE;
@@ -786,7 +779,6 @@ public class CombatController {
         // If enemies are visible but all are still "far" (>=3 moves), we still need to take space
         // when the situation is favorable (otherwise we standoff and lose mines / initiative).
         // Only do this if we have NOT used our action yet (no attack/throw/ratnap/trap this round).
-        Util.logBytecode("Combat Controller 785");
         if (brat.enemies > 0 && rc.isActionReady() && rc.isMovementReady()) {
             if (tryApproachDistantEnemy(cs)) {
                 return true;

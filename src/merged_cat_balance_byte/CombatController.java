@@ -1016,7 +1016,8 @@ public class CombatController {
             }
 
             info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
-            if(rc.onTheMap(cur) && info != null && info.mapInfo != null && !info.mapInfo.isPassable()){
+            if(rc.onTheMap(cur) && ((brat.passable.impassableCache[cur.x % 60] & Unrolled.idxMask[cur.y]) != 0)){
+            // if(rc.onTheMap(cur) && info != null && info.mapInfo != null && !info.mapInfo.isPassable()){
                 return true;
             }
         }

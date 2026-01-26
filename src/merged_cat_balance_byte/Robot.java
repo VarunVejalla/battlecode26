@@ -33,6 +33,8 @@ public class Robot {
     int totalNumUnexplored;
     int[] lastRoundDirectionSeen = new int[9];
     boolean stuck = false;
+    Passable passable;
+
 
     // 4.7k bytecode.
     public Robot(RobotController rc) throws GameActionException {

@@ -73,9 +73,11 @@ public class Bugnav {
                 } else if(!rc.onTheMap(adjLoc)) {
                     moveArray[dir.ordinal()] = IMPASSABLE;
                 } else {
-                    int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
-                    info = robot.localMapInfos.getLocalMapInfo(adjLocMapIdx);
-                    moveArray[dir.ordinal()] = (info != null && info.mapInfo != null && info.mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
+                    // int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
+                    // info = robot.localMapInfos.getLocalMapInfo(adjLocMapIdx);
+                    // moveArray[dir.ordinal()] = (info != null && info.mapInfo != null && info.mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
+
+                    moveArray[dir.ordinal()] = ((robot.passable.dirtCache[adjLoc.x % 60] & Unrolled.idxMask[adjLoc.y]) != 0) ? PASSABLE : IMPASSABLE;
                 }
             } else {
                 moveArray[dir.ordinal()] = rc.canMove(dir) ? PASSABLE : IMPASSABLE;
@@ -324,7 +326,7 @@ public class Bugnav {
 
         int myLocIdx = Util.getMapLocationAsInt(robot.myLoc);
         if(robot.localMapInfos.getLocalMapInfo(myLocIdx) == null) {
-            robot.localMapInfos.setLocalMapInfo(myLocIdx, null, -1, 0);
+            robot.localMapInfos.setLocalMapInfo(myLocIdx, 0);
         }
 
         if (robot.localMapInfos.getLocalMapInfo(myLocIdx).state == state){

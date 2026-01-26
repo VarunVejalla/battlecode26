@@ -1,8 +1,8 @@
 package merged_cat_balance_byte;
 
 class Passable {
-    public static long[] passableCache = new long[60]; // Defaults to unknown locations as being impassable (use when you want to guarantee a location is passable)
-    public static long[] impassableCache = { // Defaults to unknown locations as being passable (use when you want to guarantee a location is impassable)
+    public long[] passableCache = new long[60]; // Defaults to unknown locations as being impassable (use when you want to guarantee a location is passable)
+    public long[] impassableCache = { // Defaults to unknown locations as being passable (use when you want to guarantee a location is impassable)
         4611686018427387903L,
         4611686018427387903L,
         4611686018427387903L,
@@ -66,8 +66,84 @@ class Passable {
         4611686018427387903L,
         4611686018427387903L,
     };
-    public static long[] dirtCache = new long[60]; // Defaults to unknown locations as being non-dirt
-    public static long[] wallCache = new long[60]; // Defaults to unknown locations as being non-walls
-    public static long[] mineCache = new long[60]; // Defaults to unknown locations as being non-mines
-    public static long[] seenCache = new long[60]; // Defaults to unknown locations as being unseen
+    public long[] dirtCache = new long[60]; // Defaults to unknown locations as being non-dirt
+    public long[] wallCache = new long[60]; // Defaults to unknown locations as being non-walls
+    public long[] mineCache = new long[60]; // Defaults to unknown locations as being non-mines
+    public long[] seenCache = new long[60]; // Defaults to unknown locations as being unseen
+    public long[] catCache = new long[60]; // Defaults to unknown locations as being impassable (use when you want to guarantee a location is passable)
 }
+
+// package merged_cat_balance_byte;
+
+// class Passable {
+//     public long[] passableCache = new long[60]; // Defaults to unknown locations as being impassable (use when you want to guarantee a location is passable)
+//     public long[] impassableCache = { // Defaults to unknown locations as being passable (use when you want to guarantee a location is impassable)
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//         4611686018427387903L,
+//     };
+//     public long[] dirtCache = new long[60]; // Defaults to unknown locations as being non-dirt
+//     public long[] wallCache = new long[60]; // Defaults to unknown locations as being non-walls
+//     public long[] mineCache = new long[60]; // Defaults to unknown locations as being non-mines
+//     public long[] seenCache = new long[60]; // Defaults to unknown locations as being unseen
+//     public long[] catCache = new long[60]; // Defaults to unknown locations as being impassable (use when you want to guarantee a location is passable)
+// }

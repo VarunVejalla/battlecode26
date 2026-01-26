@@ -1,0 +1,278 @@
+[Team A, ID #13127, Round 4]
+A loop: 6678
+[Team A, ID #13127, Round 4]
+B1 loop: 6609
+[Team A, ID #13127, Round 4]
+B loop: 6579
+[Team A, ID #13127, Round 4]
+B2 loop: 6559
+[Team A, ID #13127, Round 4]
+C loop: 6548
+[Team A, ID #13127, Round 4]
+Beginning loop: 6516
+[Team A, ID #13127, Round 4]
+A loop: 6475
+[Team A, ID #13127, Round 4]
+B1 loop: 6406
+[Team A, ID #13127, Round 4]
+B loop: 6376
+[Team A, ID #13127, Round 4]
+B2 loop: 6356
+[Team A, ID #13127, Round 4]
+C loop: 6345
+[Team A, ID #13127, Round 4]
+Beginning loop: 6313
+[Team A, ID #13127, Round 4]
+A loop: 6272
+[Team A, ID #13127, Round 4]
+B1 loop: 6203
+[Team A, ID #13127, Round 4]
+B loop: 6173
+[Team A, ID #13127, Round 4]
+B2 loop: 6153
+[Team A, ID #13127, Round 4]
+C loop: 6142
+[Team A, ID #13127, Round 4]
+Beginning loop: 6110
+[Team A, ID #13127, Round 4]
+A loop: 6069
+[Team A, ID #13127, Round 4]
+B1 loop: 6000
+[Team A, ID #13127, Round 4]
+B loop: 5970
+[Team A, ID #13127, Round 4]
+B2 loop: 5950
+[Team A, ID #13127, Round 4]
+C loop: 5939
+[Team A, ID #13127, Round 4]
+Beginning loop: 5907
+[Team A, ID #13127, Round 4]
+A loop: 5866
+[Team A, ID #13127, Round 4]
+B1 loop: 5797
+[Team A, ID #13127, Round 4]
+B loop: 5767
+[Team A, ID #13127, Round 4]
+B2 loop: 5747
+[Team A, ID #13127, Round 4]
+C loop: 5736
+[Team A, ID #13127, Round 4]
+Beginning loop: 5704
+[Team A, ID #13127, Round 4]
+A loop: 5663
+[Team A, ID #13127, Round 4]
+B1 loop: 5594
+[Team A, ID #13127, Round 4]
+B loop: 5564
+[Team A, ID #13127, Round 4]
+B2 loop: 5544
+[Team A, ID #13127, Round 4]
+C loop: 5533
+[Team A, ID #13127, Round 4]
+Beginning loop: 5501
+[Team A, ID #13127, Round 4]
+A loop: 5460
+[Team A, ID #13127, Round 4]
+B1 loop: 5391
+[Team A, ID #13127, Round 4]
+B loop: 5361
+[Team A, ID #13127, Round 4]
+B2 loop: 5341
+[Team A, ID #13127, Round 4]
+C loop: 5330
+[Team A, ID #13127, Round 4]
+Beginning loop: 5298
+[Team A, ID #13127, Round 4]
+A loop: 5257
+[Team A, ID #13127, Round 4]
+B1 loop: 5188
+[Team A, ID #13127, Round 4]
+B loop: 5158
+[Team A, ID #13127, Round 4]
+B2 loop: 5138
+[Team A, ID #13127, Round 4]
+C loop: 5127
+[Team A, ID #13127, Round 4]
+After updating local map: 5085
+[Team A, ID #13127, Round 4]
+Before attack logic: 4908
+[Team A, ID #13127, Round 4]
+Combat Controller 606: 4890
+[Team A, ID #13127, Round 4]
+Combat Controller 640: 4867
+[Team A, ID #13127, Round 4]
+Combat Controller 658: 4836
+[Team A, ID #13127, Round 4]
+Combat Controller 695: 4797
+[Team A, ID #13127, Round 4]
+Combat Controller 709: 4785
+[Team A, ID #13127, Round 4]
+Combat Controller 729: 4771
+[Team A, ID #13127, Round 4]
+Combat Controller 751: 4757
+[Team A, ID #13127, Round 4]
+Combat Controller 785: 4716
+[Team A, ID #13127, Round 4]
+After attack logic: 4691
+[Team A, ID #13127, Round 4]
+After updating modes: 4524
+[Team A, ID #13127, Round 4]
+After exploring from cat: 2030
+[Team A, ID #13127, Round 4]
+Done: 1353
+
+
+[Team A, ID #13127, Round 4]
+A loop: 6873
+[Team A, ID #13127, Round 4]
+BRO WHAT: 6841
+[Team A, ID #13127, Round 4]
+HMM??: 6817
+[Team A, ID #13127, Round 4]
+Beginning loop: 6710
+[Team A, ID #13127, Round 4]
+A loop: 6691
+[Team A, ID #13127, Round 4]
+BRO WHAT: 6659
+[Team A, ID #13127, Round 4]
+HMM??: 6635
+[Team A, ID #13127, Round 4]
+Beginning loop: 6528
+[Team A, ID #13127, Round 4]
+A loop: 6509
+[Team A, ID #13127, Round 4]
+BRO WHAT: 6477
+[Team A, ID #13127, Round 4]
+HMM??: 6453
+[Team A, ID #13127, Round 4]
+Beginning loop: 6346
+[Team A, ID #13127, Round 4]
+A loop: 6327
+[Team A, ID #13127, Round 4]
+BRO WHAT: 6295
+[Team A, ID #13127, Round 4]
+HMM??: 6271
+[Team A, ID #13127, Round 4]
+Beginning loop: 6164
+[Team A, ID #13127, Round 4]
+A loop: 6145
+[Team A, ID #13127, Round 4]
+BRO WHAT: 6113
+[Team A, ID #13127, Round 4]
+HMM??: 6089
+[Team A, ID #13127, Round 4]
+Beginning loop: 5982
+[Team A, ID #13127, Round 4]
+A loop: 5963
+[Team A, ID #13127, Round 4]
+BRO WHAT: 5931
+[Team A, ID #13127, Round 4]
+HMM??: 5907
+[Team A, ID #13127, Round 4]
+Beginning loop: 5800
+[Team A, ID #13127, Round 4]
+A loop: 5781
+[Team A, ID #13127, Round 4]
+BRO WHAT: 5749
+[Team A, ID #13127, Round 4]
+HMM??: 5725
+[Team A, ID #13127, Round 4]
+Beginning loop: 5618
+[Team A, ID #13127, Round 4]
+A loop: 5599
+[Team A, ID #13127, Round 4]
+BRO WHAT: 5567
+[Team A, ID #13127, Round 4]
+HMM??: 5543
+[Team A, ID #13127, Round 4]
+Beginning loop: 5436
+[Team A, ID #13127, Round 4]
+A loop: 5417
+[Team A, ID #13127, Round 4]
+BRO WHAT: 5385
+[Team A, ID #13127, Round 4]
+HMM??: 5361
+[Team A, ID #13127, Round 4]
+Beginning loop: 5254
+[Team A, ID #13127, Round 4]
+A loop: 5235
+[Team A, ID #13127, Round 4]
+BRO WHAT: 5203
+[Team A, ID #13127, Round 4]
+HMM??: 5179
+[Team A, ID #13127, Round 4]
+Beginning loop: 5072
+[Team A, ID #13127, Round 4]
+A loop: 5053
+[Team A, ID #13127, Round 4]
+BRO WHAT: 5021
+[Team A, ID #13127, Round 4]
+HMM??: 4997
+[Team A, ID #13127, Round 4]
+Beginning loop: 4890
+[Team A, ID #13127, Round 4]
+A loop: 4871
+[Team A, ID #13127, Round 4]
+BRO WHAT: 4839
+[Team A, ID #13127, Round 4]
+HMM??: 4815
+[Team A, ID #13127, Round 4]
+Beginning loop: 4708
+[Team A, ID #13127, Round 4]
+A loop: 4689
+[Team A, ID #13127, Round 4]
+BRO WHAT: 4657
+[Team A, ID #13127, Round 4]
+HMM??: 4633
+[Team A, ID #13127, Round 4]
+Beginning loop: 4526
+[Team A, ID #13127, Round 4]
+A loop: 4507
+[Team A, ID #13127, Round 4]
+BRO WHAT: 4475
+[Team A, ID #13127, Round 4]
+HMM??: 4451
+[Team A, ID #13127, Round 4]
+Beginning loop: 4344
+[Team A, ID #13127, Round 4]
+A loop: 4325
+[Team A, ID #13127, Round 4]
+BRO WHAT: 4293
+[Team A, ID #13127, Round 4]
+HMM??: 4269
+[Team A, ID #13127, Round 4]
+Beginning loop: 4162
+[Team A, ID #13127, Round 4]
+A loop: 4143
+[Team A, ID #13127, Round 4]
+BRO WHAT: 4111
+[Team A, ID #13127, Round 4]
+HMM??: 4087
+[Team A, ID #13127, Round 4]
+After updating local map: 3970
+[Team A, ID #13127, Round 4]
+Before attack logic: 3697
+[Team A, ID #13127, Round 4]
+Combat Controller 606: 3679
+[Team A, ID #13127, Round 4]
+Combat Controller 640: 3656
+[Team A, ID #13127, Round 4]
+Combat Controller 658: 3625
+[Team A, ID #13127, Round 4]
+Combat Controller 695: 3586
+[Team A, ID #13127, Round 4]
+Combat Controller 709: 3574
+[Team A, ID #13127, Round 4]
+Combat Controller 729: 3560
+[Team A, ID #13127, Round 4]
+Combat Controller 751: 3546
+[Team A, ID #13127, Round 4]
+Combat Controller 785: 3505
+[Team A, ID #13127, Round 4]
+After attack logic: 3480
+[Team A, ID #13127, Round 4]
+After updating modes: 3313
+[Team A, ID #13127, Round 4]
+After exploring from cat: 784
+[Team A, ID #13127, Round 4]
+Done: 188

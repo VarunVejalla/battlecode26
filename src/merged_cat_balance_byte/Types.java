@@ -9,15 +9,11 @@ enum SymmetryType {
 }
 
 class LocalMapInfo {
-    MapInfo mapInfo;
-    int symInfo;
     int state; // Used in bugnav
     int catTrapPlacedRound = -1;
     int catLoc = -1;
 
-    public LocalMapInfo(MapInfo mapInfo, int symInfo, int state) {
-        this.mapInfo = mapInfo;
-        this.symInfo = symInfo;
+    public LocalMapInfo(int state) {
         this.state = state;
     }
 }

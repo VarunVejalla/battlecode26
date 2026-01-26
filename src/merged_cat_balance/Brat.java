@@ -141,31 +141,23 @@ public class Brat extends Robot {
         Util.log("Updating local map with " + nearLocInfos.length + " loc infos, scanForSymmetry=" + scanForSymmetry);
 
         for (int i = 0; i < nearLocInfos.length; i++) {
-            Util.log("Beginning loop: " + Clock.getBytecodesLeft());
-
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
             mapLocIdx = Util.getMapLocationAsInt(mapLoc);
             LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
-            Util.log("A loop: " + Clock.getBytecodesLeft());
-
             is_new_info = false;
             if(localMapInfo == null) {
                 is_new_info = true;
                 localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
-                Util.log("B1 loop: " + Clock.getBytecodesLeft());
                 localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
             } else if(localMapInfo.symInfo == -1) {
                 is_new_info = true;
                 localMapInfo.symInfo = Util.mapInfo2int(mi);
-                Util.log("B3 loop: " + Clock.getBytecodesLeft());
             }
 
             localMapInfo.mapInfo = mi;
             feature = localMapInfo.symInfo;
-
-            Util.log("B loop: " + Clock.getBytecodesLeft());
 
             if(mi.getTrap() == TrapType.CAT_TRAP) {
                 if(localMapInfo.catTrapPlacedRound == -1) {
@@ -179,8 +171,6 @@ public class Brat extends Robot {
                 combat.scannedRatTraps[combat.numScannedRatTraps++] = mapLoc;
             }
             
-            Util.log("B2 loop: " + Clock.getBytecodesLeft());
-
             // Check for any new symmetry info.
             if(is_new_info && scanForSymmetry) {
                 // symLoc = Util.applySymmetry(mapLoc, sym);
@@ -225,8 +215,6 @@ public class Brat extends Robot {
                     }
                 }
             }
-
-            Util.log("C loop: " + Clock.getBytecodesLeft());
 
             if(is_new_info && mi.hasCheeseMine()){
                 int sectorId = Util.getSectorIdFromLocation(mapLoc);

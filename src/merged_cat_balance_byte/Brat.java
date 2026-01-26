@@ -59,6 +59,10 @@ public class Brat extends Robot {
 
     int[] lastRoundDirectionSeen = new int[9];
 
+    MapLocation[] catTrapsSeen = new MapLocation[10];
+    int[] catTrapsPlacedRound = new int[10];
+    int lastUpdatedCatTrapIdx = 0;
+
     // --- Exploration / patrol planner state (local, bytecode-light) ---
     // Commitment prevents thrash; adjustment cooldown prevents repeated re-targeting
     // on the same visible-friendly conflict.
@@ -93,6 +97,7 @@ public class Brat extends Robot {
             localMineSectors[i] = -1;
             localMineLastCheckedRound[i] = -9999;
         }
+        passable = new Passable();
     }
 
     // If queryLocation is a krat, returns it, otherwise finds nearest krat.
@@ -137,49 +142,110 @@ public class Brat extends Robot {
         int symFeature;
         boolean is_new_info;
         combat.numScannedRatTraps = 0;
+        int xmod60;
 
         Util.log("Updating local map with " + nearLocInfos.length + " loc infos, scanForSymmetry=" + scanForSymmetry);
 
         for (int i = 0; i < nearLocInfos.length; i++) {
-            Util.log("Beginning loop: " + Clock.getBytecodesLeft());
+            // Util.log("Beginning loop: " + Clock.getBytecodesLeft());
 
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
-            mapLocIdx = Util.getMapLocationAsInt(mapLoc);
-            LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+            xmod60 = mapLoc.x % 60;
 
-            Util.log("A loop: " + Clock.getBytecodesLeft());
+            // mapLocIdx = Util.getMapLocationAsInt(mapLoc);
+            // LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
-            is_new_info = false;
-            if(localMapInfo == null) {
-                is_new_info = true;
-                localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
-                Util.log("B1 loop: " + Clock.getBytecodesLeft());
-                localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
-            } else if(localMapInfo.symInfo == -1) {
-                is_new_info = true;
-                localMapInfo.symInfo = Util.mapInfo2int(mi);
-                Util.log("B3 loop: " + Clock.getBytecodesLeft());
-            }
+            // is_new_info = false;
+            // if(localMapInfo == null) {
+            //     is_new_info = true;
+            //     localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
+            //     localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+            // } else if(localMapInfo.symInfo == -1) {
+            //     is_new_info = true;
+            //     localMapInfo.symInfo = Util.mapInfo2int(mi);
+            // }
 
-            localMapInfo.mapInfo = mi;
-            feature = localMapInfo.symInfo;
+            // localMapInfo.mapInfo = mi;
+            // feature = localMapInfo.symInfo;
 
-            Util.log("B loop: " + Clock.getBytecodesLeft());
+            is_new_info = ((passable.seenCache[xmod60] & Unrolled.idxMask[mapLoc.y]) == 0);
+            passable.seenCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
 
-            if(mi.getTrap() == TrapType.CAT_TRAP) {
-                if(localMapInfo.catTrapPlacedRound == -1) {
-                    localMapInfo.catTrapPlacedRound = rc.getRoundNum();
-                }
+            // Util.logBytecode("BRO WHAT");
+
+            if(mi.hasCheeseMine()) {
+                passable.mineCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
             } else {
-                localMapInfo.catTrapPlacedRound = -1;
+                passable.mineCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
             }
+
+            // Util.logBytecode("HMM??");
+
+            if(mi.isWall()) {
+                passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+                passable.wallCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+                // Util.log("Marking map loc as wall: " + mapLoc + ", " + ((passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            } else if(mi.isDirt()) {
+                passable.passableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                passable.dirtCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+                passable.impassableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+                passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                // Util.log("Marking map loc as dirt: " + mapLoc + ", " + ((passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            } else {
+                passable.passableCache[xmod60] |= Unrolled.idxMask[mapLoc.y];
+                passable.dirtCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                passable.impassableCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                passable.wallCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                // Util.log("Marking map loc as passable: " + mapLoc + ", " + ((passable.passableCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0));
+            }
+
+
+            // Mark cat trap as there.
+            if(mi.getTrap() == TrapType.CAT_TRAP) {
+                // Babe wake up new cat trap dropped
+                if(((passable.catCache[xmod60] & Unrolled.idxMask[mapLoc.y]) == 0)) {
+                    MapLocation prevLoc = catTrapsSeen[lastUpdatedCatTrapIdx];
+                    if(prevLoc != null) {
+                        passable.catCache[prevLoc.x % 60] &= Unrolled.idxMaskInv[prevLoc.y];                        
+                    }
+
+                    passable.catCache[xmod60] |= Unrolled.idxMask[mapLoc.y];                        
+                    catTrapsSeen[lastUpdatedCatTrapIdx] = mapLoc;
+                    catTrapsPlacedRound[lastUpdatedCatTrapIdx] = rc.getRoundNum();
+                    lastUpdatedCatTrapIdx = (lastUpdatedCatTrapIdx % catTrapsSeen.length);
+                }
+                // Cat trap disappeared!
+            } else if(((passable.catCache[xmod60] & Unrolled.idxMask[mapLoc.y]) != 0)) {
+                // Check if any existing cat traps are visible and clear them if there's no longer a cat trap there.
+                for(int j = 0; j < catTrapsSeen.length; j++) {
+                    if(mapLoc.equals(catTrapsSeen[j])) {
+                        passable.catCache[xmod60] &= Unrolled.idxMaskInv[mapLoc.y];
+                        catTrapsSeen[j] = null;
+                        break;
+                    }
+                }
+            }
+
+            // Util.log("A loop: " + Clock.getBytecodesLeft());
+
+            // Util.addToIndicatorString("Test");
+
+            // if(mi.getTrap() == TrapType.CAT_TRAP) {
+            //     if(localMapInfo.catTrapPlacedRound == -1) {
+            //         localMapInfo.catTrapPlacedRound = rc.getRoundNum();
+            //     }
+            // } else {
+            //     localMapInfo.catTrapPlacedRound = -1;
+            // }
 
             if(mi.getTrap() == TrapType.RAT_TRAP) {
                 combat.scannedRatTraps[combat.numScannedRatTraps++] = mapLoc;
             }
             
-            Util.log("B2 loop: " + Clock.getBytecodesLeft());
+            // Util.log("B2 loop: " + Clock.getBytecodesLeft());
 
             // Check for any new symmetry info.
             if(is_new_info && scanForSymmetry) {
@@ -187,10 +253,12 @@ public class Brat extends Robot {
                 // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
                 if(possibleSymmetries[0] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
-                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
-                    if(symMapInfo != null) {
-                        symFeature = symMapInfo.symInfo;
-                        if (symFeature != -1 && feature != symFeature) {
+                    // symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    // if(symMapInfo != null) {
+                    //     symFeature = symMapInfo.symInfo;
+                    //     if (symFeature != -1 && feature != symFeature) {
+                    if(((passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                        if (mi.isWall() != ((passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[0] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(0);
                             adjustKratTarget();
@@ -200,10 +268,12 @@ public class Brat extends Robot {
                 }
                 if(possibleSymmetries[1] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
-                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
-                    if(symMapInfo != null) {
-                        symFeature = symMapInfo.symInfo;
-                        if (symFeature != -1 && feature != symFeature) {
+                    // symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    // if(symMapInfo != null) {
+                    //     symFeature = symMapInfo.symInfo;
+                    //     if (symFeature != -1 && feature != symFeature) {
+                    if(((passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                        if (mi.isWall() != ((passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[1] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(1);
                             adjustKratTarget();
@@ -213,10 +283,12 @@ public class Brat extends Robot {
                 }
                 if(possibleSymmetries[2] != null) {
                     symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
-                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
-                    if(symMapInfo != null) {
-                        symFeature = symMapInfo.symInfo;
-                        if (symFeature != -1 && feature != symFeature) {
+                    // symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    // if(symMapInfo != null) {
+                    //     symFeature = symMapInfo.symInfo;
+                    //     if (symFeature != -1 && feature != symFeature) {
+                    if(((passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
+                        if (mi.isWall() != ((passable.seenCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0) || mi.hasCheeseMine() != ((passable.mineCache[symLoc.x % 60] & Unrolled.idxMask[symLoc.y]) != 0)) {
                             possibleSymmetries[2] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(2);
                             adjustKratTarget();
@@ -226,7 +298,7 @@ public class Brat extends Robot {
                 }
             }
 
-            Util.log("C loop: " + Clock.getBytecodesLeft());
+            // Util.log("C loop: " + Clock.getBytecodesLeft());
 
             if(is_new_info && mi.hasCheeseMine()){
                 int sectorId = Util.getSectorIdFromLocation(mapLoc);
@@ -619,7 +691,7 @@ public class Brat extends Robot {
                 int catMapIdx = Util.getMapLocationAsInt(ri.getLocation());
                 LocalMapInfo catLocalMapInfo = localMapInfos.getLocalMapInfo(catMapIdx);
                 if(catLocalMapInfo == null)
-                    localMapInfos.setLocalMapInfo(catMapIdx, null, -1, 0);
+                    localMapInfos.setLocalMapInfo(catMapIdx, 0);
                 localMapInfos.getLocalMapInfo(catMapIdx).catLoc = ri.getID();
 
                 cats += 1;
