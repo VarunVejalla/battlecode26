@@ -690,7 +690,11 @@ public class Brat extends Robot {
         } else {
             targetLocationType = targetLocTypes[targetPointer];
         }
-        targetPointer = (targetPointer-1)%10;
+        if (targetPointer == 0) {
+            targetPointer = 9;
+        } else {
+            targetPointer = targetPointer-1;
+        }
     }
 
     public MapLocation getRandomLocation() {
