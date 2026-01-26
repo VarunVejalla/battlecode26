@@ -32,11 +32,6 @@ public class SharedArrayComms {
     RobotController rc;
     Robot robot;
 
-    public SharedArrayComms(RobotController rc, Robot robot) {
-        this.rc = rc;
-        this.robot = robot;
-    }
-
     /* SHARED ARRAY CONSTANTS */
     static final int ARRAY_LENGTH = 64;
     static final int BITS_PER_ENTRY = 10;
@@ -99,8 +94,17 @@ public class SharedArrayComms {
        Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
        Panic bit: 636
     */
-    private int[] sharedArrayBuffer = new int[ARRAY_LENGTH];
-    private int[] sharedArrayBufferPrev = new int[ARRAY_LENGTH];
+    private int[] sharedArrayBuffer;
+    private int[] sharedArrayBufferPrev;
+
+    public SharedArrayComms(RobotController rc, Robot robot) {
+        this.rc = rc;
+        this.robot = robot;
+        sharedArrayBuffer = new int[ARRAY_LENGTH];
+        if(rc.getType() == UnitType.RAT_KING) {
+            sharedArrayBufferPrev = new int[ARRAY_LENGTH];
+        }
+    }
 
     int getKratInfoOffset(boolean ally, int id) {
         if (ally) {
@@ -292,9 +296,76 @@ public class SharedArrayComms {
         }
     }
 
-    // 2k bytecode. Unroll to save bytecode.
-    public void updateBuffer() throws GameActionException {
+    // 1.6k bytecode. Unroll to save bytecode.
+    public void updateBufferBrat() throws GameActionException {
+        sharedArrayBuffer[0] = rc.readSharedArray(0);
+        sharedArrayBuffer[1] = rc.readSharedArray(1);
+        sharedArrayBuffer[2] = rc.readSharedArray(2);
+        sharedArrayBuffer[3] = rc.readSharedArray(3);
+        sharedArrayBuffer[4] = rc.readSharedArray(4);
+        sharedArrayBuffer[5] = rc.readSharedArray(5);
+        sharedArrayBuffer[6] = rc.readSharedArray(6);
+        sharedArrayBuffer[7] = rc.readSharedArray(7);
+        sharedArrayBuffer[8] = rc.readSharedArray(8);
+        sharedArrayBuffer[9] = rc.readSharedArray(9);
+        sharedArrayBuffer[10] = rc.readSharedArray(10);
+        sharedArrayBuffer[11] = rc.readSharedArray(11);
+        sharedArrayBuffer[12] = rc.readSharedArray(12);
+        sharedArrayBuffer[13] = rc.readSharedArray(13);
+        sharedArrayBuffer[14] = rc.readSharedArray(14);
+        sharedArrayBuffer[15] = rc.readSharedArray(15);
+        sharedArrayBuffer[16] = rc.readSharedArray(16);
+        sharedArrayBuffer[17] = rc.readSharedArray(17);
+        sharedArrayBuffer[18] = rc.readSharedArray(18);
+        sharedArrayBuffer[19] = rc.readSharedArray(19);
+        sharedArrayBuffer[20] = rc.readSharedArray(20);
+        sharedArrayBuffer[21] = rc.readSharedArray(21);
+        sharedArrayBuffer[22] = rc.readSharedArray(22);
+        sharedArrayBuffer[23] = rc.readSharedArray(23);
+        sharedArrayBuffer[24] = rc.readSharedArray(24);
+        sharedArrayBuffer[25] = rc.readSharedArray(25);
+        sharedArrayBuffer[26] = rc.readSharedArray(26);
+        sharedArrayBuffer[27] = rc.readSharedArray(27);
+        sharedArrayBuffer[28] = rc.readSharedArray(28);
+        sharedArrayBuffer[29] = rc.readSharedArray(29);
+        sharedArrayBuffer[30] = rc.readSharedArray(30);
+        sharedArrayBuffer[31] = rc.readSharedArray(31);
+        sharedArrayBuffer[32] = rc.readSharedArray(32);
+        sharedArrayBuffer[33] = rc.readSharedArray(33);
+        sharedArrayBuffer[34] = rc.readSharedArray(34);
+        sharedArrayBuffer[35] = rc.readSharedArray(35);
+        sharedArrayBuffer[36] = rc.readSharedArray(36);
+        sharedArrayBuffer[37] = rc.readSharedArray(37);
+        sharedArrayBuffer[38] = rc.readSharedArray(38);
+        sharedArrayBuffer[39] = rc.readSharedArray(39);
+        sharedArrayBuffer[40] = rc.readSharedArray(40);
+        sharedArrayBuffer[41] = rc.readSharedArray(41);
+        sharedArrayBuffer[42] = rc.readSharedArray(42);
+        sharedArrayBuffer[43] = rc.readSharedArray(43);
+        sharedArrayBuffer[44] = rc.readSharedArray(44);
+        sharedArrayBuffer[45] = rc.readSharedArray(45);
+        sharedArrayBuffer[46] = rc.readSharedArray(46);
+        sharedArrayBuffer[47] = rc.readSharedArray(47);
+        sharedArrayBuffer[48] = rc.readSharedArray(48);
+        sharedArrayBuffer[49] = rc.readSharedArray(49);
+        sharedArrayBuffer[50] = rc.readSharedArray(50);
+        sharedArrayBuffer[51] = rc.readSharedArray(51);
+        sharedArrayBuffer[52] = rc.readSharedArray(52);
+        sharedArrayBuffer[53] = rc.readSharedArray(53);
+        sharedArrayBuffer[54] = rc.readSharedArray(54);
+        sharedArrayBuffer[55] = rc.readSharedArray(55);
+        sharedArrayBuffer[56] = rc.readSharedArray(56);
+        sharedArrayBuffer[57] = rc.readSharedArray(57);
+        sharedArrayBuffer[58] = rc.readSharedArray(58);
+        sharedArrayBuffer[59] = rc.readSharedArray(59);
+        sharedArrayBuffer[60] = rc.readSharedArray(60);
+        sharedArrayBuffer[61] = rc.readSharedArray(61);
+        sharedArrayBuffer[62] = rc.readSharedArray(62);
+        sharedArrayBuffer[63] = rc.readSharedArray(63);
+    }
 
+    // 1.6k bytecode. Unroll to save bytecode.
+    public void updateBufferKrat() throws GameActionException {
         sharedArrayBuffer[0] = rc.readSharedArray(0);
         sharedArrayBufferPrev[0] = sharedArrayBuffer[0];
     
@@ -490,7 +561,6 @@ public class SharedArrayComms {
 
     // Max of 3200 bytecode. Unroll to save bytecode.
     public void commitWrite() throws GameActionException {
-
         if(sharedArrayBuffer[0] != sharedArrayBufferPrev[0]){
             rc.writeSharedArray(0, sharedArrayBuffer[0]);
         }

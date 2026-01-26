@@ -325,17 +325,17 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        // System.out.println(str);
+        System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
-        // Util.log(prefix + ": " + Clock.getBytecodesLeft());
+        Util.log(prefix + ": " + Clock.getBytecodesLeft());
     }
 
     public static void logError(String str) {
         // Util.log(str);
         System.out.println(str);
-        // rc.resign();
+        rc.resign();
     }
 
     public static Direction[] closeDirections(Direction dir) {

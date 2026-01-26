@@ -76,7 +76,8 @@ public class Brat extends Robot {
     CombatController combat;
     CombatSqueaking combatSqueaking;
     CatLogic catLogic;
-    // 550 bytecode.
+
+    // 750 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
         // mode = Mode.EXPLORING;
@@ -130,7 +131,6 @@ public class Brat extends Robot {
         MapInfo mi;
         LocalMapInfo symMapInfo;
         MapLocation mapLoc;
-        MapLocation symLoc;
         int mapLocIdx;
         int feature;
         int symFeature;

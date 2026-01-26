@@ -37,15 +37,12 @@ public class RobotPlayer {
                 // if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
                     // System.out.println("BYTECODE EXCEEDED");
                     Util.logError("BYTECODE EXCEEDED!!");
-        //             if(rc.getID() == 13460) {
-        //     // rc.resign();
-        // }
-                    //// rc.resign();
+                    // rc.resign();
                 }
 
                 // End early for debugging.
-            //    if (currentTurn > 20) {
-            //        // Util.logError("Resigning early for debugging!");
+            //    if (currentTurn > 5) {
+            //        Util.logError("Resigning early for debugging!");
             //    }
             } catch (Exception e) {
                 e.printStackTrace();

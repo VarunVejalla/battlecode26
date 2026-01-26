@@ -35,7 +35,7 @@ public class Robot {
     int[] lastRoundDirectionSeen = new int[9];
     boolean stuck = false;
 
-    // 4.7k bytecode.
+    // 1.5k bytecode.
     public Robot(RobotController rc) throws GameActionException {
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
@@ -47,7 +47,7 @@ public class Robot {
         oppTeam = rc.getTeam().opponent();
         localMapInfos = new LocalMapInfoArray(); 
         this.nav = new Navigation(rc, this);
-        this.sharedComms = new SharedArrayComms(rc, this); // 300 bytecode
+        this.sharedComms = new SharedArrayComms(rc, this);
         this.squeakingComms = new SqueakingComms(rc, this);
         rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
@@ -80,7 +80,11 @@ public class Robot {
     public void run() throws GameActionException {
         squeakedThisTurn = false;
         myLoc = rc.getLocation();
-        sharedComms.updateBuffer(); // 2k bytecode
+        if(rc.getType() == UnitType.RAT_KING) {
+            sharedComms.updateBufferKrat(); // 1.6k bytecode
+        } else {
+            sharedComms.updateBufferBrat(); // 1.2k bytecode
+        }
         sharedComms.updateSymmetryInfo();
         int numPossSymmetries = (possibleSymmetries[0] != null ? 1 : 0) +
                        (possibleSymmetries[1] != null ? 1 : 0) +
@@ -89,7 +93,7 @@ public class Robot {
             confirmedSymmetry = possibleSymmetries[0] != null ? possibleSymmetries[0]
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
-        sharedComms.readSectorInfo(); // 800 bytecode
+        sharedComms.readSectorInfo(); // 1.6k bytecode
         // Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 

@@ -69,42 +69,41 @@ public class Krat extends Robot{
         // Util.addToIndicatorString("Krat constructor end: " + Clock.getBytecodesLeft());
     }
 
-    private boolean boxedIn(){
-        for (Direction d : Direction.values()) {
-            if (d == Direction.CENTER) continue;
-            if (rc.canMove(d)) return false;
+    // Can unroll if needed.
+    private MapLocation boxedIn() throws GameActionException {
+        MapLocation base = rc.getLocation();
+        MapLocation[] places = new MapLocation[16];
+        MapLocation toDig = null;
+        int closestToCenter = Integer.MAX_VALUE;
+        MapLocation centerLoc = new MapLocation(mapWidth / 2, mapHeight / 2);
+        places[0]  = new MapLocation(base.x - 2, base.y + 2);
+        places[1]  = new MapLocation(base.x - 1, base.y + 2);
+        places[2]  = new MapLocation(base.x + 0, base.y + 2);
+        places[3]  = new MapLocation(base.x + 1, base.y + 2);
+        places[4]  = new MapLocation(base.x + 2, base.y + 2);
+        places[5]  = new MapLocation(base.x - 2, base.y - 2);
+        places[6]  = new MapLocation(base.x - 1, base.y - 2);
+        places[7]  = new MapLocation(base.x + 0, base.y - 2);
+        places[8]  = new MapLocation(base.x + 1, base.y - 2);
+        places[9]  = new MapLocation(base.x + 2, base.y - 2);
+        places[10] = new MapLocation(base.x - 2, base.y - 1);
+        places[11] = new MapLocation(base.x - 2, base.y + 0);
+        places[12] = new MapLocation(base.x - 2, base.y + 1);
+        places[13] = new MapLocation(base.x + 2, base.y - 1);
+        places[14] = new MapLocation(base.x + 2, base.y + 0);
+        places[15] = new MapLocation(base.x + 2, base.y + 1);
+        for (int i = 0; i < 16; i++) {
+            if (!rc.onTheMap(places[i])) continue;
+            MapInfo mi = rc.senseMapInfo(places[i]);
+            if(mi.isDirt() && places[i].distanceSquaredTo(centerLoc) < closestToCenter){ 
+                toDig = places[i];
+                closestToCenter = places[i].distanceSquaredTo(centerLoc);
+                continue;
+            }
+            if(mi.isPassable() && rc.senseRobotAtLocation(places[i]) == null) return null;
         }
-        return true;
+        return toDig;
     }
-
-    // private boolean boxedIn() throws GameActionException {
-    //     MapLocation base = rc.getLocation();
-    //     MapLocation[] places = new MapLocation[16];
-    //     places[0]  = new MapLocation(base.x - 2, base.y + 2);
-    //     places[1]  = new MapLocation(base.x - 1, base.y + 2);
-    //     places[2]  = new MapLocation(base.x + 0, base.y + 2);
-    //     places[3]  = new MapLocation(base.x + 1, base.y + 2);
-    //     places[4]  = new MapLocation(base.x + 2, base.y + 2);
-    //     places[5]  = new MapLocation(base.x - 2, base.y - 2);
-    //     places[6]  = new MapLocation(base.x - 1, base.y - 2);
-    //     places[7]  = new MapLocation(base.x + 0, base.y - 2);
-    //     places[8]  = new MapLocation(base.x + 1, base.y - 2);
-    //     places[9]  = new MapLocation(base.x + 2, base.y - 2);
-    //     places[10] = new MapLocation(base.x - 2, base.y - 1);
-    //     places[11] = new MapLocation(base.x - 2, base.y + 0);
-    //     places[12] = new MapLocation(base.x - 2, base.y + 1);
-    //     places[13] = new MapLocation(base.x + 2, base.y - 1);
-    //     places[14] = new MapLocation(base.x + 2, base.y + 0);
-    //     places[15] = new MapLocation(base.x + 2, base.y + 1);
-    //     for (int i = 0; i < 16; i++) {
-    //         if (!rc.onTheMap(places[i])) continue;
-    //         MapInfo mi = rc.senseMapInfo(places[i]);
-    //         RobotInfo ri = rc.senseRobotAtLocation(places[i]);
-    //         boolean blocked = mi.isWall() || mi.isDirt() || ri != null;
-    //         if (!blocked) return false;
-    //     }
-    //     return true;
-    // }
 
 
     private void updateIncomeModel() throws GameActionException {
@@ -275,18 +274,9 @@ public class Krat extends Robot{
 
         // Util.logBytecode("Start of run");
 
-        if(boxedIn()){
-            //TO-DO: Is there a particular direction we want to dig in?
-            MapLocation curLoc = rc.getLocation();
-            for(Direction d1 : Direction.values()){
-                for(Direction d2 : Direction.values()){
-                    MapLocation cand = curLoc.add(d1).add(d2);
-                    if(rc.onTheMap(cand) && rc.canRemoveDirt(cand)){
-                        rc.removeDirt(cand); //should we keep track of mined dirt?
-                        break;
-                    }
-                }
-            }
+        MapLocation diggable = boxedIn();
+        if(diggable != null && rc.canRemoveDirt(diggable)){
+            rc.removeDirt(diggable); //should we keep track of mined dirt?
         }
 
         // Util.logBytecode("After boxed in");
