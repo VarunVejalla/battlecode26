@@ -39,7 +39,7 @@ public class Navigation {
                 bugnav.allowTurning = this.allowTurning;
                 bugnav.goTo(target, disallowed);
             } else {
-                Util.logError("WTF");
+                // Util.logError("WTF");
             }
         }
     }
@@ -120,7 +120,7 @@ public class Navigation {
         for(Direction tryDirection: oppDirections){
             boolean check = Util.tryMove(tryDirection);
             if(check){
-                Util.addToIndicatorString("Checking if robotmoved");
+                // Util.addToIndicatorString("Checking if robotmoved");
                 break;
             }
         }

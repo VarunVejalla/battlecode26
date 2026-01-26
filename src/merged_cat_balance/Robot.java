@@ -62,7 +62,7 @@ public class Robot {
         sectorStatuses = new int[numSectors + 1]; // +1 to avoid out of bounds
         sectorStatusesGloballyUpdated = new boolean[numSectors + 1]; // +1 to avoid out of bounds
         cheeseMineSectors = new IntLinkedList();
-        Util.addToIndicatorString("Num sectors: " + numSectors);
+        // Util.addToIndicatorString("Num sectors: " + numSectors);
 
         // Count squares outside the map as "seen".
         int offMapXMask = Constants.SECTOR_OFF_MAP_X_MASKS[mapWidth % Constants.SECTOR_WIDTH];
@@ -90,7 +90,7 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
         sharedComms.readSectorInfo(); // 800 bytecode
-        Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
+        // Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 
     public void tryPickupAdjacentCheese() throws GameActionException {

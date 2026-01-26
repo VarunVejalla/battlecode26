@@ -108,7 +108,7 @@ public class Brat extends Robot {
                 bestLoc = kratInfo.location;
             }
         }
-        // if (bestLoc == null) rc.resign(); //shouldn't happen
+        // if (bestLoc == null) // rc.resign(); //shouldn't happen
         return bestLoc;
     }
 
@@ -219,7 +219,7 @@ public class Brat extends Robot {
                     keyInfoHandler.addNewCheeseMine(sectorId);
                     int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
                     Util.markSectorCheeseMine(sectorId, sectorLocIdx);
-                    Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
+                    // Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
                     adjustKratTarget();
                     mode = Mode.RETURNING_WITH_INFO;
                 }
@@ -227,14 +227,14 @@ public class Brat extends Robot {
 
             // also want to adjust cheese mine if we already see enough friendlies there
             if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
-                Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
+                // Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
                 targetCheeseMine = mapLoc;
                 if (mode == Mode.EXPLORING) {
                     mode = Mode.MINING;
                     pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
                 }
             } else if(mi.hasCheeseMine()) {
-                Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
+                // Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
             }
             if(mi.getCheeseAmount() == 0){
                 continue;
@@ -300,7 +300,7 @@ public class Brat extends Robot {
             // squeakingComms.pickingUpCheese();
         }
         else if(!shouldGoCheeseMine(Util.getSectorIdFromLocation(targetCheeseMine))) {
-            Util.addToIndicatorString("LEAVE CM"); // Someone else took it over!
+            // Util.addToIndicatorString("LEAVE CM"); // Someone else took it over!
             MapLocation closestNewTarget = null;
             int closestNewTargetDist = Integer.MAX_VALUE;
             for(int i = 0; i < ignoringCheeseMines.length; i++) {
@@ -311,7 +311,7 @@ public class Brat extends Robot {
                     }
                 }
             }
-            Util.addToIndicatorString("After: " + Clock.getBytecodesLeft());
+            // Util.addToIndicatorString("After: " + Clock.getBytecodesLeft());
             if(closestNewTarget == null) {
                 mode = Mode.EXPLORING;
                 popLocation();
@@ -352,7 +352,7 @@ public class Brat extends Robot {
 
             if(rc.canTransferCheese(kratInfo.location, rc.getRawCheese())) {
                 rc.transferCheese(kratInfo.location, rc.getRawCheese());
-                Util.addToIndicatorString("DEPOSITED TO KRAT " + i);
+                // Util.addToIndicatorString("DEPOSITED TO KRAT " + i);
                 return;
             }
         }
@@ -365,7 +365,7 @@ public class Brat extends Robot {
         if(rc.getRawCheese() == 0) {
             if(keyInfoHandler.hasNewImportantInfo(targetLocation)) {
                 mode = Mode.RETURNING_WITH_INFO;
-                Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
+                // Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
             } else {
                 mode = Mode.EXPLORING;
                 popLocation();
@@ -391,12 +391,12 @@ public class Brat extends Robot {
         // If returning with symmetry info but that info is already known, switch back to exploring
         targetLocation = findNearestKrat(targetLocation);
         if(!keyInfoHandler.hasNewImportantInfo(targetLocation)) {
-            Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
+            // Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
             doneReturningWithInfo();
             return;
         }
 
-        Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+        // Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
         if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
             keyInfoHandler.squeakNewInfoToKing();
@@ -467,7 +467,7 @@ public class Brat extends Robot {
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
         // -----------------------------------------
-        Util.logBytecode("463");
+        // Util.logBytecode("463");
         if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5 || (rc.getRoundNum() >= explorationStartRound + Constants.NUM_ROUNDS_TO_GIVE_UP_EXPLORATION && explorationStartRound != -1)) {
             targetLocation = getBestTargetLocationToExplore();
             explorationStartRound = rc.getRoundNum();
@@ -494,17 +494,17 @@ public class Brat extends Robot {
             explorationStartRound = rc.getRoundNum();
         }
 
-        Util.logBytecode("490");
+        // Util.logBytecode("490");
 
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
 
-        Util.logBytecode("494");
-        Util.addToIndicatorString(targetLocation.toString());
-        if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
+        // Util.logBytecode("494");
+        // Util.addToIndicatorString(targetLocation.toString());
+        // if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
 
         if(rc.canTurn()) {
-            Util.logBytecode("500");
+            // Util.logBytecode("500");
             // Look around while moving.
             Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
             Direction rightDir = rc.getDirection().rotateRight().rotateRight();
@@ -513,7 +513,7 @@ public class Brat extends Robot {
             } else {
                 rc.turn(rightDir);
             }
-            Util.logBytecode("509");
+            // Util.logBytecode("509");
         }
 
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
@@ -725,16 +725,16 @@ public class Brat extends Robot {
 
         // Keep this line, makes it works for some reason WHAT THE HELL
 
-        Util.logBytecode("Before check");
+        // Util.logBytecode("Before check");
         keyInfoHandler.checkForNewInfo();
-        Util.logBytecode("After check");
+        // Util.logBytecode("After check");
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
         if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
             mode = Mode.RETURNING_WITH_INFO;
         }
-        Util.logBytecode("After a bit");
+        // Util.logBytecode("After a bit");
 
         nav.defaultDisallowedDirections = new Direction[0];
 
@@ -748,20 +748,20 @@ public class Brat extends Robot {
 
         updateNearbyRobots(); // 200 bytecode
 
-        Util.logBytecode("Before sensing");
+        // Util.logBytecode("Before sensing");
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
-        Util.logBytecode("After sensing");
+        // Util.logBytecode("After sensing");
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
         boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
         updateLocalMap(nearLocInfos, scanForSymmetry);
-        Util.logBytecode("After updating local map");
+        // Util.logBytecode("After updating local map");
 
         combatSqueaking.onTurnUpdate();
 
-        Util.logBytecode("Before attack logic");
+        // Util.logBytecode("Before attack logic");
         boolean movedWhileAttacking = combat.attackLogic();
-        Util.logBytecode("After attack logic");
+        // Util.logBytecode("After attack logic");
         // If we didn't move, attempt a throw plan if we're carrying
         if(!movedWhileAttacking) {
             movedWhileAttacking |= combat.tryThrowCarriedRat();
@@ -772,17 +772,17 @@ public class Brat extends Robot {
             targetLocation = findNearestKrat(targetLocation);
             nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getRoundNum() - lastRequestSentRound > 5) {
-                Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
+                // Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);
                 squeakingComms.sendAssignmentRequest();
                 lastRequestSentRound = rc.getRoundNum();
             }
         }
         
-        Util.addToIndicatorString("targetLoc: " + targetLocation);
+        // Util.addToIndicatorString("targetLoc: " + targetLocation);
 
         catLogic.updateModes(nearbyCats);
-        Util.logBytecode("After updating modes");
-        Util.addToIndicatorString(mode.toString());
+        // Util.logBytecode("After updating modes");
+        // Util.addToIndicatorString(mode.toString());
 
         if (movedWhileAttacking) return;
 
@@ -814,7 +814,7 @@ public class Brat extends Robot {
             runDepositingLogic();
         }
 
-        Util.logBytecode("794");
+        // Util.logBytecode("794");
 
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
@@ -823,11 +823,11 @@ public class Brat extends Robot {
         }
 
         if(mode == Mode.RUN_AWAY_FROM_CAT){
-            Util.addToIndicatorString(mode.toString());
+            // Util.addToIndicatorString(mode.toString());
             catLogic.runAwayFromCat();
         }        
 
-        Util.logBytecode("807");
+        // Util.logBytecode("807");
 
         if(mode == Mode.EXPLORING) {
             runExploringLogic();

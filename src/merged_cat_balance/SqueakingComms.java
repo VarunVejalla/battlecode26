@@ -77,7 +77,7 @@ public class SqueakingComms {
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, 1, 1, 1};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking symmetry info: " + message);
+        // Util.addToIndicatorString("Squeaking symmetry info: " + message);
         squeakEncoded(message);
     }
 
@@ -103,7 +103,7 @@ public class SqueakingComms {
             SECTOR_LOC_IDX_NUM_BITS
         };
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking sector info: " + message);
+        // Util.addToIndicatorString("Squeaking sector info: " + message);
         squeakEncoded(message);
     }
 
@@ -117,7 +117,7 @@ public class SqueakingComms {
                                   SECTOR_ID_NUM_BITS,
                                   SECTOR_LOC_IDX_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking sector info: " + message);
+        // Util.addToIndicatorString("Squeaking sector info: " + message);
         squeakEncoded(message);
     }
 
@@ -155,7 +155,7 @@ public class SqueakingComms {
 
     public void sendReturningWithSymmetryInfo(int symmetryIdx, int minDistToKrat) throws GameActionException {
         minDistToKrat = Math.min(minDistToKrat, 60);
-        Util.addToIndicatorString("Sending MDTK: " + minDistToKrat);
+        // Util.addToIndicatorString("Sending MDTK: " + minDistToKrat);
         int[] messageData = {
             SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE,
             symmetryIdx,
@@ -163,14 +163,14 @@ public class SqueakingComms {
         };
         int[] messageBitCounts = {SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
+        // Util.addToIndicatorString("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
 
     public void sendReturningWithCheeseMineInfo(int newCheeseMineSector, int newCheeseMineLocIdx, int minDistToKrat) throws GameActionException {
         minDistToKrat = Math.min(minDistToKrat, 60);
-        Util.addToIndicatorString("Sending MDTK: " + minDistToKrat);
+        // Util.addToIndicatorString("Sending MDTK: " + minDistToKrat);
         int[] messageData = {
             SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE,
             newCheeseMineSector,
@@ -184,7 +184,7 @@ public class SqueakingComms {
             SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS
         };
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
+        // Util.addToIndicatorString("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
@@ -195,7 +195,7 @@ public class SqueakingComms {
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking assignment request: " + message);
+        // Util.addToIndicatorString("Squeaking assignment request: " + message);
         squeakEncoded(message);
     }
 
@@ -208,7 +208,7 @@ public class SqueakingComms {
         };
         int[] messageBitCounts = {MESSAGE_TYPE_NUM_BITS, BRAT_ASSIGNMENT_NUM_BITS, SECTOR_ID_NUM_BITS, BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
-        Util.addToIndicatorString("Squeaking assignment response: " + message);
+        // Util.addToIndicatorString("Squeaking assignment response: " + message);
         squeakEncoded(message);
     }
 
@@ -234,7 +234,7 @@ public class SqueakingComms {
             if (robot != null) robot.squeakedThisTurn = true;
             return true;
         }
-        Util.logError("Failed to squeak encoded message: " + message);
+        // Util.logError("Failed to squeak encoded message: " + message);
         return false;
     }
 

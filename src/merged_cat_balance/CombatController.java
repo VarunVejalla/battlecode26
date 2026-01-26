@@ -33,12 +33,12 @@ public class CombatController {
         }
 
         void executePlan(RobotController rc) throws GameActionException {
-            Util.log("Executing plan: " + this.toString());
+            // Util.log("Executing plan: " + this.toString());
             if(rc.getDirection() != initialTurnDir) {
                 if(rc.canTurn(initialTurnDir)) {
                     rc.turn(initialTurnDir);
                 } else {
-                    Util.logError("WTF??");
+                    // Util.logError("WTF??");
                 }
             }
 
@@ -47,13 +47,13 @@ public class CombatController {
                     if(rc.canMoveForward()) {
                         rc.moveForward();
                     } else {
-                        Util.logError("WTF 2??");
+                        // Util.logError("WTF 2??");
                     }
                 } else {
                     if(rc.canMove(moveDir)) {
                         rc.move(moveDir);
                     } else {
-                        Util.logError("WTF 3??");
+                        // Util.logError("WTF 3??");
                     }
                 }
             }
@@ -62,7 +62,7 @@ public class CombatController {
                 if(rc.canTurn(finalFaceDir)) {
                     rc.turn(finalFaceDir);
                 } else {
-                    Util.logError("WTF 4??");
+                    // Util.logError("WTF 4??");
                 }
             }
         }
@@ -142,7 +142,7 @@ public class CombatController {
             if (rc.canMove(d)) {
                 rc.move(d);
                 brat.myLoc = rc.getLocation();
-                Util.addToIndicatorString("STRAFE_BACK");
+                // Util.addToIndicatorString("STRAFE_BACK");
                 return true;
             }
         }
@@ -165,7 +165,7 @@ public class CombatController {
         if (bestMove != null) {
             moveAndNote(bestMove);
             brat.myLoc = rc.getLocation();
-            Util.addToIndicatorString("STRAFE_BACK_FALLBACK");
+            // Util.addToIndicatorString("STRAFE_BACK_FALLBACK");
             return true;
         }
 
@@ -664,7 +664,7 @@ public class CombatController {
             enemyX += info.getLocation().x;
             enemyY += info.getLocation().y;
             if(info.getType() == UnitType.RAT_KING){
-                Util.addToIndicatorString("Attack Mode: " + info.getLocation());
+                // Util.addToIndicatorString("Attack Mode: " + info.getLocation());
                 Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
                 MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
                 if(rc.canAttack(attackLoc)){
@@ -687,15 +687,15 @@ public class CombatController {
 
         // TODO: Check if we just ratnapped them T_T.
         if (bestBratToRatnap != null) {
-            Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap);
+            // Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap);
             bestRatnapPlan.executePlan(rc);
-            Util.log("Finished movement execution");
+            // Util.log("Finished movement execution");
             if (rc.canCarryRat(bestBratToRatnap)) {
                 rc.carryRat(bestBratToRatnap);
                 ratnapStart = rc.getRoundNum();
             } //else if(isRatnappable(rc.getLocation(), rc.getDirection(), rc.senseRobotAtLocation(bestBratToRatnap))) {
             //     rc.carryRat(bestBratToRatnap);
-            //     Util.logError("HOW CAN I NOT CARRY TF??");
+            //     // Util.logError("HOW CAN I NOT CARRY TF??");
             // }
         }
         // --- Value-based trapping ---
@@ -756,13 +756,13 @@ public class CombatController {
             }
 
             if(bestBratToAttack != null){
-                Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-                Util.log("Attack Mode: " + bestBratToAttack);
+                // Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
+                // Util.log("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
                 } else {
-                    Util.logError("HOW CAN I NOT ATTACK TF??");
+                    // Util.logError("HOW CAN I NOT ATTACK TF??");
                 }
             }
         }
@@ -922,7 +922,7 @@ public class CombatController {
         boolean moveReady = rc.isMovementReady();
 
         int heldRounds = (ratnapStart >= 0) ? (rc.getRoundNum() - ratnapStart) : 0;
-        Util.addToIndicatorString("throwing rat");
+        // Util.addToIndicatorString("throwing rat");
         if(actionReady){
             Direction[] candidates = Direction.values();
             for(Direction candDirection: candidates){

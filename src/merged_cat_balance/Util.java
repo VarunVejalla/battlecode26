@@ -297,7 +297,7 @@ public class Util {
                 out += array[i] + ", ";
             }
         }
-        Util.log(out);
+        // Util.log(out);
     }
 
     public static <T> void logArray(String name, T[] array) {
@@ -313,7 +313,7 @@ public class Util {
                 out += array[i] + ", ";
             }
         }
-        Util.log(out);
+        // Util.log(out);
     }
 
     public static void log(String str) {
@@ -321,21 +321,21 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        if(rc.getID() == 10766) {
-            System.out.println(str);
-        }
+        // if(rc.getID() == 10766) {
+        //     System.out.println(str);
+        // }
 
         // System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
-        Util.log(prefix + ": " + Clock.getBytecodesLeft());
+        // Util.log(prefix + ": " + Clock.getBytecodesLeft());
     }
 
     public static void logError(String str) {
-        Util.log(str);
+        // Util.log(str);
         // System.out.println(str);
-        // rc.resign();
+        // // rc.resign();
     }
 
     public static Direction[] closeDirections(Direction dir) {

@@ -111,12 +111,12 @@ public class SharedArrayComms {
     }
 
     public void panic(){
-        Util.log("We are panicking.");
+        // Util.log("We are panicking.");
         writeBits(PANIC_INFO_BIT_START, 1,1);
     }
 
     public void unpanic(){
-        Util.log("We are not panicking.");
+        // Util.log("We are not panicking.");
         writeBits(PANIC_INFO_BIT_START, 1,0);
     }
 

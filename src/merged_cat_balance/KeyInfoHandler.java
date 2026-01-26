@@ -31,10 +31,10 @@ public class KeyInfoHandler {
 
     public boolean checkInfoGloballyUpdated(Info info) throws GameActionException {
         if(info.sectorId != -1 && brat.sectorStatusesGloballyUpdated[info.sectorId]) {
-            Util.addToIndicatorString("Sector info alr logged " + info.sectorId);
+            // Util.addToIndicatorString("Sector info alr logged " + info.sectorId);
             return true;
         } else if(info.invalidSymmetryIdx != -1 && !brat.sharedComms.getSymmetryPossible(info.invalidSymmetryIdx)) {
-            Util.addToIndicatorString("Symmetry info alr logged " + info.invalidSymmetryIdx);
+            // Util.addToIndicatorString("Symmetry info alr logged " + info.invalidSymmetryIdx);
             return true;
         }
         return false;
@@ -53,14 +53,14 @@ public class KeyInfoHandler {
 
             // Check if sector should be skipped for now.
             if(!includeIgnored && brat.rc.getRoundNum() <= info.roundsToIgnoreUntil) {
-                // Util.addToIndicatorString("Ignoring info " + info.sectorId + ", " + info.invalidSymmetryIdx + " until round " + info.roundsToIgnoreUntil);
+                // // Util.addToIndicatorString("Ignoring info " + info.sectorId + ", " + info.invalidSymmetryIdx + " until round " + info.roundsToIgnoreUntil);
                 newImportantInfo.pop_front();
                 newImportantInfo.add(info);
                 continue;
             }
 
             if(delete) {
-                // Util.addToIndicatorString("Deleting info during return: " + info.sectorId + ", " + info.invalidSymmetryIdx + ", " + info.roundsToIgnoreUntil);
+                // // Util.addToIndicatorString("Deleting info during return: " + info.sectorId + ", " + info.invalidSymmetryIdx + ", " + info.roundsToIgnoreUntil);
                 newImportantInfo.pop_front();
             }
 
@@ -85,13 +85,13 @@ public class KeyInfoHandler {
 
     public void checkForNewInfo() throws GameActionException {
         Message[] incomingSqueaks = brat.rc.readSqueaks(brat.rc.getRoundNum() - 1);
-        Util.addToIndicatorString("Number of incoming squeaks: " + incomingSqueaks.length);
+        // Util.addToIndicatorString("Number of incoming squeaks: " + incomingSqueaks.length);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
-            Util.addToIndicatorString("ID: " + msg.getSenderID());
-            // Util.log("Msg: " + msg);
+            // Util.addToIndicatorString("ID: " + msg.getSenderID());
+            // // Util.log("Msg: " + msg);
             if(!brat.squeakingComms.verifyMessage(message)) {
-                Util.log("INVALID MESSAGE??");
+                // Util.log("INVALID MESSAGE??");
                 continue;
             }
             message = brat.squeakingComms.removeSqueakCode(message);
@@ -114,7 +114,7 @@ public class KeyInfoHandler {
                     }
 
                     if(checkInfoGloballyUpdated(messageInfo)) {
-                        Util.addToIndicatorString("Stale info: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
+                        // Util.addToIndicatorString("Stale info: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
                         break;
                     }
 
@@ -123,7 +123,7 @@ public class KeyInfoHandler {
                     if(currentCorrespondingInfo == null) {
                         currentCorrespondingInfo = messageInfo;
                         newImportantInfo.add(messageInfo);
-                        Util.addToIndicatorString("Message info is new: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
+                        // Util.addToIndicatorString("Message info is new: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
                         // continue;
                     }
 
@@ -133,9 +133,9 @@ public class KeyInfoHandler {
                     if(minDistToKrat < Math.min(closestToKratWhileReturning, currDistToKrat)) {
                         currentCorrespondingInfo.lastRoundSqueaked = brat.rc.getRoundNum();
                         currentCorrespondingInfo.roundsToIgnoreUntil = brat.rc.getRoundNum() + 100;
-                        // Util.addToIndicatorString("Ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + " until " + currentCorrespondingInfo.roundsToIgnoreUntil + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
+                        // // Util.addToIndicatorString("Ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + " until " + currentCorrespondingInfo.roundsToIgnoreUntil + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
                     } else {
-                        // Util.addToIndicatorString("Not ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
+                        // // Util.addToIndicatorString("Not ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
                         closestToKratWhileReturning = Math.min(closestToKratWhileReturning, currDistToKrat);
                     }
                     break;
@@ -151,11 +151,11 @@ public class KeyInfoHandler {
 
         if(newInfo.invalidSymmetryIdx != -1) {
             brat.squeakingComms.sendSymmetryInfo(brat.possibleSymmetries);
-            Util.addToIndicatorString("Sent sym info");
+            // Util.addToIndicatorString("Sent sym info");
         } else {
             int locIdx = Util.getSectorCheeseMineIdx(newInfo.sectorId);
             brat.squeakingComms.sendCheeseMineLoc(newInfo.sectorId, locIdx);
-            Util.addToIndicatorString("Sent mine info");
+            // Util.addToIndicatorString("Sent mine info");
         }
     }
 

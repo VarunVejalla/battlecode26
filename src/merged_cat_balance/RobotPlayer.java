@@ -28,28 +28,28 @@ public class RobotPlayer {
         while (true) {
             int currentTurn = rc.getRoundNum();
             // if (currentTurn > 100) {
-            //     rc.resign();
+            //     // rc.resign();
             // }
 
             try {
                 robot.run();
                 // if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
                 if (rc.getRoundNum() != currentTurn && currentTurn - spawnRound > 10) {
-                    System.out.println("BYTECODE EXCEEDED");
-                    // Util.logError("BYTECODE EXCEEDED!!");
+                    // System.out.println("BYTECODE EXCEEDED");
+                    // // Util.logError("BYTECODE EXCEEDED!!");
         //             if(rc.getID() == 13460) {
-        //     rc.resign();
+        //     // rc.resign();
         // }
-                    //rc.resign();
+                    //// rc.resign();
                 }
 
                 // End early for debugging.
             //    if (currentTurn > 20) {
-            //        Util.logError("Resigning early for debugging!");
+            //        // Util.logError("Resigning early for debugging!");
             //    }
             } catch (Exception e) {
                 e.printStackTrace();
-                Util.logError("Exception in robot code: " + e.getMessage());
+                // Util.logError("Exception in robot code: " + e.getMessage());
             } finally {
                 Clock.yield();
             }
