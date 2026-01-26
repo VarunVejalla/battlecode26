@@ -11,6 +11,7 @@ public class Robot {
     SqueakingComms squeakingComms;
     MapLocation myLoc; // current loc of robot
     int mapWidth, mapHeight;
+    int mapArea;
     static Random rng;
     String indicatorString = "";
     boolean squeakedThisTurn = false;
@@ -38,6 +39,7 @@ public class Robot {
     public Robot(RobotController rc) throws GameActionException {
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
+        mapArea = mapWidth*mapHeight;
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;

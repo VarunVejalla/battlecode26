@@ -136,6 +136,7 @@ public class Brat extends Robot {
         int symFeature;
         boolean is_new_info;
         combat.numScannedRatTraps = 0;
+        int index;
         for (int i = 0; i < nearLocInfos.length; i++) {
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
@@ -166,15 +167,12 @@ public class Brat extends Robot {
             if(mi.getTrap() == TrapType.RAT_TRAP) {
                 combat.scannedRatTraps[combat.numScannedRatTraps++] = mapLoc;
             }
-            
 
             // Check for any new symmetry info.
             if(is_new_info && scanForSymmetry) {
-                // symLoc = Util.applySymmetry(mapLoc, sym);
-                // symFeature = Util.mapInfo2int(mapInfos[symLoc.x][symLoc.y]);
                 if(possibleSymmetries[0] != null) {
-                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[0]);
-                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    index = mapLocIdx - 2 * mapLoc.x + mapWidth - 1;
+                    symMapInfo = localMapInfos.getLocalMapInfo(index);
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
@@ -186,8 +184,9 @@ public class Brat extends Robot {
                     }
                 }
                 if(possibleSymmetries[1] != null) {
-                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[1]);
-                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    index = mapArea - mapLocIdx + 2*mapLoc.x - mapWidth;
+                    // index = Util.applySymmetry(mapLocIdx, possibleSymmetries[1]);
+                    symMapInfo = localMapInfos.getLocalMapInfo(index);
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
@@ -199,8 +198,9 @@ public class Brat extends Robot {
                     }
                 }
                 if(possibleSymmetries[2] != null) {
-                    symLoc = Util.applySymmetry(mapLoc, possibleSymmetries[2]);
-                    symMapInfo = localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(symLoc));
+                    index = mapArea - mapLocIdx - 1;
+                    // index = Util.applySymmetry(mapLocIdx, possibleSymmetries[2]);
+                    symMapInfo = localMapInfos.getLocalMapInfo(index);
                     if(symMapInfo != null) {
                         symFeature = symMapInfo.symInfo;
                         if (symFeature != -1 && feature != symFeature) {
@@ -460,6 +460,7 @@ public class Brat extends Robot {
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
         // -----------------------------------------
+        Util.logBytecode("463");
         if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5 || (rc.getRoundNum() >= explorationStartRound + Constants.NUM_ROUNDS_TO_GIVE_UP_EXPLORATION && explorationStartRound != -1)) {
             targetLocation = getBestTargetLocationToExplore();
             explorationStartRound = rc.getRoundNum();
@@ -486,11 +487,17 @@ public class Brat extends Robot {
             explorationStartRound = rc.getRoundNum();
         }
 
+        Util.logBytecode("490");
+
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+
+        Util.logBytecode("494");
         Util.addToIndicatorString(targetLocation.toString());
         if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
+
         if(rc.canTurn()) {
+            Util.logBytecode("500");
             // Look around while moving.
             Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
             Direction rightDir = rc.getDirection().rotateRight().rotateRight();
@@ -499,7 +506,9 @@ public class Brat extends Robot {
             } else {
                 rc.turn(rightDir);
             }
+            Util.logBytecode("509");
         }
+
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
     }
 
@@ -791,6 +800,8 @@ public class Brat extends Robot {
             runDepositingLogic();
         }
 
+        Util.logBytecode("794");
+
         if(mode == Mode.RETURNING_WITH_INFO) {
             runReturningWithInfoLogic();
         } else {
@@ -802,9 +813,13 @@ public class Brat extends Robot {
             catLogic.runAwayFromCat();
         }        
 
+        Util.logBytecode("807");
+
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
+
+
     
         catLogic.pickUpStaleCatTrap();
         catLogic.placeCatTrap();

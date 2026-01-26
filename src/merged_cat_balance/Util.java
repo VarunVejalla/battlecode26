@@ -203,8 +203,8 @@ public class Util {
     }
 
     public static MapLocation applySymmetry(MapLocation loc, SymmetryType type) {
-        int width = rc.getMapWidth();
-        int height = rc.getMapHeight();
+        int width = robot.mapWidth;
+        int height = robot.mapHeight;
         switch (type) {
             case HORIZONTAL:
                 return new MapLocation(width - loc.x - 1, loc.y);
@@ -214,6 +214,21 @@ public class Util {
                 return new MapLocation(width - loc.x - 1, height - loc.y - 1);
         }
         return null;
+    }
+
+    public static int applySymmetry(int locIdx, SymmetryType type) {
+        int width = robot.mapWidth;
+        int height = robot.mapHeight;
+        // MapLocation temp = new MapLocation(locIdx%width, locIdx/width);
+        switch (type) {
+            case HORIZONTAL:
+                return locIdx - 2 * (locIdx%width) + width - 1;
+            case VERTICAL:
+                return height*width - locIdx + 2*(locIdx%width) - width;
+            case ROTATIONAL:
+                return height*width - locIdx - 1;
+        }
+        return -1;
     }
 
     public static MapLocation getRotationalReflection(MapLocation location) {
@@ -306,7 +321,7 @@ public class Util {
         //     System.out.println(str);
         // }
 
-        if(rc.getID() == 14069) {
+        if(rc.getID() == 10766) {
             System.out.println(str);
         }
 
@@ -318,7 +333,8 @@ public class Util {
     }
 
     public static void logError(String str) {
-        System.out.println(str);
+        Util.log(str);
+        // System.out.println(str);
         // rc.resign();
     }
 

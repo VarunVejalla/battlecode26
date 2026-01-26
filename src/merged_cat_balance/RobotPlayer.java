@@ -34,10 +34,13 @@ public class RobotPlayer {
             try {
                 robot.run();
                 // if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
-                if (rc.getRoundNum() != currentTurn) {
+                if (rc.getRoundNum() != currentTurn && currentTurn - spawnRound > 10) {
                     // System.out.println("BYTECODE EXCEEDED");
                     Util.logError("BYTECODE EXCEEDED!!");
-                    //rc.resign();
+        //             if(rc.getID() == 13460) {
+        //     rc.resign();
+        // }
+                    rc.resign();
                 }
 
                 // End early for debugging.
