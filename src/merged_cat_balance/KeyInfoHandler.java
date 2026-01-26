@@ -100,7 +100,6 @@ public class KeyInfoHandler {
                 case SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE:
                     int minDistToKrat;
                     Info messageInfo;
-                    Util.log("Incoming message: " + message);
                     if(brat.squeakingComms.getSqueakType(message) == SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE) {
                         int symmetryIdx = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2);
                         brat.possibleSymmetries[symmetryIdx] = null; // Mark symmetry as invalid immediately

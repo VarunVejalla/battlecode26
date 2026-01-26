@@ -132,11 +132,9 @@ public class SqueakingComms {
         } else if(locIdx != EXPLORED_SECTOR_VAL) {
             // Update that sector as having a cheese mine.
             if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
-                Util.log("Adding sector ID: " + sectorId);
                 robot.cheeseMineSectors.add(sectorId);
                 robot.totalNumUnexplored -= 1;
             }
-            Util.log("Adding sector ID: " + sectorId + " loc idx: " + locIdx);
             Util.markSectorCheeseMine(sectorId, locIdx);
 
             // If symmetry is confirmed, also update the corresponding sector via symmetry.
@@ -148,7 +146,6 @@ public class SqueakingComms {
 
                 if(Util.sectorIsMarkedUnexplored(symSectorId)) {
                     Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
-                    Util.log("Adding sym sector ID: " + symSectorId + " loc idx: " + symSectorLocIdx);
                     robot.cheeseMineSectors.add(symSectorId);
                     robot.totalNumUnexplored -= 1;
                 }
@@ -167,7 +164,6 @@ public class SqueakingComms {
         int[] messageBitCounts = {SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS};
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
-        Util.log("Squeaking sym TNB: " + symmetryIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
@@ -189,7 +185,6 @@ public class SqueakingComms {
         };
         int message = constructMessage(messageData, messageBitCounts);
         Util.addToIndicatorString("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
-        Util.log("Squeaking sec TNB: " + newCheeseMineSector + ", " + newCheeseMineLocIdx + ", " + minDistToKrat);
         squeakEncoded(message);
     }
 
@@ -232,7 +227,6 @@ public class SqueakingComms {
 
 
     public boolean squeakEncoded(int message) {
-        Util.log("Sending squeak: " + message);
         if (message < (1 << (32-Constants.CODE_BITS))) {
             message = shiftMessage(message, Constants.CODE_BITS);
             message |= SQUEAK_CODE;
