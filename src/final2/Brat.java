@@ -57,11 +57,6 @@ public class Brat extends Robot {
 
     int[] lastRoundDirectionSeen = new int[9];
 
-    // --- Exploration / patrol planner state (local, bytecode-light) ---
-    // Commitment prevents thrash; adjustment cooldown prevents repeated re-targeting
-    // on the same visible-friendly conflict.
-    int exploreCommitUntilRound = 0;
-
     // Simple mine-patrol detour support.
     boolean detouringToMine = false;
     int detourMineSector = -1;
@@ -331,26 +326,6 @@ public class Brat extends Robot {
         }
     }
 
-    // public void runDepositingLogic() throws GameActionException {
-    //     adjustKratTarget();
-    //     this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-    //     tryDeposit();
-    //     if(rc.getRawCheese() == 0) {
-    //         if(keyInfoHandler.hasNewImportantInfo(targetLocation)) {
-    //             mode = Mode.RETURNING_WITH_INFO;
-    //             // Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
-    //         } else {
-    //             mode = Mode.EXPLORING;
-    //             popLocation();
-
-    //             // TODO: should this be here?
-    //             if(targetLocationType == LocationType.CHEESE_MINE) {
-    //                 mode = Mode.MINING;
-    //             }
-    //         }
-    //     }
-    // }
-
     public void doneReturningWithInfo() {
         mode = Mode.EXPLORING;
         popLocation();
@@ -411,8 +386,6 @@ public class Brat extends Robot {
                     // Resume previous exploration target if still relevant.
                     targetLocation = resumeExploreTarget;
                     resumeExploreTarget = null;
-                    // Small commitment so we don't immediately thrash.
-                    exploreCommitUntilRound = now + 20;
                 }
             }
 
@@ -427,7 +400,6 @@ public class Brat extends Robot {
         // 1) Decide whether to replan exploration target.
         // We keep targets for a while (commitment), but allow event-driven replans.
         // -----------------------------------------
-        // Util.logBytecode("463");
         if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5 || (rc.getRoundNum() >= explorationStartRound + Constants.NUM_ROUNDS_TO_GIVE_UP_EXPLORATION && explorationStartRound != -1)) {
             targetLocation = ExplorationManager.getBestTargetLocationToExplore();
             explorationStartRound = rc.getRoundNum();
@@ -454,17 +426,12 @@ public class Brat extends Robot {
             explorationStartRound = rc.getRoundNum();
         }
 
-        // Util.logBytecode("490");
-
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
 
-        // Util.logBytecode("494");
-        // Util.addToIndicatorString(targetLocation.toString());
-        // if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
-
+        Util.addToIndicatorString(targetLocation.toString());
+        if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
         if(rc.canTurn()) {
-            // Util.logBytecode("500");
             // Look around while moving.
             Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
             Direction rightDir = rc.getDirection().rotateRight().rotateRight();
@@ -473,7 +440,6 @@ public class Brat extends Robot {
             } else {
                 rc.turn(rightDir);
             }
-            // Util.logBytecode("509");
         }
 
         lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
@@ -514,8 +480,6 @@ public class Brat extends Robot {
 
     public void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
         // Only consider detours when the exploration target is far enough to justify.
-        
-        
         int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
         if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
 
@@ -684,19 +648,6 @@ public class Brat extends Robot {
         }
     }
 
-    public MapLocation getRandomLocation() {
-        return new MapLocation(rng.nextInt((mapWidth/Constants.SECTOR_WIDTH) * Constants.SECTOR_WIDTH), rng.nextInt((mapHeight/Constants.SECTOR_HEIGHT) * Constants.SECTOR_HEIGHT));
-    }
-
-    public boolean kratNeedsCheese() {
-        if (rc.getGlobalCheese() < 2*(2000-rc.getRoundNum())/4) {
-            // can krat survive 1/4 of the remaining game as is
-            return true;
-        } else {
-            return false;
-        }
-    }
-
     public void run() throws GameActionException {
         super.run();
         if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
@@ -705,16 +656,13 @@ public class Brat extends Robot {
 
         // Keep this line, makes it works for some reason WHAT THE HELL
 
-        // Util.logBytecode("Before check");
         keyInfoHandler.checkForNewInfo();
-        // Util.logBytecode("After check");
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(Util.findNearestKrat(null));
         if(mode == Mode.RETURNING && !weHaveNewImportantInfo && rc.getRawCheese() == 0) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
             mode = Mode.RETURNING;
         }
-        // Util.logBytecode("After a bit");
 
         nav.defaultDisallowedDirections = new Direction[0];
 
@@ -728,20 +676,15 @@ public class Brat extends Robot {
 
         updateNearbyRobots(); // 200 bytecode
 
-        // Util.logBytecode("Before sensing");
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
-        // Util.logBytecode("After sensing");
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
         boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
         updateLocalMap(nearLocInfos, scanForSymmetry);
-        // Util.logBytecode("After updating local map");
 
         combatSqueaking.onTurnUpdate();
 
-        // Util.logBytecode("Before attack logic");
         boolean movedWhileAttacking = combat.attackLogic();
-        // Util.logBytecode("After attack logic");
         // If we didn't move, attempt a throw plan if we're carrying
         if(!movedWhileAttacking) {
             movedWhileAttacking |= combat.tryThrowCarriedRat();
@@ -761,19 +704,9 @@ public class Brat extends Robot {
         // Util.addToIndicatorString("targetLoc: " + targetLocation);
 
         catLogic.updateModes(nearbyCats);
-        // Util.logBytecode("After updating modes");
         // Util.addToIndicatorString(mode.toString());
 
         if (movedWhileAttacking) return;
-
-        // boolean inFight = false;
-        // for(RobotInfo enemy : nearbyEnemies) {
-        //     if(enemy == null) {
-        //         break;
-        //     }
-        //     if(rc.getLocation().distanceSquaredTo(last_seen_cat_Location))
-        // }
-        // if (inFight) return;
 
         if(!rc.isMovementReady()){
             return;
@@ -801,17 +734,12 @@ public class Brat extends Robot {
             catLogic.runAwayFromCat();
         }        
 
-        // Util.logBytecode("807");
-
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
-
-
     
         catLogic.pickUpStaleCatTrap();
         catLogic.placeCatTrap();
-
 
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();

@@ -428,10 +428,10 @@ public class CombatController {
         if (brat.friendlyKratNearby) {// || rc.getHealth() <= 10) {
             return true;
         } else if (brat.enemyKratNearby) {
-            if (rc.getRawCheese() >= 30 || !brat.kratNeedsCheese()) {
+            if (rc.getRawCheese() >= 30 || !Util.kratNeedsCheese()) {
                 return true;
             }
-        } else if ((rc.getRawCheese() >= 30 || !brat.kratNeedsCheese()) && inLosingFight()) {
+        } else if ((rc.getRawCheese() >= 30 || !Util.kratNeedsCheese()) && inLosingFight()) {
             return true;
         }
 

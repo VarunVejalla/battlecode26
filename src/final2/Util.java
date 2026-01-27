@@ -238,4 +238,11 @@ public class Util {
         return bestLoc;
     }
 
+    public static boolean kratNeedsCheese() {
+        // can krat survive 1/4 of the remaining game as is
+        return (rc.getGlobalCheese() < 2*(2000-rc.getRoundNum())/4);
+    }
+
+
+
 }
