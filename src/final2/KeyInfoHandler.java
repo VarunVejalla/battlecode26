@@ -110,7 +110,7 @@ public class KeyInfoHandler {
                         int locIdx = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS, SqueakingComms.SECTOR_LOC_IDX_NUM_BITS);
                         messageInfo = Info.createSectorIdInfo(sectorId);
                         minDistToKrat = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS + SqueakingComms.SECTOR_ID_NUM_BITS + SqueakingComms.SECTOR_LOC_IDX_NUM_BITS, SqueakingComms.RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS);
-                        Util.markSectorCheeseMine(sectorId, locIdx);
+                        MapManager.markSectorCheeseMine(sectorId, locIdx);
                     }
 
                     if(checkInfoGloballyUpdated(messageInfo)) {
@@ -128,7 +128,7 @@ public class KeyInfoHandler {
                     }
 
                     // Other guy is closer, ignore this message for the next X number of rounds to avoid returning too often.
-                    // int currDistToKrat = Util.minMovesToReach(brat.rc.getLocation(), brat.findNearestKrat(null));
+                    // int currDistToKrat = Util.minMovesToReach(brat.rc.getLocation(), Util.findNearestKrat(null));
                     int currDistToKrat = closestToKratWhileReturning;
                     if(minDistToKrat < Math.min(closestToKratWhileReturning, currDistToKrat)) {
                         currentCorrespondingInfo.lastRoundSqueaked = brat.rc.getRoundNum();
@@ -153,7 +153,7 @@ public class KeyInfoHandler {
             brat.squeakingComms.sendSymmetryInfo(brat.possibleSymmetries);
             // Util.addToIndicatorString("Sent sym info");
         } else {
-            int locIdx = Util.getSectorCheeseMineIdx(newInfo.sectorId);
+            int locIdx = MapManager.getSectorCheeseMineIdx(newInfo.sectorId);
             brat.squeakingComms.sendCheeseMineLoc(newInfo.sectorId, locIdx);
             // Util.addToIndicatorString("Sent mine info");
         }
@@ -180,7 +180,7 @@ public class KeyInfoHandler {
         if(leastRecentlySqueaked.invalidSymmetryIdx != -1) {
             brat.squeakingComms.sendReturningWithSymmetryInfo(leastRecentlySqueaked.invalidSymmetryIdx, closestToKratWhileReturning);
         } else {
-            int locIdx = Util.getSectorCheeseMineIdx(leastRecentlySqueaked.sectorId);
+            int locIdx = MapManager.getSectorCheeseMineIdx(leastRecentlySqueaked.sectorId);
             brat.squeakingComms.sendReturningWithCheeseMineInfo(leastRecentlySqueaked.sectorId, locIdx, closestToKratWhileReturning);
         }
         leastRecentlySqueaked.lastRoundSqueaked = brat.rc.getRoundNum();

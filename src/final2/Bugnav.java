@@ -73,7 +73,7 @@ public class Bugnav {
                 } else if(!rc.onTheMap(adjLoc)) {
                     moveArray[dir.ordinal()] = IMPASSABLE;
                 } else {
-                    int adjLocMapIdx = Util.getMapLocationAsInt(adjLoc);
+                    int adjLocMapIdx = MapManager.getMapLocationAsInt(adjLoc);
                     info = robot.localMapInfos.getLocalMapInfo(adjLocMapIdx);
                     moveArray[dir.ordinal()] = (info != null && info.mapInfo != null && info.mapInfo.isDirt()) ? PASSABLE : IMPASSABLE;
                 }
@@ -311,7 +311,7 @@ public class Bugnav {
             else state |= 2;
         }
 
-        int myLocIdx = Util.getMapLocationAsInt(robot.myLoc);
+        int myLocIdx = MapManager.getMapLocationAsInt(robot.myLoc);
         if(robot.localMapInfos.getLocalMapInfo(myLocIdx) == null) {
             robot.localMapInfos.setLocalMapInfo(myLocIdx, null, -1, 0);
         }

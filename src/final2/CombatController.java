@@ -887,8 +887,15 @@ public class CombatController {
         return brat.targetCheeseMine != null && Util.minMovesToReach(brat.myLoc, brat.targetCheeseMine) <= 3;
     }
 
+    public boolean isEmptyPassable(MapLocation loc) throws GameActionException {
+        if (!rc.canSenseLocation(loc)) return false;
+        if (rc.senseRobotAtLocation(loc) != null) return false;
+        MapInfo mi = rc.senseMapInfo(loc);
+        return mi.isPassable();
+    }
+
     private Direction choosePanicThrowDirOppositeKing() throws GameActionException {
-        MapLocation king = brat.findNearestKrat(rc.getLocation()); // you already have this helper
+        MapLocation king = Util.findNearestKrat(rc.getLocation()); // you already have this helper
         Direction away = king.directionTo(rc.getLocation());  // direction from king to me (i.e., away)
         if (away == null || away == Direction.CENTER) away = rc.getDirection();
 
@@ -897,14 +904,14 @@ public class CombatController {
         for (Direction d : prefs) {
             if (d == Direction.CENTER) continue;
             MapLocation first = rc.getLocation().add(d);
-            if (rc.canSenseLocation(first) && brat.isEmptyPassable(first)) return d;
+            if (rc.canSenseLocation(first) && isEmptyPassable(first)) return d;
         }
 
         // Fallback: any direction with valid first landing tile
         for (Direction d : Direction.allDirections()) {
             if (d == Direction.CENTER) continue;
             MapLocation first = rc.getLocation().add(d);
-            if (rc.canSenseLocation(first) && brat.isEmptyPassable(first)) return d;
+            if (rc.canSenseLocation(first) && isEmptyPassable(first)) return d;
         }
         return null;
     }
@@ -967,7 +974,7 @@ public class CombatController {
         MapLocation first = start.add(dir);
 
         // must have at least 1 empty passable non-occupied tile in front
-        if (!brat.isEmptyPassable(first)) return false;
+        if (!isEmptyPassable(first)) return false;
 
         // simulate up to 8 tiles along the ray (2 tiles per turn * 4 turns)
         MapLocation cur = start;
@@ -998,7 +1005,7 @@ public class CombatController {
                 }
             }
 
-            info = brat.localMapInfos.getLocalMapInfo(Util.getMapLocationAsInt(cur));
+            info = brat.localMapInfos.getLocalMapInfo(MapManager.getMapLocationAsInt(cur));
             if(rc.onTheMap(cur) && info != null && info.mapInfo != null && !info.mapInfo.isPassable()){
                 return true;
             }

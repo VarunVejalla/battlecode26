@@ -75,7 +75,7 @@ public class Brat extends Robot {
     int[] localMineLastCheckedRound = new int[LOCAL_MINE_CACHE];
     CombatController combat;
     CombatSqueaking combatSqueaking;
-    CatLogic catLogic;
+    CatManager catLogic;
 
     // 750 bytecode.
     public Brat(RobotController rc) throws GameActionException {
@@ -86,7 +86,7 @@ public class Brat extends Robot {
         keyInfoHandler = new KeyInfoHandler(this);
         lastRequestSentRound = rc.getRoundNum();
         this.combat = new CombatController(this);
-        this.catLogic = new CatLogic(this);
+        this.catLogic = new CatManager(this);
         this.combatSqueaking = new CombatSqueaking(this);
         // Init local mine check cache.
         for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
@@ -95,35 +95,10 @@ public class Brat extends Robot {
         }
     }
 
-    // If queryLocation is a krat, returns it, otherwise finds nearest krat.
-    public MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
-        int minDist = 61;
-        MapLocation bestLoc = null;
-        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
-            if (kratInfo == null) continue;
-            if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
-            int dist = Util.minMovesToReach(rc.getLocation(), kratInfo.location);
-            if (dist < minDist) {
-                minDist = dist;
-                bestLoc = kratInfo.location;
-            }
-        }
-        // if (bestLoc == null) // rc.resign(); //shouldn't happen
-        return bestLoc;
-    }
-
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
 
     // For baby rats: treat "can sense me" as being inside their forward 90° cone (dir, left, right).
-
-    public boolean isEmptyPassable(MapLocation loc) throws GameActionException {
-        if (!rc.canSenseLocation(loc)) return false;
-        if (rc.senseRobotAtLocation(loc) != null) return false;
-        MapInfo mi = rc.senseMapInfo(loc);
-        return mi.isPassable();
-    }
 
     public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
         bestCheese = null;
@@ -140,7 +115,7 @@ public class Brat extends Robot {
         for (int i = 0; i < nearLocInfos.length; i++) {
             mi = nearLocInfos[i];
             mapLoc = mi.getMapLocation();
-            mapLocIdx = Util.getMapLocationAsInt(mapLoc);
+            mapLocIdx = MapManager.getMapLocationAsInt(mapLoc);
             LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
 
             is_new_info = false;
@@ -214,11 +189,11 @@ public class Brat extends Robot {
             }
 
             if(is_new_info && mi.hasCheeseMine()){
-                int sectorId = Util.getSectorIdFromLocation(mapLoc);
-                if(Util.sectorIsMarkedUnexplored(sectorId)) {
+                int sectorId = MapManager.getSectorIdFromLocation(mapLoc);
+                if(MapManager.sectorIsMarkedUnexplored(sectorId)) {
                     keyInfoHandler.addNewCheeseMine(sectorId);
-                    int sectorLocIdx = Util.getSectorCellIndexFromLocation(mapLoc);
-                    Util.markSectorCheeseMine(sectorId, sectorLocIdx);
+                    int sectorLocIdx = MapManager.getSectorCellIndexFromLocation(mapLoc);
+                    MapManager.markSectorCheeseMine(sectorId, sectorLocIdx);
                     // Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
                     adjustKratTarget();
                     mode = Mode.RETURNING_WITH_INFO;
@@ -272,7 +247,7 @@ public class Brat extends Robot {
                         int sectorId = response[1];
                         mode = (assignmentType == BratAssignmentType.MINER) ? Mode.MINING : Mode.EXPLORING;
                         if(assignmentType == BratAssignmentType.MINER) {
-                            targetLocation = Util.getSectorCenter(sectorId);
+                            targetLocation = MapManager.getSectorCenter(sectorId);
                             targetCheeseMine = targetLocation;
                         } else {
                             targetLocation = null;
@@ -284,7 +259,6 @@ public class Brat extends Robot {
     }
 
     public void runMiningLogic() throws GameActionException {
-
         // COMBAT-MINING SAFETY GUARD:
         // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
         if (enemies > 0) {
@@ -299,15 +273,15 @@ public class Brat extends Robot {
             nav.goTo(bestCheese, NavigationMode.BUGNAV);
             // squeakingComms.pickingUpCheese();
         }
-        else if(!shouldGoCheeseMine(Util.getSectorIdFromLocation(targetCheeseMine))) {
+        else if(!shouldGoCheeseMine(MapManager.getSectorIdFromLocation(targetCheeseMine))) {
             // Util.addToIndicatorString("LEAVE CM"); // Someone else took it over!
             MapLocation closestNewTarget = null;
             int closestNewTargetDist = Integer.MAX_VALUE;
             for(int i = 0; i < ignoringCheeseMines.length; i++) {
-                if(Util.sectorIsMarkedCheeseMine(i) && shouldGoCheeseMine(i)) {
+                if(MapManager.sectorIsMarkedCheeseMine(i) && shouldGoCheeseMine(i)) {
                     if(ignoringCheeseMines[i] < closestNewTargetDist) {
                         closestNewTargetDist = ignoringCheeseMines[i];
-                        closestNewTarget = Util.getSectorCheeseMineLoc(i);
+                        closestNewTarget = MapManager.getSectorCheeseMineLoc(i);
                     }
                 }
             }
@@ -336,11 +310,11 @@ public class Brat extends Robot {
         }
     }
     
-     public void adjustKratTarget() throws GameActionException {
+    public void adjustKratTarget() throws GameActionException {
         if (targetLocationType == LocationType.FRIENDLY_KRAT) {
-            targetLocation = findNearestKrat(targetLocation);
+            targetLocation = Util.findNearestKrat(targetLocation);
         } else {
-            pushLocation(findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+            pushLocation(Util.findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
             targetLocationType = LocationType.FRIENDLY_KRAT;
         }
     }
@@ -389,7 +363,7 @@ public class Brat extends Robot {
     
     public void runReturningWithInfoLogic() throws GameActionException {
         // If returning with symmetry info but that info is already known, switch back to exploring
-        targetLocation = findNearestKrat(targetLocation);
+        targetLocation = Util.findNearestKrat(targetLocation);
         if(!keyInfoHandler.hasNewImportantInfo(targetLocation)) {
             // Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
             doneReturningWithInfo();
@@ -412,21 +386,6 @@ public class Brat extends Robot {
         keyInfoHandler.squeakLeastRecentlySqueakedInfo();
     }
 
-    public MapLocation getBestTargetLocationToExplore() throws GameActionException {
-        if(rc.getRoundNum() == roundSpawned) {
-            MapLocation kratLoc = findNearestKrat(null);
-            int dx = rc.getLocation().x - kratLoc.x;
-            int dy = rc.getLocation().y - kratLoc.y;
-            return Util.projectLocationToEdge(rc.getLocation(), dx, dy);
-        }
-
-        // TODO: Test out choosing random unexplored location?
-        MapLocation randomLoc = Util.getRandomMapLocation();
-        int dx = randomLoc.x - rc.getLocation().x;
-        int dy = randomLoc.y - rc.getLocation().y;
-        return Util.projectLocationToEdge(rc.getLocation(), dx, dy);
-    }
-
     public void runExploringLogic() throws GameActionException {
         final int now = rc.getRoundNum();
 
@@ -434,7 +393,7 @@ public class Brat extends Robot {
         // 0) If we are detouring to patrol a mine, finish that first.
         // -----------------------------------------
         if (detouringToMine && detourMineSector >= 0) {
-            MapLocation mineCenter = Util.getSectorCenter(detourMineSector);
+            MapLocation mineCenter = MapManager.getSectorCenter(detourMineSector);
 
             // If we can see the center, we consider the mine "checked".
             if (rc.canSenseLocation(mineCenter)) {
@@ -469,7 +428,7 @@ public class Brat extends Robot {
         // -----------------------------------------
         // Util.logBytecode("463");
         if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5 || (rc.getRoundNum() >= explorationStartRound + Constants.NUM_ROUNDS_TO_GIVE_UP_EXPLORATION && explorationStartRound != -1)) {
-            targetLocation = getBestTargetLocationToExplore();
+            targetLocation = ExplorationManager.getBestTargetLocationToExplore();
             explorationStartRound = rc.getRoundNum();
         }
 
@@ -490,7 +449,7 @@ public class Brat extends Robot {
 
         // Normal target selection when not detouring.
         if(targetLocation == null) {
-            targetLocation = getBestTargetLocationToExplore();
+            targetLocation = ExplorationManager.getBestTargetLocationToExplore();
             explorationStartRound = rc.getRoundNum();
         }
 
@@ -569,9 +528,9 @@ public class Brat extends Robot {
             int mineSector = mineCandidates[i];
             // Guidance slots may be empty (-1) or contain stale/invalid values; ignore safely.
             if (mineSector < 0 || mineSector >= numSectors) continue;
-            if (!Util.sectorIsMarkedCheeseMine(mineSector)) continue;
+            if (!MapManager.sectorIsMarkedCheeseMine(mineSector)) continue;
 
-            MapLocation mineCenter = Util.getSectorCenter(mineSector);
+            MapLocation mineCenter = MapManager.getSectorCenter(mineSector);
             int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
             if (dToMine > Constants.MAX_MINE_MOVES) continue;
 
@@ -616,7 +575,7 @@ public class Brat extends Robot {
         for (RobotInfo ri : nearbyRobots) {
             if (ri.getTeam() == Team.NEUTRAL) {
                 nearbyCats[cats] = ri;
-                int catMapIdx = Util.getMapLocationAsInt(ri.getLocation());
+                int catMapIdx = MapManager.getMapLocationAsInt(ri.getLocation());
                 LocalMapInfo catLocalMapInfo = localMapInfos.getLocalMapInfo(catMapIdx);
                 if(catLocalMapInfo == null)
                     localMapInfos.setLocalMapInfo(catMapIdx, null, -1, 0);
@@ -644,7 +603,7 @@ public class Brat extends Robot {
 
     public boolean shouldGoCheeseMineVisible(MapLocation cheesemine) throws GameActionException {
         RobotInfo centerRobot = rc.senseRobotAtLocation(cheesemine);
-        int sectorId = Util.getSectorIdFromLocation(cheesemine);
+        int sectorId = MapManager.getSectorIdFromLocation(cheesemine);
         if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
             ignoringCheeseMines[sectorId] = rc.getRoundNum();
             return false;
@@ -652,22 +611,22 @@ public class Brat extends Robot {
             ignoringCheeseMines[sectorId] = rc.getRoundNum();
             return false;
         } else if (centerRobot != null && centerRobot.team == oppTeam) {
-    // Enemy-controlled mine: do not solo-charge without credible nearby support.
-    // Still keep it as "not ignored" so we may re-check soon.
-    ignoringCheeseMines[sectorId] = 0;
-    int rawCheese = rc.getRawCheese();
-    int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
-    // Quick local friendly estimate (visible), plus committed squeak support.
-    int localFriends = friendlies + 1;
-    int localEnemies = enemies;
-    // If we don't currently see the enemies, don't assume we can take it.
-    // Require either a visible buddy or committed support, and avoid doing this with cheese.
-    if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
-    if (localFriends + support < Constants.COMBAT_MINE_CONTEST_MIN_SUPPORT + 1) return false;
-    // If heavily losing locally, avoid charging even if mine is important.
-    if (localEnemies - (localFriends + support) >= Constants.COMBAT_MINE_CONTEST_HARD_LOSE_GAP) return false;
-    return true;
-}
+            // Enemy-controlled mine: do not solo-charge without credible nearby support.
+            // Still keep it as "not ignored" so we may re-check soon.
+            ignoringCheeseMines[sectorId] = 0;
+            int rawCheese = rc.getRawCheese();
+            int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
+            // Quick local friendly estimate (visible), plus committed squeak support.
+            int localFriends = friendlies + 1;
+            int localEnemies = enemies;
+            // If we don't currently see the enemies, don't assume we can take it.
+            // Require either a visible buddy or committed support, and avoid doing this with cheese.
+            if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
+            if (localFriends + support < Constants.COMBAT_MINE_CONTEST_MIN_SUPPORT + 1) return false;
+            // If heavily losing locally, avoid charging even if mine is important.
+            if (localEnemies - (localFriends + support) >= Constants.COMBAT_MINE_CONTEST_HARD_LOSE_GAP) return false;
+            return true;
+        }
 
         return shouldGoCheeseMine(sectorId);
     }
@@ -728,7 +687,7 @@ public class Brat extends Robot {
         // Util.logBytecode("Before check");
         keyInfoHandler.checkForNewInfo();
         // Util.logBytecode("After check");
-        boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(findNearestKrat(null));
+        boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(Util.findNearestKrat(null));
         if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
@@ -769,7 +728,7 @@ public class Brat extends Robot {
 
         // If still waiting for assignment, and its been 5 rounds since last request sent.
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
-            targetLocation = findNearestKrat(targetLocation);
+            targetLocation = Util.findNearestKrat(targetLocation);
             nav.goTo(targetLocation, NavigationMode.BUGNAV);
             if(rc.getRoundNum() - lastRequestSentRound > 5) {
                 // Util.addToIndicatorString("Sending assignment request, prev sent on round " + lastRequestSentRound);

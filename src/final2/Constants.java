@@ -49,6 +49,7 @@ public class Constants {
         0b0000000000000001111111111, // y = 3 (mapHeight % SECTOR_HEIGHT == 3)
         0b0000000000000000000011111, // y = 4 (mapHeight % SECTOR_HEIGHT == 4)
     };
+    static final int EXPLORED_SECTOR_VAL = 31;
 
     static final int CHEESE_THRESHOLD_TO_DEPOSIT = 40;
     static final int NUM_ROUNDS_TO_IGNORE_CHEESE_MINE = 50;

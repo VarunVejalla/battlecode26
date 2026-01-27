@@ -81,11 +81,6 @@ public class SharedArrayComms {
         ((1 << 5) - 1) << 5,
     };
 
-    static final int[] EXPLORED_MASKS = {
-        ((1 << 5) - 1),
-        ((1 << 5) - 1) << 5,
-    };
-
     /* SHARED ARRAY FUNCTIONS (640 bits)
        Our Krat locations: bits 0-64
        Enemy Krat locations: bits 65-124

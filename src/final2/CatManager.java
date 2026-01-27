@@ -37,7 +37,7 @@ class RunningFromCatInfo {
     }
 }
 
-public class CatLogic {
+public class CatManager {
     Brat brat;
     RobotController rc;
 
@@ -53,7 +53,7 @@ public class CatLogic {
     int[] knownCatsLastRound = new int[5];
     int lastCatChasedId = -1;
 
-    public CatLogic(Brat brat) {
+    public CatManager(Brat brat) {
         this.brat = brat;
         this.rc = brat.rc;
 
@@ -612,7 +612,7 @@ public boolean shouldIgnoreCat(int catID) {
         for(Direction dir : Direction.values()) {
             MapLocation adjLoc = brat.myLoc.add(dir);
             if(!rc.canPlaceCatTrap(adjLoc)) continue;
-            int adjIdx = Util.getMapLocationAsInt(adjLoc);
+            int adjIdx = MapManager.getMapLocationAsInt(adjLoc);
             LocalMapInfo localMapInfo = brat.localMapInfos.getLocalMapInfo(adjIdx);
             if(localMapInfo == null) continue;
             if(localMapInfo.catLoc == -1) continue;
@@ -631,7 +631,7 @@ public boolean shouldIgnoreCat(int catID) {
             if(!rc.onTheMap(adjLoc)) continue;
             if(!rc.canRemoveCatTrap(adjLoc)) continue;
             if(!rc.canSenseLocation(adjLoc)) continue;
-            int adjIdx = Util.getMapLocationAsInt(adjLoc);
+            int adjIdx = MapManager.getMapLocationAsInt(adjLoc);
             LocalMapInfo localMapInfo = brat.localMapInfos.getLocalMapInfo(adjIdx);
             if(localMapInfo == null) continue;
             if(localMapInfo.catTrapPlacedRound == -1) continue;

@@ -314,12 +314,12 @@ public class Krat extends Robot{
             for(int i = 0; i < kcm; i++){
                 int sectorId = cheeseMineSectors.pop_front();
                 cheeseMineSectors.add(sectorId);
-                MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
-                MapLocation symLoc = Util.applySymmetry(originalLoc, confirmedSymmetry);
-                int symSectorId = Util.getSectorIdFromLocation(symLoc);
-                int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
-                if(Util.sectorIsMarkedUnexplored(symSectorId)) {
-                    Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
+                MapLocation originalLoc = MapManager.getSectorCheeseMineLoc(sectorId);
+                MapLocation symLoc = SymmetryHandler.applySymmetry(originalLoc, confirmedSymmetry);
+                int symSectorId = MapManager.getSectorIdFromLocation(symLoc);
+                int symSectorLocIdx = MapManager.getSectorCellIndexFromLocation(symLoc);
+                if(MapManager.sectorIsMarkedUnexplored(symSectorId)) {
+                    MapManager.markSectorCheeseMine(symSectorId, symSectorLocIdx);
                     cheeseMineSectors.add(symSectorId);
                     // Util.log("Updated cheesemine via symmetry: " + symLoc);
                 }
@@ -329,7 +329,7 @@ public class Krat extends Robot{
 
         // If symmetry is determined, write enemy king rat location once
         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
-            MapLocation enemyLoc = Util.applySymmetry(mySpawn, confirmedSymmetry);
+            MapLocation enemyLoc = SymmetryHandler.applySymmetry(mySpawn, confirmedSymmetry);
             sharedComms.writeOppKratLoc(enemyLoc, 0);
             wroteEnemyKratFromSymmetry = true;
             // Util.addToIndicatorString("WROTE ENEMY KRAT via SYM");
@@ -379,7 +379,7 @@ public class Krat extends Robot{
         // int redColor = rc.getTeam() == Team.A ? 255 : 0;
         // int greenColor = rc.getTeam() == Team.A ? 0 : 255;
         // for(int i = 0; i < numSectors; i++) {
-        //     // if(Util.sectorIsMarkedUnexplored(i)) {
+        //     // if(MapManager.sectorIsMarkedUnexplored(i)) {
         //     if(!isExplored[i]) {
         //         // totalNumUnexplored += 1;
         //         if(Constants.DEBUG_MODE) rc.setIndicatorDot(Util.getSectorCenter(i), redColor, greenColor, 0);
@@ -428,7 +428,7 @@ public class Krat extends Robot{
             String logString = "KCM: " + kcm;
             for(int i = 0; i < kcm; i++){
                 int sectorId = cheeseMineSectors.pop_front();
-                MapLocation cheeseMineLoc = Util.getSectorCheeseMineLoc(sectorId);
+                MapLocation cheeseMineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
                 logString += ", CMS: " + i + "->" + cheeseMineLoc;
                 cheeseMineSectors.add(sectorId);
             }
@@ -472,7 +472,7 @@ public class Krat extends Robot{
             MapLocation buildLoc = myLoc.translate(relLoc.x, relLoc.y);
             if(rc.canBuildRat(buildLoc)) {
                 spawnLoc[numPossibleSpawnLocs] = buildLoc;
-                heuristics[numPossibleSpawnLocs] = (int)Math.ceil(Math.sqrt(myLoc.distanceSquaredTo(Util.projectLocationToEdge(myLoc, relLoc.x, relLoc.y, Math.min(stepsToXEdge[relLoc.x + 2], stepsToYEdge[relLoc.y + 2])))));
+                heuristics[numPossibleSpawnLocs] = (int)Math.ceil(Math.sqrt(myLoc.distanceSquaredTo(ExplorationManager.projectLocationToEdge(myLoc, relLoc.x, relLoc.y, Math.min(stepsToXEdge[relLoc.x + 2], stepsToYEdge[relLoc.y + 2])))));
                 totalHeuristic += heuristics[numPossibleSpawnLocs];
                 numPossibleSpawnLocs += 1;
             }

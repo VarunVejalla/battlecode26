@@ -43,6 +43,9 @@ public class Robot {
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;
+        SymmetryHandler.robot = this;
+        ExplorationManager.robot = this;
+        MapManager.robot = this;
         myTeam = rc.getTeam();
         oppTeam = rc.getTeam().opponent();
         localMapInfos = new LocalMapInfoArray(); 

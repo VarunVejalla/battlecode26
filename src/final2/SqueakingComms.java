@@ -125,27 +125,27 @@ public class SqueakingComms {
         int sectorId = extractMessage(message, MESSAGE_TYPE_NUM_BITS, SECTOR_ID_NUM_BITS);
         int locIdx = extractMessage(message, MESSAGE_TYPE_NUM_BITS + SECTOR_ID_NUM_BITS, SECTOR_LOC_IDX_NUM_BITS);
 
-        if(locIdx == EXPLORED_SECTOR_VAL && !Util.sectorIsMarkedExplored(sectorId)) {
+        if(locIdx == EXPLORED_SECTOR_VAL && !MapManager.sectorIsMarkedExplored(sectorId)) {
             // Update that sector as explored.
-            Util.markSectorExplored(sectorId);
+            MapManager.markSectorExplored(sectorId);
             robot.totalNumUnexplored -= 1;
         } else if(locIdx != EXPLORED_SECTOR_VAL) {
             // Update that sector as having a cheese mine.
-            if(!Util.sectorIsMarkedCheeseMine(sectorId)) {
+            if(!MapManager.sectorIsMarkedCheeseMine(sectorId)) {
                 robot.cheeseMineSectors.add(sectorId);
                 robot.totalNumUnexplored -= 1;
             }
-            Util.markSectorCheeseMine(sectorId, locIdx);
+            MapManager.markSectorCheeseMine(sectorId, locIdx);
 
             // If symmetry is confirmed, also update the corresponding sector via symmetry.
             if(robot.confirmedSymmetry != null) {
-                MapLocation originalLoc = Util.getSectorCheeseMineLoc(sectorId);
-                MapLocation symLoc = Util.applySymmetry(originalLoc, robot.confirmedSymmetry);
-                int symSectorId = Util.getSectorIdFromLocation(symLoc);
-                int symSectorLocIdx = Util.getSectorCellIndexFromLocation(symLoc);
+                MapLocation originalLoc = MapManager.getSectorCheeseMineLoc(sectorId);
+                MapLocation symLoc = SymmetryHandler.applySymmetry(originalLoc, robot.confirmedSymmetry);
+                int symSectorId = MapManager.getSectorIdFromLocation(symLoc);
+                int symSectorLocIdx = MapManager.getSectorCellIndexFromLocation(symLoc);
 
-                if(Util.sectorIsMarkedUnexplored(symSectorId)) {
-                    Util.markSectorCheeseMine(symSectorId, symSectorLocIdx);
+                if(MapManager.sectorIsMarkedUnexplored(symSectorId)) {
+                    MapManager.markSectorCheeseMine(symSectorId, symSectorLocIdx);
                     robot.cheeseMineSectors.add(symSectorId);
                     robot.totalNumUnexplored -= 1;
                 }
