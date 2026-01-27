@@ -76,7 +76,7 @@ public class CatManager {
         optimalRelLocsChirality1[Direction.SOUTHWEST.ordinal()] = new MapLocation(0, 2);
     }
 
-    public void updateModes(RobotInfo[] nearbyCats) throws GameActionException {
+    public void updateModes() throws GameActionException {
         if(chasingCat != null && chasingCat.catInfo != null && rc.canSenseRobot(chasingCat.catInfo.getID())) {
             RobotInfo newInfo = rc.senseRobot(chasingCat.catInfo.getID());
             if(newInfo.getLocation().equals(chasingCat.catInfo.getLocation()) && !newInfo.getDirection().equals(chasingCat.catInfo.getDirection())) {
@@ -101,7 +101,7 @@ public class CatManager {
         }
 
         // Run away from cats logic.
-        for(RobotInfo cat: nearbyCats){
+        for(RobotInfo cat: BratVisionManager.nearbyCats){
             if(cat == null) {
                 break;
             }
@@ -152,7 +152,7 @@ public class CatManager {
         }
 
         if(brat.mode != Mode.CHASING_CAT) {
-            for(RobotInfo cat : nearbyCats){
+            for(RobotInfo cat : BratVisionManager.nearbyCats){
                 if(cat == null) {
                     break;
                 }
@@ -192,7 +192,7 @@ public class CatManager {
 
         // Chase cats logic.
         if(brat.mode == Mode.EXPLORING || brat.mode == Mode.MINING || brat.mode == Mode.CHASING_CAT) {
-            for(RobotInfo cat : nearbyCats) {
+            for(RobotInfo cat : BratVisionManager.nearbyCats) {
                 if(cat == null) {
                     break;
                 }
@@ -218,7 +218,7 @@ public class CatManager {
             }
         }
 
-        for(RobotInfo cat : nearbyCats) {
+        for(RobotInfo cat : BratVisionManager.nearbyCats) {
             if(cat == null) {
                 break;
             }
@@ -536,7 +536,7 @@ public boolean shouldChaseCat(RobotInfo cat) throws GameActionException {
     if (shouldIgnoreCat(cat.getID())) return false;
 
     // If we are already in immediate danger from enemies, do not chase cats.
-    if (brat.enemies > 0) return false;
+    if (BratVisionManager.enemies > 0) return false;
 
     // High-cheese carriers should avoid cat chasing; prioritize deposit/econ.
     int raw = rc.getRawCheese();

@@ -123,7 +123,7 @@ public class Util {
     public static void logError(String str) {
         // Util.log(str);
         System.out.println(str);
-        rc.resign();
+        // rc.resign();
     }
 
     public static Direction[] closeDirections(Direction dir) {

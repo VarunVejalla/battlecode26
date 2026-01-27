@@ -151,7 +151,7 @@ public class CombatSqueaking {
     }
 
     private int localEnemyBucket() {
-        int e = brat.enemies;
+        int e = BratVisionManager.enemies;
         if (e <= 0) return 0;
         if (e == 1) return 1;
         if (e == 2) return 2;
@@ -190,8 +190,8 @@ public class CombatSqueaking {
         if (brat.targetCheeseMine == null) return 0;
         int d = Util.minMovesToReach(brat.myLoc, brat.targetCheeseMine);
         if (d > 3) return 0;
-        int f = brat.friendlies;
-        int e = brat.enemies;
+        int f = BratVisionManager.friendlies;
+        int e = BratVisionManager.enemies;
         if (e == 0 && f > 0) return 1;
         if (e > 0 && f > 0) return 2;
         if (e > 0 && f == 0) return 3;
@@ -206,8 +206,8 @@ public class CombatSqueaking {
 
     private int computeNeedScore(int mineState) {
         // Rough, bytecode-light need. Higher when outnumbered, low hp, or mine is important.
-        int e = brat.enemies;
-        int f = brat.friendlies + 1; // include self
+        int e = BratVisionManager.enemies;
+        int f = BratVisionManager.friendlies + 1; // include self
         int hpB = hpBucket(); // 0..9
         int hpPenalty = (hpB <= 3 ? 2 : (hpB <= 5 ? 1 : 0));
         int diff = e - f;
@@ -253,7 +253,7 @@ public class CombatSqueaking {
         int rawCheese = rc.getRawCheese();
         int mineState = computeMineStateLocal();
 
-        if (brat.enemies > 0) {
+        if (BratVisionManager.enemies > 0) {
             sendContact(rawCheese, mineState);
         } else {
             sendStatus(rawCheese);
@@ -266,7 +266,7 @@ public class CombatSqueaking {
         int cheeseB = cheeseBucket(rawCheese);
         int role = roleFlags();
         int commit = canCommit(rawCheese) ? 1 : 0;
-        int engaged = (brat.enemies > 0) ? 1 : 0;
+        int engaged = (BratVisionManager.enemies > 0) ? 1 : 0;
         int faceDir = Util.directionToInt(rc.getDirection());
         int moveDir = Util.directionToInt(lastMoveDir);
         int enemyB = localEnemyBucket();
@@ -282,7 +282,7 @@ public class CombatSqueaking {
         // Pick focus enemy: prefer adjacent, else nearest.
         RobotInfo focus = null;
         int bestDist = 999;
-        for (RobotInfo r : brat.nearbyEnemies) {
+        for (RobotInfo r : BratVisionManager.nearbyEnemies) {
             if (r == null) break;
             int d = Util.minMovesToReach(brat.myLoc, r.getLocation());
             if (d < bestDist) { bestDist = d; focus = r; }
@@ -303,8 +303,8 @@ public class CombatSqueaking {
         }
         int dirCode = Util.directionToInt(dir);
         int need = computeNeedScore(mineState);
-        int enemyCntB = brat.enemies <= 0 ? 0 : (brat.enemies == 1 ? 1 : (brat.enemies == 2 ? 2 : 3));
-        int friendlyCntB = brat.friendlies <= 0 ? 0 : (brat.friendlies == 1 ? 1 : (brat.friendlies == 2 ? 2 : 3));
+        int enemyCntB = BratVisionManager.enemies <= 0 ? 0 : (BratVisionManager.enemies == 1 ? 1 : (BratVisionManager.enemies == 2 ? 2 : 3));
+        int friendlyCntB = BratVisionManager.friendlies <= 0 ? 0 : (BratVisionManager.friendlies == 1 ? 1 : (BratVisionManager.friendlies == 2 ? 2 : 3));
         int senderCheeseHigh = (rawCheese >= Constants.COMBAT_CHEESE_MED) ? 1 : 0;
 
         // responder cap: base on enemy bucket + mine importance, but never exceed 3.

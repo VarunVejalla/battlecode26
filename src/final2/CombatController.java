@@ -254,8 +254,8 @@ public class CombatController {
         RobotInfo bestTarget = null;
         int bestScore = Integer.MAX_VALUE;
 
-        for (int i = 0; i < brat.enemies; i++) {
-            RobotInfo e = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.enemies; i++) {
+            RobotInfo e = BratVisionManager.nearbyEnemies[i];
             if (e == null) break;
             if (e.getType() != UnitType.BABY_RAT) continue;
 
@@ -330,9 +330,9 @@ public class CombatController {
         int[] hits = new int[10];
         if (isOurTeam) {
             hits[(rc.getHealth()-1)/10] += 1;
-            visibleTeam = brat.nearbyFriendlies;
+            visibleTeam = BratVisionManager.nearbyFriendlies;
         } else {
-            visibleTeam = brat.nearbyEnemies;
+            visibleTeam = BratVisionManager.nearbyEnemies;
         }
         
         for (RobotInfo ri : visibleTeam) {
@@ -347,7 +347,7 @@ public class CombatController {
     }
 
     public boolean inLosingFight() {
-        if (brat.enemies <= 0) {
+        if (BratVisionManager.enemies <= 0) {
             return false;
         }
         
@@ -364,13 +364,13 @@ public class CombatController {
         int remHitsF = (kF+1) * cF[kF];
         int remHitsE = (kE+1) * cE[kE];
 
-        int friens = brat.friendlies+1;
-        int ens = brat.enemies;
+        int friens = BratVisionManager.friendlies + 1;
+        int ens = BratVisionManager.enemies;
 
         while(true) {
             if (friens <= 0) {
                 return true;
-            } else if (brat.enemies <= 0) {
+            } else if (BratVisionManager.enemies <= 0) {
                 return false;
             }
             int rateF = friens;
@@ -401,8 +401,8 @@ public class CombatController {
             }
 
             if (remHitsE == 0) {
-                brat.enemies -= cE[kE];
-                if (brat.enemies <= 0) {
+                BratVisionManager.enemies -= cE[kE];
+                if (BratVisionManager.enemies <= 0) {
                     return false;
                 }
                 kE += 1;
@@ -425,9 +425,9 @@ public class CombatController {
         if (rc.senseNearbyRobots(8,brat.oppTeam).length == 0) {
             return false;
         }
-        if (brat.friendlyKratNearby) {// || rc.getHealth() <= 10) {
+        if (BratVisionManager.friendlyKratNearby) {// || rc.getHealth() <= 10) {
             return true;
-        } else if (brat.enemyKratNearby) {
+        } else if (BratVisionManager.enemyKratNearby) {
             if (rc.getRawCheese() >= 30 || !Util.kratNeedsCheese()) {
                 return true;
             }
@@ -608,7 +608,7 @@ public class CombatController {
 
             // Do not turn needlessly if we already have a visible adjacent attack.
             boolean hasVisibleAdjAttack = false;
-            for (RobotInfo e : brat.nearbyEnemies) {
+            for (RobotInfo e : BratVisionManager.nearbyEnemies) {
                 if (e == null) break;
                 if (e.getType() != UnitType.BABY_RAT) continue;
                 if (brat.myLoc.distanceSquaredTo(e.getLocation()) <= 2) {
@@ -634,7 +634,7 @@ public class CombatController {
         }
 
         // --- General facing: keep vision on enemies when possible ---
-        if (brat.enemies > 0) {
+        if (BratVisionManager.enemies > 0) {
             tryTurnTowardEnemies(cs);
         }
 
@@ -657,7 +657,7 @@ public class CombatController {
         int enemyX = 0;
         int enemyY = 0;
 
-        for(RobotInfo info : brat.nearbyEnemies) {
+        for(RobotInfo info : BratVisionManager.nearbyEnemies) {
             if (info == null) {
                 break;
             }
@@ -701,7 +701,7 @@ public class CombatController {
         // --- Value-based trapping ---
         // Compute whether placing a trap (possibly after a single step) increases expected net value.
         // This replaces older hard-coded trap heuristics.
-        if (brat.enemies > 0) {
+        if (BratVisionManager.enemies > 0) {
             // Immediate trap opportunity (including "deny cheese" when likely dying).
             if (rc.isActionReady()) {
                 if (tryValueTrapAndMaybeRetreat()) {
@@ -717,9 +717,9 @@ public class CombatController {
             }
         }
 
-        if (brat.enemies > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
-            enemyX /= brat.enemies;
-            enemyY /= brat.enemies;
+        if (BratVisionManager.enemies > 0 && rc.isActionReady() && trappingAllowedForAttacking()) {
+            enemyX /= BratVisionManager.enemies;
+            enemyY /= BratVisionManager.enemies;
             Direction[] trapBuilding = Util.closeDirections(brat.myLoc.directionTo(new MapLocation(enemyX, enemyY)));
             MapLocation trapLoc;
             for (Direction dir : trapBuilding) {
@@ -741,7 +741,7 @@ public class CombatController {
             MapLocation bestBratToAttack = null;
             int bestBratHealth = Integer.MAX_VALUE;
             MotionPlan bestBratMotionPlan = null;
-            for(RobotInfo info : brat.nearbyEnemies) {
+            for(RobotInfo info : BratVisionManager.nearbyEnemies) {
                 if (info == null) {
                     break;
                 }
@@ -770,17 +770,17 @@ public class CombatController {
         // If enemies are visible but all are still "far" (>=3 moves), we still need to take space
         // when the situation is favorable (otherwise we standoff and lose mines / initiative).
         // Only do this if we have NOT used our action yet (no attack/throw/ratnap/trap this round).
-        if (brat.enemies > 0 && rc.isActionReady() && rc.isMovementReady()) {
+        if (BratVisionManager.enemies > 0 && rc.isActionReady() && rc.isMovementReady()) {
             if (tryApproachDistantEnemy(cs)) {
                 return true;
             }
         }
 
-        if (rc.isActionReady() && brat.cats > 0) {
+        if (rc.isActionReady() && BratVisionManager.cats > 0) {
             // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
             MapLocation bestCatToAttack = null;
             int bestCatHealth = Integer.MAX_VALUE;
-            for(RobotInfo info : brat.nearbyCats) {
+            for(RobotInfo info : BratVisionManager.nearbyCats) {
                 if (info == null) {
                     break;
                 } else if(info.getHealth() < bestCatHealth && rc.canAttack(bestCatToAttack)){
@@ -813,7 +813,7 @@ public class CombatController {
         int bestMoves = Integer.MAX_VALUE;
         boolean targetIsKing = false;
 
-        for (RobotInfo e : brat.nearbyEnemies) {
+        for (RobotInfo e : BratVisionManager.nearbyEnemies) {
             if (e == null) break;
             MapLocation el = e.getLocation();
             int mv = Util.minMovesToReach(brat.myLoc, el);
@@ -831,9 +831,9 @@ public class CombatController {
         int mineHint = (cs != null) ? cs.mineStateHint() : 0;
 
         // Credible support: visible friendlies + nearby STATUS commit pings.
-        int support = brat.friendlies + 1; // include self
+        int support = BratVisionManager.friendlies + 1; // include self
         if (cs != null) support += cs.committedSupportCount();
-        int enemyCnt = brat.enemies;
+        int enemyCnt = BratVisionManager.enemies;
 
         // Carrying cheese increases risk (dying gives enemy cheese). Be conservative.
         boolean cheeseHigh = rawCheese >= Constants.COMBAT_CHEESE_HIGH;
@@ -1153,7 +1153,7 @@ public class CombatController {
      */
     private boolean tryValueTrapAndMaybeRetreat() throws GameActionException {
         if (!rc.isActionReady()) return false;
-        if (brat.enemies <= 0) return false;
+        if (BratVisionManager.enemies <= 0) return false;
 
         final int trapCost = Constants.RAT_TRAP_COST;
         if (rc.getAllCheese() < trapCost) return false;
@@ -1206,7 +1206,7 @@ public class CombatController {
      */
     private boolean tryMoveThenValueTrap() throws GameActionException {
         if (!rc.isActionReady() || !rc.isMovementReady()) return false;
-        if (brat.enemies <= 0) return false;
+        if (BratVisionManager.enemies <= 0) return false;
 
         int closestMoves = getClosestEnemyMoves();
         if (closestMoves <= 2) return false; // we already have direct micro / trap options
@@ -1234,8 +1234,8 @@ public class CombatController {
 
     private int getClosestEnemyMoves() {
         int best = Constants.INF;
-        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-            RobotInfo ri = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
+            RobotInfo ri = BratVisionManager.nearbyEnemies[i];
             if (ri == null) break;
             if (ri.getType() != UnitType.BABY_RAT && ri.getType() != UnitType.RAT_KING) continue;
             int mv = Util.minMovesToReach(brat.myLoc, ri.getLocation());
@@ -1250,8 +1250,8 @@ public class CombatController {
         // Heuristic: advance toward the closest enemy, but if adjacent cheese exists in a forward-ish direction, bias that.
         RobotInfo closest = null;
         int best = Constants.INF;
-        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-            RobotInfo ri = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
+            RobotInfo ri = BratVisionManager.nearbyEnemies[i];
             if (ri == null) break;
             int mv = Util.minMovesToReach(brat.myLoc, ri.getLocation());
             if (mv < best) { best = mv; closest = ri; }
@@ -1294,19 +1294,19 @@ public class CombatController {
         if (hp <= Constants.TRAP_RETREAT_HP) return true;
         // If we're outnumbered adjacent-ish, prefer disengaging after spending cheese.
         int nearEnemy = 0;
-        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-            RobotInfo ri = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
+            RobotInfo ri = BratVisionManager.nearbyEnemies[i];
             if (ri == null) break;
             if (Util.minMovesToReach(brat.myLoc, ri.getLocation()) <= 2) nearEnemy++;
         }
-        return nearEnemy >= 2 && brat.friendlies == 0;
+        return nearEnemy >= 2 && BratVisionManager.friendlies == 0;
     }
 
     private Direction retreatDirFromEnemies() {
         // Move away from the centroid of nearby enemies, but keep it simple.
         int ex = 0, ey = 0, cnt = 0;
-        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-            RobotInfo ri = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
+            RobotInfo ri = BratVisionManager.nearbyEnemies[i];
             if (ri == null) break;
             MapLocation l = ri.getLocation();
             ex += l.x; ey += l.y; cnt++;
@@ -1329,15 +1329,15 @@ public class CombatController {
 
         // Estimate probability we die soon (used for cheese denial value).
         boolean likelyDieSoon = (myHp <= Constants.TRAP_DENY_HP)
-                && (brat.enemies >= Constants.TRAP_DENY_MIN_ENEMIES)
-                && (brat.friendlies == 0);
+                && (BratVisionManager.enemies >= Constants.TRAP_DENY_MIN_ENEMIES)
+                && (BratVisionManager.friendlies == 0);
 
         double enemyDamageValue = 0.0;
         double enemyCheeseSwing = 0.0;
 
         // Expected value from damaging enemies.
-        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-            RobotInfo e = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
+            RobotInfo e = BratVisionManager.nearbyEnemies[i];
             if (e == null) break;
             if (e.getType() != UnitType.BABY_RAT && e.getType() != UnitType.RAT_KING) continue;
 
@@ -1358,8 +1358,8 @@ public class CombatController {
 
         // Bonus for multi-enemy trigger potential.
         int near = 0;
-        for (int i = 0; i < brat.nearbyEnemies.length; i++) {
-            RobotInfo e = brat.nearbyEnemies[i];
+        for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
+            RobotInfo e = BratVisionManager.nearbyEnemies[i];
             if (e == null) break;
             int mv = Util.minMovesToReach(e.getLocation(), trapLoc);
             if (mv <= 2) near++;
@@ -1391,14 +1391,14 @@ public class CombatController {
      * Lightweight: turns only when we are clearly facing away from the nearest enemy.
      */
     private void tryTurnTowardEnemies(CombatSqueaking cs) throws GameActionException {
-        if (brat.enemies <= 0) return;
+        if (BratVisionManager.enemies <= 0) return;
 
         // Do not override a confirmed adjacent focus hint.
         if (cs != null && cs.shouldUseLocalFocusOverride() && cs.focusDistBucket() == 0) return;
 
         MapLocation closest = null;
         int best = Integer.MAX_VALUE;
-        for (RobotInfo e : brat.nearbyEnemies) {
+        for (RobotInfo e : BratVisionManager.nearbyEnemies) {
             if (e == null) break;
             int mv = Util.minMovesToReach(brat.myLoc, e.getLocation());
             if (mv < best) { best = mv; closest = e.getLocation(); }
