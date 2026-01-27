@@ -88,13 +88,6 @@ public class KeyInfoHandler {
         // Util.addToIndicatorString("Number of incoming squeaks: " + incomingSqueaks.length);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
-            // Util.addToIndicatorString("ID: " + msg.getSenderID());
-            // // Util.log("Msg: " + msg);
-            if(!brat.squeakingComms.verifyMessage(message)) {
-                // Util.log("INVALID MESSAGE??");
-                continue;
-            }
-            message = brat.squeakingComms.removeSqueakCode(message);
             switch(brat.squeakingComms.getSqueakType(message)) {
                 case SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE:
                 case SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE:

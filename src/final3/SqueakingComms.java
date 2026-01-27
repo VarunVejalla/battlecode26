@@ -25,10 +25,8 @@ public class SqueakingComms {
     static final int EXPLORED_SECTOR_VAL = (1 << SECTOR_LOC_IDX_NUM_BITS) - 1; // All bits 1s for loc idx indicates explored sector with no cheese mine.
     // Assignment constants.
     static final int BRAT_ASSIGNMENT_NUM_BITS = 1; // Change this if we add more assignments.
-    static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS + Constants.CODE_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
+    static final int BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS = 32 - (MESSAGE_TYPE_NUM_BITS + BRAT_ASSIGNMENT_NUM_BITS + SECTOR_ID_NUM_BITS); // Remaining bits after, added 1 for buffer lmao. Shld be ~12.
     static final int BRAT_ASSIGNMENT_ROBOT_ID_MOD = 1 << (BRAT_ASSIGNMENT_ROBOT_ID_NUM_BITS - 1);
-
-    static int SQUEAK_CODE;
 
     static RobotController rc;
     static Robot robot;
@@ -36,11 +34,6 @@ public class SqueakingComms {
     public SqueakingComms(RobotController rc, Robot robot) {
         this.rc = rc;
         this.robot = robot;
-        if (rc.getTeam() == Team.A) {
-            SQUEAK_CODE = Constants.A_CODE;
-        } else {
-            SQUEAK_CODE = Constants.B_CODE;
-        }
     }
 
     /* SQUEAKING FUNCTIONS (10 bits) */
@@ -228,26 +221,7 @@ public class SqueakingComms {
 
     public boolean squeakEncoded(int message) {
         rc.squeak(message);
+        robot.squeakedThisTurn = true;
         return true;
-
-        // if (message < (1 << (32-Constants.CODE_BITS))) {
-        //     message = shiftMessage(message, Constants.CODE_BITS);
-        //     message |= SQUEAK_CODE;
-        //     rc.squeak(message);
-        //     if (robot != null) robot.squeakedThisTurn = true;
-        //     return true;
-        // }
-        // Util.logError("Failed to squeak encoded message: " + message);
-        // return false;
-    }
-
-    public boolean verifyMessage(int received) {
-        return true;
-        // return (received & SQUEAK_CODE) == SQUEAK_CODE;
-    }
-
-    public int removeSqueakCode(int received) {
-        return received;
-        // return received >> Constants.CODE_BITS;
     }
 }

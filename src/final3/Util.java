@@ -243,6 +243,22 @@ public class Util {
         return (rc.getGlobalCheese() < 2*(2000-rc.getRoundNum())/4);
     }
 
+    public static Direction[] adjacentVisibleDirections(Direction dir) {
+        // dir is the direction you are facing
+        // first direction will be the facing direction. no guarantees about the other two
+        switch (dir) {
+            case NORTH: return new Direction[]{Direction.NORTH, Direction.NORTHEAST, Direction.NORTHWEST};
+            case NORTHEAST: return new Direction[]{Direction.NORTHEAST, Direction.NORTH, Direction.EAST};
+            case EAST: return new Direction[]{Direction.EAST, Direction.NORTHEAST, Direction.SOUTHEAST};
+            case SOUTHEAST: return new Direction[]{Direction.SOUTHEAST, Direction.EAST, Direction.SOUTH};
+            case SOUTH: return new Direction[]{Direction.SOUTH, Direction.SOUTHEAST, Direction.SOUTHWEST};
+            case SOUTHWEST: return new Direction[]{Direction.SOUTHWEST, Direction.SOUTH, Direction.WEST};
+            case WEST: return new Direction[]{Direction.WEST, Direction.SOUTHWEST, Direction.NORTHWEST};
+            case NORTHWEST: return new Direction[]{Direction.NORTHWEST, Direction.NORTH, Direction.WEST};
+            default: return null;
+        }
+    }
+
 
 
 }

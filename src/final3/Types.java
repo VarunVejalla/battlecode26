@@ -8,6 +8,27 @@ enum SymmetryType {
     ROTATIONAL
 }
 
+enum Mode {
+    EXPLORING,
+    MINING,
+    RETURNING,
+    RUN_AWAY_FROM_CAT,
+    WAITING_FOR_ASSIGNMENT,
+    CHASING_CAT
+}
+
+enum Carrying {
+    NONE,
+    FRIENDLY, // if we ever decide to pick up our own rats lol
+    ENEMY
+}
+
+enum LocationType {
+    EXPLORE,
+    CHEESE_MINE,
+    FRIENDLY_KRAT
+}
+
 class LocalMapInfo {
     MapInfo mapInfo;
     int symInfo;

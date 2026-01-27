@@ -300,10 +300,6 @@ public class Krat extends Robot{
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
-            if(!squeakingComms.verifyMessage(message)) {
-                continue;
-            }
-            message = squeakingComms.removeSqueakCode(message);
             switch(squeakingComms.getSqueakType(message)) {
                 case SqueakingComms.SYMMETRY_MESSAGE_TYPE:
                     squeakingComms.processSymmetryInfo(message);
@@ -544,6 +540,7 @@ public class Krat extends Robot{
             num_threats+=danger_cat;
             agg_x+=(cat.getLocation().x * danger_cat);
             agg_y+=(cat.getLocation().y * danger_cat);
+
         }
         for(RobotInfo enemy : nearbyEnemies){
             num_threats+=danger_rat;

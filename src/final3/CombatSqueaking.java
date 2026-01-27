@@ -63,10 +63,7 @@ public class CombatSqueaking {
         if (msgs == null || msgs.length == 0) return;
 
         for (Message m : msgs) {
-            int raw = m.getBytes();
-            if (!brat.squeakingComms.verifyMessage(raw)) continue;
-
-            int msg = brat.squeakingComms.removeSqueakCode(raw);
+            int msg = m.getBytes();
             int type = brat.squeakingComms.getSqueakType(msg);
             MapLocation sender = m.getSource();
             if (sender == null) continue;

@@ -2,27 +2,6 @@ package final3;
 
 import battlecode.common.*;
 
-enum Mode {
-    EXPLORING,
-    MINING,
-    RETURNING,
-    RUN_AWAY_FROM_CAT,
-    WAITING_FOR_ASSIGNMENT,
-    CHASING_CAT
-}
-
-enum Carrying {
-    NONE,
-    FRIENDLY, // if we ever decide to pick up our own rats lol
-    ENEMY
-}
-
-enum LocationType {
-    EXPLORE,
-    CHEESE_MINE,
-    FRIENDLY_KRAT
-}
-
 public class Brat extends Robot {
     int explorationStartRound = -1;
 
@@ -215,10 +194,6 @@ public class Brat extends Robot {
         Message[] incomingSqueaks = rc.readSqueaks(-1);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
-            if(!squeakingComms.verifyMessage(message)) {
-                continue;
-            }
-            message = squeakingComms.removeSqueakCode(message);
             switch(squeakingComms.getSqueakType(message)) {
                 case SqueakingComms.ASSIGNMENT_RESPONSE_MESSAGE_TYPE:
                     int[] response = squeakingComms.processAssignmentResponse(message);
