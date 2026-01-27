@@ -543,7 +543,7 @@ public boolean shouldChaseCat(RobotInfo cat) throws GameActionException {
     if (raw >= Constants.CAT_CHASE_RAW_CHEESE_MAX) return false;
 
     // Do not abandon depositing / returning info for cat chasing.
-    if (brat.mode == Mode.DEPOSITING || brat.mode == Mode.RETURNING_WITH_INFO) return false;
+    if (brat.mode == Mode.RETURNING) return false;
 
     // Mining is generally higher priority than cat chasing unless cat is nearby and safe.
     int dist = Util.minMovesToReach(brat.myLoc, cat.getLocation());

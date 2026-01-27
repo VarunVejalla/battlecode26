@@ -161,13 +161,13 @@ public class CombatSqueaking {
     private int roleFlags() {
         // 0 normal, 1 mining, 2 depositing/returning, 3 exploring
         if (brat.mode == Mode.MINING) return 1;
-        if (brat.mode == Mode.DEPOSITING || brat.mode == Mode.RETURNING_WITH_INFO) return 2;
+        if (brat.mode == Mode.RETURNING) return 2;
         if (brat.mode == Mode.EXPLORING) return 3;
         return 0;
     }
 
     private boolean canCommit(int rawCheese) {
-        if (brat.mode == Mode.DEPOSITING || brat.mode == Mode.RETURNING_WITH_INFO) return false;
+        if (brat.mode == Mode.RETURNING) return false;
         // Do not treat "MINING mode" as a blanket no-commit state.
         // Reticence should be driven primarily by economic risk (raw cheese).
         // Only the *active miner* (sitting on the mine center) should be reluctant

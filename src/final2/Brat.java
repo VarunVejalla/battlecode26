@@ -5,9 +5,7 @@ import battlecode.common.*;
 enum Mode {
     EXPLORING,
     MINING,
-    ATTACKING_RAT,
-    DEPOSITING,
-    RETURNING_WITH_INFO,
+    RETURNING,
     RUN_AWAY_FROM_CAT,
     WAITING_FOR_ASSIGNMENT,
     CHASING_CAT
@@ -33,13 +31,14 @@ public class Brat extends Robot {
     Mode mode;
     int lastRequestSentRound;
 
-    MapLocation[] targetLocations = new MapLocation[10];
-    LocationType[] targetLocTypes = new LocationType[10];
-
     int targetPointer = 0;
 
+    MapLocation targetReturnLoc = null;
+    MapLocation targetExplorationLoc = null;
     MapLocation targetCheeseMine = null;
     MapLocation closestCheese;
+
+    LocationType[] targetLocTypes = new LocationType[10];
     
     boolean friendlyKratNearby;
     boolean enemyKratNearby;
@@ -154,7 +153,7 @@ public class Brat extends Robot {
                             possibleSymmetries[0] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(0);
                             adjustKratTarget();
-                            mode = Mode.RETURNING_WITH_INFO;
+                            mode = Mode.RETURNING;
                         }
                     }
                 }
@@ -168,7 +167,7 @@ public class Brat extends Robot {
                             possibleSymmetries[1] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(1);
                             adjustKratTarget();
-                            mode = Mode.RETURNING_WITH_INFO;
+                            mode = Mode.RETURNING;
                         }
                     }
                 }
@@ -182,7 +181,7 @@ public class Brat extends Robot {
                             possibleSymmetries[2] = null;
                             keyInfoHandler.addNewInvalidSymmetryInfo(2);
                             adjustKratTarget();
-                            mode = Mode.RETURNING_WITH_INFO;
+                            mode = Mode.RETURNING;
                         }
                     }
                 }
@@ -196,7 +195,7 @@ public class Brat extends Robot {
                     MapManager.markSectorCheeseMine(sectorId, sectorLocIdx);
                     // Util.addToIndicatorString("Found new cheesemine: " + sectorId + ", " + sectorLocIdx);
                     adjustKratTarget();
-                    mode = Mode.RETURNING_WITH_INFO;
+                    mode = Mode.RETURNING;
                 }
             }
 
@@ -266,8 +265,8 @@ public class Brat extends Robot {
         }
 
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
-            mode = Mode.DEPOSITING;
-            targetLocation = null;
+            mode = Mode.RETURNING;
+            adjustKratTarget();
         }
         else if (bestCheese != null) {
             nav.goTo(bestCheese, NavigationMode.BUGNAV);
@@ -332,25 +331,25 @@ public class Brat extends Robot {
         }
     }
 
-    public void runDepositingLogic() throws GameActionException {
-        adjustKratTarget();
-        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
-        tryDeposit();
-        if(rc.getRawCheese() == 0) {
-            if(keyInfoHandler.hasNewImportantInfo(targetLocation)) {
-                mode = Mode.RETURNING_WITH_INFO;
-                // Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
-            } else {
-                mode = Mode.EXPLORING;
-                popLocation();
+    // public void runDepositingLogic() throws GameActionException {
+    //     adjustKratTarget();
+    //     this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+    //     tryDeposit();
+    //     if(rc.getRawCheese() == 0) {
+    //         if(keyInfoHandler.hasNewImportantInfo(targetLocation)) {
+    //             mode = Mode.RETURNING_WITH_INFO;
+    //             // Util.addToIndicatorString("DEPOSITED, RET WITH INFO");
+    //         } else {
+    //             mode = Mode.EXPLORING;
+    //             popLocation();
 
-                // TODO: should this be here?
-                if(targetLocationType == LocationType.CHEESE_MINE) {
-                    mode = Mode.MINING;
-                }
-            }
-        }
-    }
+    //             // TODO: should this be here?
+    //             if(targetLocationType == LocationType.CHEESE_MINE) {
+    //                 mode = Mode.MINING;
+    //             }
+    //         }
+    //     }
+    // }
 
     public void doneReturningWithInfo() {
         mode = Mode.EXPLORING;
@@ -361,10 +360,12 @@ public class Brat extends Robot {
         keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
     }
     
-    public void runReturningWithInfoLogic() throws GameActionException {
+    public void runReturningLogic() throws GameActionException {
         // If returning with symmetry info but that info is already known, switch back to exploring
+        tryDeposit();
+
         targetLocation = Util.findNearestKrat(targetLocation);
-        if(!keyInfoHandler.hasNewImportantInfo(targetLocation)) {
+        if(rc.getRawCheese() == 0 && !keyInfoHandler.hasNewImportantInfo(targetLocation)) {
             // Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
             doneReturningWithInfo();
             return;
@@ -376,7 +377,7 @@ public class Brat extends Robot {
             keyInfoHandler.squeakNewInfoToKing();
 
             // Indicates that we're done sending symmetry info / sector info
-            if(!keyInfoHandler.hasNewImportantInfo(targetLocation)) {
+            if(rc.getRawCheese() == 0 && !keyInfoHandler.hasNewImportantInfo(targetLocation)) {
                 doneReturningWithInfo();
                 return;
             }
@@ -641,17 +642,25 @@ public class Brat extends Robot {
     public void pushLocation(MapLocation newTarget, LocationType type) {
         // this makes the current target be the top of the stack and makes the arguments the new target
         targetPointer = (targetPointer+1)%10;
-        targetLocations[targetPointer] = targetLocation;
         targetLocTypes[targetPointer] = targetLocationType;
+        switch(type) {
+            case EXPLORE:
+                targetExplorationLoc = newTarget;
+                break;
+            case CHEESE_MINE:
+                targetCheeseMine = newTarget;
+                break;
+            case FRIENDLY_KRAT:
+                targetReturnLoc = newTarget;
+                break;
+        }
         targetLocation = newTarget;
         targetLocationType = type;
     }
 
     public void popLocation() {
         // this makes the new target be the top element of the stack
-        targetLocation = targetLocations[targetPointer];
-        if (targetLocations[targetPointer] == null) {
-            targetLocation = getRandomLocation();
+        if (targetLocTypes[targetPointer] == null) {
             targetLocationType = LocationType.EXPLORE;
         } else {
             targetLocationType = targetLocTypes[targetPointer];
@@ -660,6 +669,18 @@ public class Brat extends Robot {
             targetPointer = 9;
         } else {
             targetPointer = targetPointer-1;
+        }
+
+        switch(targetLocationType) {
+            case EXPLORE:
+                targetLocation = targetExplorationLoc;
+                break;
+            case CHEESE_MINE:
+                targetLocation = targetCheeseMine;
+                break;
+            case FRIENDLY_KRAT:
+                targetLocation = targetReturnLoc;
+                break;
         }
     }
 
@@ -688,10 +709,10 @@ public class Brat extends Robot {
         keyInfoHandler.checkForNewInfo();
         // Util.logBytecode("After check");
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(Util.findNearestKrat(null));
-        if(mode == Mode.RETURNING_WITH_INFO && !weHaveNewImportantInfo) {
+        if(mode == Mode.RETURNING && !weHaveNewImportantInfo && rc.getRawCheese() == 0) {
             doneReturningWithInfo();
         } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
-            mode = Mode.RETURNING_WITH_INFO;
+            mode = Mode.RETURNING;
         }
         // Util.logBytecode("After a bit");
 
@@ -759,8 +780,8 @@ public class Brat extends Robot {
         }
 
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
-            mode = Mode.DEPOSITING;
-            targetLocation = null;
+            mode = Mode.RETURNING;
+            adjustKratTarget();
         }
         if(mode == Mode.CHASING_CAT) {
             catLogic.chaseCat();
@@ -769,14 +790,8 @@ public class Brat extends Robot {
             runMiningLogic();
         }
 
-        if (mode == Mode.DEPOSITING) {
-            runDepositingLogic();
-        }
-
-        // Util.logBytecode("794");
-
-        if(mode == Mode.RETURNING_WITH_INFO) {
-            runReturningWithInfoLogic();
+        if(mode == Mode.RETURNING) {
+            runReturningLogic();
         } else {
             keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
         }
