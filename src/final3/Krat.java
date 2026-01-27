@@ -536,10 +536,23 @@ public class Krat extends Robot{
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
+        MapLocation enemyLoc;
         for(RobotInfo cat : nearbyCats){
+            enemyLoc = cat.getLocation();
             num_threats+=danger_cat;
-            agg_x+=(cat.getLocation().x * danger_cat);
-            agg_y+=(cat.getLocation().y * danger_cat);
+            agg_x+=(enemyLoc.x * danger_cat);
+            agg_y+=(enemyLoc.y * danger_cat);
+
+            Direction dir = myLoc.directionTo(enemyLoc);
+            MapLocation dirtLoc;
+            for (Direction near : Util.adjacentVisibleDirections(dir)) {
+                dirtLoc = myLoc.add(near).add(near);
+                if (rc.canPlaceDirt(dirtLoc)) {
+                    rc.placeDirt(dirtLoc);
+                    break;
+                }
+            }
+
 
         }
         for(RobotInfo enemy : nearbyEnemies){
