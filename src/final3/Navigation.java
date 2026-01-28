@@ -126,6 +126,7 @@ public class Navigation {
         }
     }
 
+    // TODO: Actually use this.
     void runScanningLogic() throws GameActionException {
         if(!rc.canTurn()) return;
 

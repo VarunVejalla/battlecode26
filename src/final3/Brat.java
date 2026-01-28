@@ -590,19 +590,22 @@ public class Brat extends Robot {
         
 
         catLogic.updateModes();
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.RETURNING;
+            adjustKratTarget();
+        }
+
+        Util.addToIndicatorString("Initial mode: " + mode.toString());
 
         if (movedWhileAttacking) return;
 
         if(!rc.isMovementReady()){
             return;
         }
-        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
-            mode = Mode.RETURNING;
-            adjustKratTarget();
-        }
         if(mode == Mode.CHASING_CAT) {
             catLogic.chaseCat();
         }
+
         if (mode == Mode.MINING) {
             runMiningLogic();
         }
@@ -617,6 +620,9 @@ public class Brat extends Robot {
         if(mode == Mode.EXPLORING) {
             runExploringLogic();
         }
+
+        Util.addToIndicatorString("Final mode: " + mode.toString());
+    
         catLogic.pickUpStaleCatTrap();
         catLogic.placeCatTrap();
 

@@ -1,13 +1,6 @@
 package final3;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.GameConstants;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
-import battlecode.common.RobotInfo;
-import battlecode.common.TrapType;
-import battlecode.common.UnitType;
+import battlecode.common.*;
 
 class ChasingCatInfo {
     RobotInfo catInfo;
