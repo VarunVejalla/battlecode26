@@ -1,4 +1,4 @@
-package refactored_final3;
+package oligarchy;
 
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
