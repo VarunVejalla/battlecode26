@@ -436,6 +436,7 @@ public class Krat extends Robot{
                 runAssignmentLogic();
             }
             runMiningLogic();
+            runMovementLogic();
         }
 
         tryPickupAdjacentCheese();
