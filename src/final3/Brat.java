@@ -333,6 +333,7 @@ public class Brat extends Robot {
             }
 
             if (detouringToMine) {
+                Util.addToIndicatorString("DETOURING TO MINE " + detourMineSector);
                 targetLocation = mineCenter;
                 this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
                 return;
@@ -348,6 +349,7 @@ public class Brat extends Robot {
             if (targetLocation != null) {
                 maybeStartMineDetour(targetLocation, now);
                 if (detouringToMine) {
+                    Util.addToIndicatorString("DETOURING TO MINE RETURN?");
                     return;
                 }
             }
@@ -361,7 +363,7 @@ public class Brat extends Robot {
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
 
         Util.addToIndicatorString(targetLocation.toString());
-        if(Constants.DEBUG_MODE) rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
+        rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
         if(rc.canTurn()) {
             // Look around while moving.

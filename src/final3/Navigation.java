@@ -1,5 +1,6 @@
 package final3;
 
+import avoiding_standoff.Bugnav;
 import battlecode.common.*;
 
 enum NavigationMode {
@@ -11,14 +12,16 @@ public class Navigation {
     RobotController rc;
     Robot robot;
 
-    Bugnav bugnav;
+    // Bugnav bugnav;
+    BugnavSolo bugnav;
     boolean allowTurning = true;
     Direction[] defaultDisallowedDirections = new Direction[0];
 
     public Navigation(RobotController rc, Robot robot) {
         this.rc = rc;
         this.robot = robot;
-        bugnav = new Bugnav(rc, robot);
+        // bugnav = new Bugnav(rc, robot);
+        bugnav = new BugnavSolo(robot);
     }
 
     public void resetBugNav() {
@@ -44,7 +47,7 @@ public class Navigation {
         }
     }
 
-     public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
+    public void goTo(MapLocation target, NavigationMode mode) throws GameActionException {
         goTo(target, mode, defaultDisallowedDirections);
     }
 
