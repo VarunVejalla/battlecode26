@@ -1,0 +1,637 @@
+package combat_improve;
+
+import battlecode.common.*;
+
+public class Brat extends Robot {
+    int explorationStartRound = -1;
+
+    MapLocation targetLocation;
+    LocationType targetLocationType;
+    Mode mode;
+    int lastRequestSentRound;
+
+    int targetPointer = 0;
+
+    MapLocation targetReturnLoc = null;
+    MapLocation targetExplorationLoc = null;
+    MapLocation targetCheeseMine = null;
+    MapLocation closestCheese;
+
+    LocationType[] targetLocTypes = new LocationType[10];
+
+    int[] ignoringCheeseMines; // round that we decided to ignore that cheese mine on
+    KeyInfoHandler keyInfoHandler;
+
+    MapLocation bestCheese;
+
+    int[] lastRoundDirectionSeen = new int[9];
+
+    // Simple mine-patrol detour support.
+    boolean detouringToMine = false;
+    int detourMineSector = -1;
+    MapLocation resumeExploreTarget = null;
+
+    static final int LOCAL_MINE_CACHE = 8;
+    int[] localMineSectors = new int[LOCAL_MINE_CACHE];
+    int[] localMineLastCheckedRound = new int[LOCAL_MINE_CACHE];
+    CombatController combat;
+    CombatSqueaking combatSqueaking;
+    CatManager catLogic;
+
+    // 750 bytecode.
+    public Brat(RobotController rc) throws GameActionException {
+        super(rc);
+        // mode = Mode.EXPLORING;
+        mode = Mode.WAITING_FOR_ASSIGNMENT;
+        ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
+        keyInfoHandler = new KeyInfoHandler(this);
+        lastRequestSentRound = rc.getRoundNum();
+        this.combat = new CombatController(this);
+        this.catLogic = new CatManager(this);
+        this.combatSqueaking = new CombatSqueaking(this);
+        // Init local mine check cache.
+        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+            localMineSectors[i] = -1;
+            localMineLastCheckedRound[i] = -9999;
+        }
+        BratVisionManager.brat = this;
+        BratVisionManager.rc = rc;
+    }
+
+    // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
+    // Returns true if attacking a rat king.
+
+    // For baby rats: treat "can sense me" as being inside their forward 90° cone (dir, left, right).
+
+    public void updateLocalMap(MapInfo[] nearLocInfos, boolean scanForSymmetry) throws GameActionException {
+        bestCheese = null;
+        int bestCheeseHeuristic = 0;
+        MapInfo mi;
+        LocalMapInfo symMapInfo;
+        MapLocation mapLoc;
+        int mapLocIdx;
+        int feature;
+        int symFeature;
+        boolean is_new_info;
+        combat.traps.numScannedRatTraps = 0;
+        int index;
+        for (int i = 0; i < nearLocInfos.length; i++) {
+            mi = nearLocInfos[i];
+            mapLoc = mi.getMapLocation();
+            mapLocIdx = MapManager.getMapLocationAsInt(mapLoc);
+            LocalMapInfo localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+
+            is_new_info = false;
+            if(localMapInfo == null) {
+                is_new_info = true;
+                localMapInfos.setLocalMapInfo(mapLocIdx, mi, Util.mapInfo2int(mi), 0);
+                localMapInfo = localMapInfos.getLocalMapInfo(mapLocIdx);
+            } else if(localMapInfo.symInfo == -1) {
+                is_new_info = true;
+                localMapInfo.symInfo = Util.mapInfo2int(mi);
+            }
+
+            localMapInfo.mapInfo = mi;
+            feature = localMapInfo.symInfo;
+
+            if(mi.getTrap() == TrapType.CAT_TRAP) {
+                if(localMapInfo.catTrapPlacedRound == -1) {
+                    localMapInfo.catTrapPlacedRound = rc.getRoundNum();
+                }
+            } else {
+                localMapInfo.catTrapPlacedRound = -1;
+            }
+
+            if(mi.getTrap() == TrapType.RAT_TRAP) {
+                combat.traps.scannedRatTraps[combat.traps.numScannedRatTraps++] = mapLoc;
+            }
+
+            if(is_new_info && scanForSymmetry) {
+                if(possibleSymmetries[0] != null) {
+                    index = mapLocIdx - 2 * mapLoc.x + mapWidth - 1;
+                    symMapInfo = localMapInfos.getLocalMapInfo(index);
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            possibleSymmetries[0] = null;
+                            keyInfoHandler.addNewInvalidSymmetryInfo(0);
+                            adjustKratTarget();
+                            mode = Mode.RETURNING;
+                        }
+                    }
+                }
+                if(possibleSymmetries[1] != null) {
+                    index = mapArea - mapLocIdx + 2*mapLoc.x - mapWidth;
+                    symMapInfo = localMapInfos.getLocalMapInfo(index);
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            possibleSymmetries[1] = null;
+                            keyInfoHandler.addNewInvalidSymmetryInfo(1);
+                            adjustKratTarget();
+                            mode = Mode.RETURNING;
+                        }
+                    }
+                }
+                if(possibleSymmetries[2] != null) {
+                    index = mapArea - mapLocIdx - 1;
+                    symMapInfo = localMapInfos.getLocalMapInfo(index);
+                    if(symMapInfo != null) {
+                        symFeature = symMapInfo.symInfo;
+                        if (symFeature != -1 && feature != symFeature) {
+                            possibleSymmetries[2] = null;
+                            keyInfoHandler.addNewInvalidSymmetryInfo(2);
+                            adjustKratTarget();
+                            mode = Mode.RETURNING;
+                        }
+                    }
+                }
+            }
+
+            if(is_new_info && mi.hasCheeseMine()){
+                int sectorId = MapManager.getSectorIdFromLocation(mapLoc);
+                if(MapManager.sectorIsMarkedUnexplored(sectorId)) {
+                    keyInfoHandler.addNewCheeseMine(sectorId);
+                    int sectorLocIdx = MapManager.getSectorCellIndexFromLocation(mapLoc);
+                    MapManager.markSectorCheeseMine(sectorId, sectorLocIdx);
+                    adjustKratTarget();
+                    mode = Mode.RETURNING;
+                }
+            }
+
+            // also want to adjust cheese mine if we already see enough friendlies there
+            if (mi.hasCheeseMine() && shouldGoCheeseMineVisible(mapLoc)) { //targetCheeseMine == null && 
+                Util.addToIndicatorString("FOUND CHEESE MINE AT " + mapLoc);
+                targetCheeseMine = mapLoc;
+                if (mode == Mode.EXPLORING) {
+                    mode = Mode.MINING;
+                    pushLocation(targetCheeseMine, LocationType.CHEESE_MINE);
+                }
+            } else if(mi.hasCheeseMine()) {
+                Util.addToIndicatorString("IGNORING CHEESE MINE " + mapLoc);
+            }
+            if(mi.getCheeseAmount() == 0){
+                continue;
+            }
+            int minMoves =  Util.minMovesToReach(myLoc, mapLoc);
+            int cheeseHeuristic = (minMoves == 0) ? 100000 : mi.getCheeseAmount() / minMoves;
+            if (cheeseHeuristic > bestCheeseHeuristic || (cheeseHeuristic == bestCheeseHeuristic)) {
+                bestCheese = mapLoc;
+                bestCheeseHeuristic = cheeseHeuristic;
+            }
+        }
+
+        combat.traps.scannedRatTraps[combat.traps.numScannedRatTraps] = null;
+    }
+
+    public void runWaitingForAssignmentLogic() {
+        Message[] incomingSqueaks = rc.readSqueaks(-1);
+        for (Message msg : incomingSqueaks) {
+            int message = msg.getBytes();
+            switch(squeakingComms.getSqueakType(message)) {
+                case SqueakingComms.ASSIGNMENT_RESPONSE_MESSAGE_TYPE:
+                    int[] response = squeakingComms.processAssignmentResponse(message);
+                    if(response != null) {
+                        BratAssignmentType assignmentType = BratAssignmentType.fromCode(response[0]);
+                        int sectorId = response[1];
+                        mode = (assignmentType == BratAssignmentType.MINER) ? Mode.MINING : Mode.EXPLORING;
+                        if(assignmentType == BratAssignmentType.MINER) {
+                            targetLocation = MapManager.getSectorCenter(sectorId);
+                            targetCheeseMine = targetLocation;
+                        } else {
+                            targetLocation = null;
+                        }
+                    }
+                    break;
+            }
+        }
+    }
+
+    public void runMiningLogic() throws GameActionException {
+        // COMBAT-MINING SAFETY GUARD:
+        // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
+        if (BratVisionManager.enemies > 0) {
+            return;
+        }
+
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.RETURNING;
+            adjustKratTarget();
+        }
+        else if (bestCheese != null) {
+            nav.goTo(bestCheese, NavigationMode.BUGNAV);
+        }
+        else if(!shouldGoCheeseMine(MapManager.getSectorIdFromLocation(targetCheeseMine))) {
+            MapLocation closestNewTarget = null;
+            int closestNewTargetDist = Integer.MAX_VALUE;
+            for(int i = 0; i < ignoringCheeseMines.length; i++) {
+                if(MapManager.sectorIsMarkedCheeseMine(i) && shouldGoCheeseMine(i)) {
+                    if(ignoringCheeseMines[i] < closestNewTargetDist) {
+                        closestNewTargetDist = ignoringCheeseMines[i];
+                        closestNewTarget = MapManager.getSectorCheeseMineLoc(i);
+                    }
+                }
+            }
+            if(closestNewTarget == null) {
+                mode = Mode.EXPLORING;
+                popLocation();
+                return;
+            } else {
+                targetCheeseMine = closestNewTarget;
+                targetLocation = closestNewTarget;
+            }
+        }
+        else {
+            if (myLoc.equals(targetCheeseMine)) {
+                if (rc.canTurn()) {
+                    if(Util.isCardinalDirection(rc.getDirection())) {
+                        rc.turn(rc.getDirection().rotateRight());
+                    } else {
+                        rc.turn(rc.getDirection().rotateRight().rotateRight());
+                    }
+                }
+            } else {
+                nav.goTo(targetCheeseMine, NavigationMode.BUGNAV);
+            }
+        }
+    }
+    
+    public void adjustKratTarget() throws GameActionException {
+        if (targetLocationType == LocationType.FRIENDLY_KRAT) {
+            targetLocation = Util.findNearestKrat(targetLocation);
+        } else {
+            pushLocation(Util.findNearestKrat(targetLocation), LocationType.FRIENDLY_KRAT);
+            targetLocationType = LocationType.FRIENDLY_KRAT;
+        }
+    }
+
+    public void tryDeposit() throws GameActionException {
+        for(int i = 0; i < 5; i++) {
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
+            if(kratInfo == null) continue;
+
+            if(rc.canTransferCheese(kratInfo.location, rc.getRawCheese())) {
+                rc.transferCheese(kratInfo.location, rc.getRawCheese());
+                Util.addToIndicatorString("DEPOSITED TO KRAT " + i);
+                return;
+            }
+        }
+    }
+
+    public void doneReturningWithInfo() {
+        mode = Mode.EXPLORING;
+        popLocation();
+        if(targetLocationType == LocationType.CHEESE_MINE) {
+            mode = Mode.MINING;
+        }
+        keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
+    }
+    
+    public void runReturningLogic() throws GameActionException {
+        tryDeposit();
+
+        targetLocation = Util.findNearestKrat(targetLocation);
+        if(rc.getRawCheese() == 0 && !keyInfoHandler.hasNewImportantInfo(targetLocation)) {
+            Util.addToIndicatorString("NO NEW INFO " + targetLocation + ", " + targetLocationType + ", " + mode);
+            doneReturningWithInfo();
+            return;
+        }
+
+        Util.addToIndicatorString("RET TGT: " + targetLocation.toString());
+        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+        if(rc.getLocation().distanceSquaredTo(targetLocation) <= GameConstants.SQUEAK_RADIUS_SQUARED){
+            keyInfoHandler.squeakNewInfoToKing();
+
+            if(rc.getRawCheese() == 0 && !keyInfoHandler.hasNewImportantInfo(targetLocation)) {
+                doneReturningWithInfo();
+                return;
+            }
+        }
+
+        keyInfoHandler.closestToKratWhileReturning = Math.min(keyInfoHandler.closestToKratWhileReturning, Util.minMovesToReach(rc.getLocation(), targetLocation));
+        keyInfoHandler.squeakLeastRecentlySqueakedInfo();
+    }
+
+    public void runExploringLogic() throws GameActionException {
+        final int now = rc.getRoundNum();
+
+        if (detouringToMine && detourMineSector >= 0) {
+            MapLocation mineCenter = MapManager.getSectorCenter(detourMineSector);
+
+            if (rc.canSenseLocation(mineCenter)) {
+                noteLocalMineChecked(detourMineSector, now);
+
+                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
+                boolean claimedByFriendly = (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID());
+
+                if (claimedByFriendly || rc.getLocation().equals(mineCenter)) {
+                    detouringToMine = false;
+                    detourMineSector = -1;
+                    targetLocation = resumeExploreTarget;
+                    resumeExploreTarget = null;
+                }
+            }
+
+            if (detouringToMine) {
+                Util.addToIndicatorString("DETOURING TO MINE " + detourMineSector);
+                targetLocation = mineCenter;
+                this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+                return;
+            }
+        }
+
+        if (targetLocation == null || rc.getLocation().distanceSquaredTo(targetLocation) <= 5 || (rc.getRoundNum() >= explorationStartRound + Constants.NUM_ROUNDS_TO_GIVE_UP_EXPLORATION && explorationStartRound != -1)) {
+            targetLocation = ExplorationManager.getBestTargetLocationToExplore();
+            explorationStartRound = rc.getRoundNum();
+        }
+
+        if (!detouringToMine && now > roundSpawned && targetLocation != null) {
+            if (targetLocation != null) {
+                maybeStartMineDetour(targetLocation, now);
+                if (detouringToMine) {
+                    Util.addToIndicatorString("DETOURING TO MINE RETURN?");
+                    return;
+                }
+            }
+        }
+
+        if(targetLocation == null) {
+            targetLocation = ExplorationManager.getBestTargetLocationToExplore();
+            explorationStartRound = rc.getRoundNum();
+        }
+
+        this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
+
+        Util.addToIndicatorString(targetLocation.toString());
+        rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
+
+        if(rc.canTurn()) {
+            // Look around while moving.
+            Direction leftDir = rc.getDirection().rotateLeft().rotateLeft();
+            Direction rightDir = rc.getDirection().rotateRight().rotateRight();
+            if(lastRoundDirectionSeen[leftDir.ordinal()] < lastRoundDirectionSeen[rightDir.ordinal()]) {
+                rc.turn(leftDir);
+            } else {
+                rc.turn(rightDir);
+            }
+        }
+
+        lastRoundDirectionSeen[rc.getDirection().ordinal()] = rc.getRoundNum();
+    }
+
+    public void noteLocalMineChecked(int mineSector, int now) {
+        int oldestIdx = 0;
+        int oldestRound = localMineLastCheckedRound[0];
+        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+            if (localMineSectors[i] == mineSector) {
+                localMineLastCheckedRound[i] = now;
+                return;
+            }
+            int r = localMineLastCheckedRound[i];
+            if (r < oldestRound) {
+                oldestRound = r;
+                oldestIdx = i;
+            }
+        }
+        localMineSectors[oldestIdx] = mineSector;
+        localMineLastCheckedRound[oldestIdx] = now;
+    }
+
+    public int localMineAge(int mineSector, int now) {
+        for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
+            if (localMineSectors[i] == mineSector) {
+                return now - localMineLastCheckedRound[i];
+            }
+        }
+        // Unknown mines are treated as very stale.
+        return 9999;
+    }
+
+    public void maybeStartMineDetour(MapLocation exploreTarget, int now) throws GameActionException {
+        int baseDist = Util.minMovesToReach(rc.getLocation(), exploreTarget);
+        if (baseDist < Constants.FAR_TARGET_MIN_MOVES) return;
+
+        int[] mineCandidates = sharedComms.readGuidanceMinePatrolSectors();
+        if (mineCandidates == null || mineCandidates.length == 0) return;
+
+        int bestMine = -1;
+        int bestScore = -999999;
+
+        for (int i = 0; i < mineCandidates.length; i++) {
+            int mineSector = mineCandidates[i];
+            if (mineSector < 0 || mineSector >= numSectors) continue;
+            if (!MapManager.sectorIsMarkedCheeseMine(mineSector)) continue;
+
+            MapLocation mineCenter = MapManager.getSectorCenter(mineSector);
+            int dToMine = Util.minMovesToReach(rc.getLocation(), mineCenter);
+            if (dToMine > Constants.MAX_MINE_MOVES) continue;
+
+            int age = localMineAge(mineSector, now);
+            if (age < Constants.MIN_MINE_AGE) continue;
+
+            int mineToExplore = Util.minMovesToReach(mineCenter, exploreTarget);
+            int detourExtra = dToMine + mineToExplore - baseDist;
+            if (detourExtra > Constants.MAX_DETOUR_EXTRA) continue;
+
+            if (rc.canSenseLocation(mineCenter)) {
+                RobotInfo centerRobot = rc.senseRobotAtLocation(mineCenter);
+                if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
+                    continue;
+                }
+            }
+
+            int score = age * Constants.MINE_AGE_MULTIPLIER - detourExtra * Constants.DETOUR_MULTIPLIER - dToMine * Constants.MINE_DISTANCE_MULTIPLIER;
+            if (score > bestScore) {
+                bestScore = score;
+                bestMine = mineSector;
+            }
+        }
+
+        if (bestMine != -1) {
+            detouringToMine = true;
+            detourMineSector = bestMine;
+            resumeExploreTarget = exploreTarget;
+        }
+    }
+    
+    public boolean shouldGoCheeseMineVisible(MapLocation cheesemine) throws GameActionException {
+        RobotInfo centerRobot = rc.senseRobotAtLocation(cheesemine);
+        int sectorId = MapManager.getSectorIdFromLocation(cheesemine);
+        if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
+            ignoringCheeseMines[sectorId] = rc.getRoundNum();
+            return false;
+        } else if (centerRobot != null && centerRobot.team == Team.NEUTRAL) { // cat!
+            ignoringCheeseMines[sectorId] = rc.getRoundNum();
+            return false;
+        } else if (centerRobot != null && centerRobot.team == oppTeam) {
+            ignoringCheeseMines[sectorId] = 0;
+            int rawCheese = rc.getRawCheese();
+            int support = (combatSqueaking != null) ? combatSqueaking.committedSupportCount() : 0;
+            int localFriends = BratVisionManager.friendlies + 1;
+            int localEnemies = BratVisionManager.enemies;
+            if (rawCheese >= Constants.COMBAT_CHEESE_MED) return false;
+            if (localFriends + support < Constants.COMBAT_MINE_CONTEST_MIN_SUPPORT + 1) return false;
+            if (localEnemies - (localFriends + support) >= Constants.COMBAT_MINE_CONTEST_HARD_LOSE_GAP) return false;
+            return true;
+        }
+
+        return shouldGoCheeseMine(sectorId);
+    }
+    
+    public boolean shouldGoCheeseMine(int sectorId) throws GameActionException {
+        if(ignoringCheeseMines[sectorId] == 0 || (rc.getRoundNum() - ignoringCheeseMines[sectorId] >= Constants.NUM_ROUNDS_TO_IGNORE_CHEESE_MINE)){
+            return true;
+        }
+        return false;
+    }
+    
+    public void pushLocation(MapLocation newTarget, LocationType type) {
+        // this makes the current target be the top of the stack and makes the arguments the new target
+        targetPointer = (targetPointer+1)%10;
+        targetLocTypes[targetPointer] = targetLocationType;
+        switch(type) {
+            case EXPLORE:
+                targetExplorationLoc = newTarget;
+                break;
+            case CHEESE_MINE:
+                targetCheeseMine = newTarget;
+                break;
+            case FRIENDLY_KRAT:
+                targetReturnLoc = newTarget;
+                break;
+        }
+        targetLocation = newTarget;
+        targetLocationType = type;
+    }
+
+    public void popLocation() {
+        // this makes the new target be the top element of the stack
+        if (targetLocTypes[targetPointer] == null) {
+            targetLocationType = LocationType.EXPLORE;
+        } else {
+            targetLocationType = targetLocTypes[targetPointer];
+        }
+        if (targetPointer == 0) {
+            targetPointer = 9;
+        } else {
+            targetPointer = targetPointer-1;
+        }
+
+        switch(targetLocationType) {
+            case EXPLORE:
+                targetLocation = targetExplorationLoc;
+                break;
+            case CHEESE_MINE:
+                targetLocation = targetCheeseMine;
+                break;
+            case FRIENDLY_KRAT:
+                targetLocation = targetReturnLoc;
+                break;
+        }
+    }
+
+    public void tryPickupAdjacentCheese() throws GameActionException {
+        for(Direction dir : Direction.values()) {
+            MapLocation adjLoc = rc.getLocation().add(dir);
+            if(rc.canPickUpCheese(adjLoc)) {
+                rc.pickUpCheese(adjLoc);
+            }
+        }
+    }
+
+    public void run() throws GameActionException {
+        super.run();
+        if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
+            rc.becomeRatKing();
+        }
+
+        // Keep this line, makes it works for some reason WHAT THE HELL
+        keyInfoHandler.checkForNewInfo();
+
+        boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(Util.findNearestKrat(null));
+        if(mode == Mode.RETURNING && !weHaveNewImportantInfo && rc.getRawCheese() == 0) {
+            doneReturningWithInfo();
+        } else if((mode == Mode.EXPLORING || mode == Mode.MINING) && weHaveNewImportantInfo) {
+            mode = Mode.RETURNING;
+        }
+
+        nav.defaultDisallowedDirections = new Direction[0];
+
+        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+            runWaitingForAssignmentLogic();
+        }
+        
+        combat.handleUnseenBabyRatDamage();
+
+        tryPickupAdjacentCheese(); // 250 bytecode
+
+        BratVisionManager.updateNearbyRobots(); // 200 bytecode
+
+        MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+        // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
+        boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null;
+        updateLocalMap(nearLocInfos, scanForSymmetry);
+
+        combatSqueaking.onTurnUpdate();
+
+        boolean movedWhileAttacking = combat.attackLogic();
+        // If we didn't move, attempt a throw plan if we're carrying
+        if(!movedWhileAttacking) {
+            movedWhileAttacking |= combat.throwing.tryThrowCarriedRat();
+        }
+
+        if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
+            targetLocation = Util.findNearestKrat(targetLocation);
+            nav.goTo(targetLocation, NavigationMode.BUGNAV);
+            if(rc.getRoundNum() - lastRequestSentRound > 5) {
+                squeakingComms.sendAssignmentRequest();
+                lastRequestSentRound = rc.getRoundNum();
+            }
+        }
+        
+
+        catLogic.updateModes();
+        if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
+            mode = Mode.RETURNING;
+            adjustKratTarget();
+        }
+
+        Util.addToIndicatorString("Initial mode: " + mode.toString());
+
+        if (movedWhileAttacking) return;
+
+        if(!rc.isMovementReady()){
+            return;
+        }
+        if(mode == Mode.CHASING_CAT) {
+            catLogic.chaseCat();
+        }
+
+        if (mode == Mode.MINING) {
+            runMiningLogic();
+        }
+        if(mode == Mode.RETURNING) {
+            runReturningLogic();
+        } else {
+            keyInfoHandler.closestToKratWhileReturning = Integer.MAX_VALUE;
+        }
+        if(mode == Mode.RUN_AWAY_FROM_CAT){
+            catLogic.runAwayFromCat();
+        }
+        if(mode == Mode.EXPLORING) {
+            runExploringLogic();
+        }
+
+        Util.addToIndicatorString("Final mode: " + mode.toString());
+    
+        catLogic.pickUpStaleCatTrap();
+        catLogic.placeCatTrap();
+
+        // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
+        combatSqueaking.sendBestEffort();
+        
+    }
+
+    
+}
