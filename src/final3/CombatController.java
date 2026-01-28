@@ -587,10 +587,10 @@ public class CombatController {
         int worstBratHealth = 0;
         MapLocation bestBratToRatnap = null;
         // RatnapPlan bestPlan = null;
+        boolean checkCarrying = false; // checks if we can ratnap a rat who is carrying someone else
         MotionPlan bestRatnapPlan = null;
         int enemyX = 0;
         int enemyY = 0;
-
         for(RobotInfo info : BratVisionManager.nearbyEnemies) {
             if (info == null) {
                 break;
@@ -606,12 +606,13 @@ public class CombatController {
                 return true;
             } else if(info.getType() == UnitType.BABY_RAT){
                 // RatnapPlan ratnapPlan = checkPossibleRatNapWithOneStepReposition(info);
-                if(info.getHealth() > worstBratHealth){
+                if(info.getHealth() > worstBratHealth || (info.getCarryingRobot() != null && !checkCarrying)){
                     MotionPlan ratnapPlan = getEnemyAttackPlan(info, true);
                     if(ratnapPlan != null){
                         worstBratHealth = info.getHealth();
                         bestBratToRatnap = info.getLocation();
                         bestRatnapPlan = ratnapPlan;
+                        if(info.getCarryingRobot() != null) checkCarrying = true;
                     }
                 }
             }

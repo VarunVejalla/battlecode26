@@ -92,7 +92,7 @@ public class Constants {
     // ------------------------------------------------------------------
     // Value-based trap scoring
     // ------------------------------------------------------------------
-    static final int RAT_TRAP_COST = 30; // updated game version uses 30 (not 20)
+    static final int RAT_TRAP_COST = 20; // updated game version uses 30 (not 20)
     static final double TRAP_VALUE_MIN_SCORE = 2.5; // minimum net-value score to place a trap
     static final int TRAP_MOVE_THEN_TRAP_MAX_ENEMY_MOVES = 4; // only do move-then-trap when enemies are 3-4 moves away
     static final int TRAP_CHEESE_RESTICENCE_RAW = 18; // if carrying >= this much raw cheese, be more conservative away from mines
