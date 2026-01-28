@@ -324,9 +324,36 @@ public class Brat extends Robot {
                 rc.becomeRatKing();
                 return true;
             }
+            
+            // Mine any dirt you see in the area.
+            // If you didn't turn, turn.
+
+            for(int dx = -1; dx <= 1; dx++) {
+                for(int dy = -1; dy <= 1; dy++) {
+                    MapLocation checkLoc = targetBuildLocation.translate(dx, dy);
+                    if(rc.canRemoveDirt(checkLoc)) {
+                        rc.removeDirt(checkLoc);
+                    }
+                }
+            }
+
+            if(rc.canTurn()) {
+                nav.runScanningLogic();
+            }
+
+            for(int dx = -1; dx <= 1; dx++) {
+                for(int dy = -1; dy <= 1; dy++) {
+                    MapLocation checkLoc = targetBuildLocation.translate(dx, dy);
+                    if(rc.canRemoveDirt(checkLoc)) {
+                        rc.removeDirt(checkLoc);
+                    }
+                }
+            }
+
         } else {
             nav.goTo(targetBuildLocation, NavigationMode.BUGNAV);
         }
+
         return false;
     }
 

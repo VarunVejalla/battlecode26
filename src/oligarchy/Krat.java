@@ -448,19 +448,25 @@ public class Krat extends Robot{
     public void runMiningLogic() throws GameActionException {
         MapLocation centerLoc = myCheeseLoc != null ? myCheeseLoc : mySpawn;
         // Move around to mine nearby cheese (if safe)! Don't stray too far away from myCheeseLoc.
-        MapInfo[] nearbyMapInfos = rc.senseNearbyMapInfos(centerLoc, 8);
+        MapInfo[] nearbyMapInfos = rc.senseNearbyMapInfos();
         MapLocation bestCheeseToMine = null;
-        int maxCheese = 0;
+        int closestCheeseDist = Integer.MAX_VALUE;
+
         for (MapInfo mi : nearbyMapInfos) {
-            if (mi.getCheeseAmount() > maxCheese) {
-                maxCheese = mi.getCheeseAmount();
-                bestCheeseToMine = mi.getMapLocation();
+            MapLocation mil = mi.getMapLocation();
+            int dist = myLoc.distanceSquaredTo(mil);
+            if (mi.getCheeseAmount() > 0 && Util.minMovesToReach(centerLoc, mil) <= 4 && dist < closestCheeseDist) {
+                closestCheeseDist = dist;
+                bestCheeseToMine = mil;
             }
         }
 
         if(bestCheeseToMine != null) {
-            Util.addToIndicatorString("Going to mine cheese at: " + bestCheeseToMine + ", " + rc.getLocation().distanceSquaredTo(bestCheeseToMine));
+            Util.addToIndicatorString("Mining: " + bestCheeseToMine + ", " + rc.getLocation().distanceSquaredTo(bestCheeseToMine));
             runtoward(myLoc.directionTo(bestCheeseToMine));
+        } else if(!myLoc.equals(centerLoc) && myCheeseLoc != null) {
+            // Otherwise just go back to the center of the mine.
+            runtoward(myLoc.directionTo(centerLoc));
         }
     }
 

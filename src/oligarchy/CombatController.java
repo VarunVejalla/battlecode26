@@ -506,7 +506,8 @@ public class CombatController {
 
         if (dmg <= 0) return false;
 
-        if (dmg >= 50) {
+        // cats do exactly 20 damage.
+        if (dmg == 20) {
             if (brat.catLogic.runningFromCat == null) {
                 Direction[] possCatLocationDirs = Util.closeDirections(rc.getDirection().opposite());
                 for (Direction dir : possCatLocationDirs) {
