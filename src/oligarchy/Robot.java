@@ -34,6 +34,7 @@ public class Robot {
     int totalNumUnexplored;
     int[] lastRoundDirectionSeen = new int[9];
     boolean stuck = false;
+    int numRatKings = 0;
 
     // 1.5k bytecode.
     public Robot(RobotController rc) throws GameActionException {
@@ -97,6 +98,14 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
         sharedComms.readSectorInfo(); // 1.6k bytecode
+
+        numRatKings = 0;
+        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            if(sharedComms.getAllyKratLoc(i) != null) {
+                numRatKings += 1;
+            }
+        }
+
         // Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
     }
 

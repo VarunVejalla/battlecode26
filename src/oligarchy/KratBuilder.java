@@ -96,15 +96,12 @@ public class KratBuilder {
     // TODO: Update income estimates for having multiple krats.
     // TODO: Update writing info for having multiple krats.
     // TODO: Verify that getNearestKrat and checking if allied krats died logic is working.
-    // TODO: Coordinate who should spawn more brats.
-    // TODO: Brats shouldn't mine at krat-owned mine.
     // TODO: Krats should pick up adjacent cheese.
-    // TODO: Brats don't need to run building logic anymore after a krat is built.
     // TODO: Brats should abandon build if they were there for X number of rounds and krat isn't built yet.
-    // TODO: Don't build at the same location that another krat is building to (need to comm this info).
+    // TODO: Don't build at the same location that another krat is building to (need to comm this info), or at the same time another krat is building.
+    // TODO: Don't try building at a location you've already tried building at? Prolly indicates that this location is unsafe? Or maybe this can just be added to the heuristic.
     // TODO: Check if income will be able to support the new krat after building.
-    // TODO: Don't try building at a location you've already tried buildin at? Maybe allow it if the krat has died?
-    // TODO: If you're a brat and you see a krat already built there, switch modes (probably to explore?).
+    // TODO: Cheeseminesectors is currently based on squeaking, that doesn't work anymore!
     public static int getCheeseMineToBuildKrat() {
         // Threshold constraints.
         int MIN_ROUND_NUM = 100;
@@ -115,16 +112,9 @@ public class KratBuilder {
         int MIN_KRAT_SEPARATION_DISTANCE_SQUARED = 5*5;
         int MIN_WAIT_TIME_BETWEEN_BUILDS = 100;
 
-        // Check if we have already hit the krat limit.
-        int numRatKings = 0;
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if(krat.sharedComms.getAllyKratLoc(i) != null) {
-                numRatKings += 1;
-            }
-        }
-        
-        if (numRatKings >= GameConstants.MAX_NUMBER_OF_RAT_KINGS || (krat.rc.getRoundNum() >= GameConstants.RAT_KING_CUTOFF_ROUND && numRatKings >= GameConstants.MAX_NUMBER_OF_RAT_KINGS_AFTER_CUTOFF)) {
-            System.out.println("NRK: " + numRatKings);
+        // Check if we have already hit the krat limit.        
+        if (krat.numRatKings >= Util.getMaxNumRatKings()) {
+            System.out.println("NRK: " + krat.numRatKings);
             return -1;
         }
 
@@ -144,7 +134,7 @@ public class KratBuilder {
         }
 
         // Compute how much cheese it'll cost to build 7 brats. Make sure we have enough cheese (with some buffer) left over.
-        int constructionCheeseCost = currentRatCost * 4 + (currentRatCost + GameConstants.BUILD_ROBOT_COST_INCREASE) * 4;
+        int constructionCheeseCost = currentRatCost * 4 + (currentRatCost + GameConstants.BUILD_ROBOT_COST_INCREASE) * 4 + GameConstants.RAT_KING_UPGRADE_CHEESE_COST;
         if (krat.rc.getAllCheese() - constructionCheeseCost < NUM_LEFTOVER_CHEESE) {
             System.out.println("Construction cost: " + constructionCheeseCost + ", total cheese: " + krat.rc.getAllCheese());
             return -1;

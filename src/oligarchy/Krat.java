@@ -44,7 +44,6 @@ public class Krat extends Robot{
 
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
-    int numRatKings = 0;
 
     public Krat(RobotController rc) throws GameActionException {
         super(rc);
@@ -225,10 +224,19 @@ public class Krat extends Robot{
         return BratAssignmentType.EXPLORER;
     }
 
-    public int getCheeseMineSectorToAssign() {
-        int mineSector = cheeseMineSectors.pop_front();
-        cheeseMineSectors.add(mineSector);
-        return mineSector;
+    // Don't assign cheese mine that a krat is already at!
+    // TODO: Use string as hashset to bytecode optimize this.
+    public int getCheeseMineSectorToAssign() throws GameActionException {
+        for(int i = 0; i < cheeseMineSectors.size(); i++) {
+            int mineSector = cheeseMineSectors.pop_front();
+            cheeseMineSectors.add(mineSector);
+            MapLocation mineLoc = MapManager.getSectorCheeseMineLoc(mineSector);
+            MapLocation kratLoc = Util.findNearestKrat(mineLoc);
+            if(mineLoc.distanceSquaredTo(kratLoc) > 8){
+                return mineSector;
+            }
+        }
+        return -1;
     }
 
     private void publishExplorationGuidance() {
@@ -273,13 +281,6 @@ public class Krat extends Robot{
             rc.removeDirt(diggable); //should we keep track of mined dirt?
         }
 
-        numRatKings = 0;
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if(sharedComms.getAllyKratLoc(i) != null) {
-                numRatKings += 1;
-            }
-        }
-
         tryPanic();
 
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
@@ -318,6 +319,12 @@ public class Krat extends Robot{
             }
             updatedCheeseMinesWithSymmetry = true;
         }
+
+        System.out.println("Possible symmetries: " + 
+            (possibleSymmetries[0] != null ? possibleSymmetries[0] : "null") + ", " +
+            (possibleSymmetries[1] != null ? possibleSymmetries[1] : "null") + ", " +
+            (possibleSymmetries[2] != null ? possibleSymmetries[2] : "null")
+        );
 
         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
             MapLocation enemyLoc = SymmetryHandler.applySymmetry(mySpawn, confirmedSymmetry);
@@ -462,6 +469,12 @@ public class Krat extends Robot{
             int bratToAssignId = bratsWaitingForAssignment.pop_front();
             BratAssignmentType modeToAssign = getBratModeToAssign();
             int sectorToAssign = (modeToAssign == BratAssignmentType.MINER) ? getCheeseMineSectorToAssign() : 0;
+
+            // No cheese mines to assign, just make them an explorer lol.
+            if(sectorToAssign == -1) {
+                modeToAssign = BratAssignmentType.EXPLORER;
+                sectorToAssign = 0;
+            }
             squeakingComms.sendAssignmentResponse(modeToAssign, sectorToAssign, bratToAssignId);
         }
     }

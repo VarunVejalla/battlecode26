@@ -245,12 +245,26 @@ public class Brat extends Robot {
         if(MapManager.sectorIsMarkedCheeseMine(sectorId)) {
             targetBuildLocation = MapManager.getSectorCheeseMineLoc(sectorId);
         }
-        if (myLoc.distanceSquaredTo(targetBuildLocation) <= 2) {
+
+        Util.addToIndicatorString("Target build loc: " + targetBuildLocation);
+
+        // If there's already a krat there, abandon building.
+        MapLocation kratLoc = Util.findNearestKrat(targetBuildLocation);
+        if (kratLoc != null && kratLoc.distanceSquaredTo(targetBuildLocation) <= 8) {
+            targetBuildLocation = null;
+            mode = Mode.EXPLORING;
+            return false;
+        }
+
+        if(myLoc.equals(targetBuildLocation)) {
             if(rc.canBecomeRatKing()) {
                 Util.addToIndicatorString("BECOMING RAT KING AT " + myLoc);
                 rc.becomeRatKing();
                 return true;
             }
+        }
+
+        if (myLoc.distanceSquaredTo(targetBuildLocation) <= 2) {
             // Check if center is empty, if so go there.
             Direction dirToCenter = myLoc.directionTo(targetBuildLocation);
             if(dirToCenter != Direction.CENTER && rc.canMove(dirToCenter)) {
@@ -272,7 +286,7 @@ public class Brat extends Robot {
                     Util.tryMove(options[choice]);
                 }
             }
-            if(rc.canBecomeRatKing()) {
+            if(myLoc.equals(targetBuildLocation) && rc.canBecomeRatKing()) {
                 Util.addToIndicatorString("BECOMING RAT KING AT " + myLoc);
                 rc.becomeRatKing();
                 return true;
@@ -292,7 +306,7 @@ public class Brat extends Robot {
         return false;
     }
 
-    public void runMiningLogic() throws GameActionException {
+    public boolean runMiningLogic() throws GameActionException {
         Util.addToIndicatorString("Target cheese mine: " + targetCheeseMine);
         // COMBAT-MINING SAFETY GUARD:
         // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
@@ -302,7 +316,7 @@ public class Brat extends Robot {
                 lastMineInfo = new BratCheeseMineStatus(targetMineSector, rc.getRoundNum(), false);
                 System.out.println("Marking cheese mine as unsafe: " + targetMineSector + ", " + rc.getRoundNum());
             }
-            return;
+            return false;
         }
 
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
@@ -333,7 +347,7 @@ public class Brat extends Robot {
             if(closestNewTarget == null) {
                 mode = Mode.EXPLORING;
                 popLocation();
-                return;
+            return false;
             } else {
                 targetCheeseMine = closestNewTarget;
                 targetLocation = closestNewTarget;
@@ -341,6 +355,14 @@ public class Brat extends Robot {
         }
         else {
             if (myLoc.equals(targetCheeseMine)) {
+                // Check if i can become a rat king.
+                MapLocation kratLoc = Util.findNearestKrat(targetCheeseMine);
+                if (kratLoc != null && kratLoc.distanceSquaredTo(targetCheeseMine) > 8 & rc.canBecomeRatKing()) {
+                    Util.addToIndicatorString("BECOMING RAT KING AT " + myLoc);
+                    rc.becomeRatKing();
+                    return true;
+                }
+
                 if (rc.canTurn()) {
                     if(Util.isCardinalDirection(rc.getDirection())) {
                         rc.turn(rc.getDirection().rotateRight());
@@ -352,6 +374,7 @@ public class Brat extends Robot {
                 nav.goTo(targetCheeseMine, NavigationMode.BUGNAV);
             }
         }
+        return false;
     }
     
     public void adjustKratTarget() throws GameActionException {
@@ -576,8 +599,15 @@ public class Brat extends Robot {
     }
     
     public boolean shouldGoCheeseMineVisible(MapLocation cheesemine) throws GameActionException {
-        RobotInfo centerRobot = rc.senseRobotAtLocation(cheesemine);
         int sectorId = MapManager.getSectorIdFromLocation(cheesemine);
+
+        MapLocation kratLoc = Util.findNearestKrat(cheesemine);
+        if (kratLoc != null && kratLoc.distanceSquaredTo(cheesemine) <= 8) {
+            ignoringCheeseMines[sectorId] = rc.getRoundNum();
+            return false;
+        }
+
+        RobotInfo centerRobot = rc.senseRobotAtLocation(cheesemine);
         if (centerRobot != null && centerRobot.team == myTeam && centerRobot.getID() != rc.getID()) {
             ignoringCheeseMines[sectorId] = rc.getRoundNum();
             return false;
@@ -601,6 +631,13 @@ public class Brat extends Robot {
     
     public boolean shouldGoCheeseMine(int sectorId) throws GameActionException {
         if(ignoringCheeseMines[sectorId] == 0 || (rc.getRoundNum() - ignoringCheeseMines[sectorId] >= Constants.NUM_ROUNDS_TO_IGNORE_CHEESE_MINE)){
+            MapLocation cheesemine = MapManager.getSectorCheeseMineLoc(sectorId);
+            MapLocation kratLoc = Util.findNearestKrat(cheesemine);
+            if (kratLoc != null && kratLoc.distanceSquaredTo(cheesemine) <= 8) {
+                ignoringCheeseMines[sectorId] = rc.getRoundNum();
+                return false;
+            }
+
             return true;
         }
         return false;
@@ -749,7 +786,10 @@ public class Brat extends Robot {
         }
 
         if (mode == Mode.MINING) {
-            runMiningLogic();
+            // Returns true if became rat king.
+            if(runMiningLogic()) {
+                return;
+            }
         }
         if(mode == Mode.RETURNING) {
             runReturningLogic();

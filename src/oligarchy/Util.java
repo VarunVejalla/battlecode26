@@ -236,7 +236,11 @@ public class Util {
 
     public static boolean kratNeedsCheese() {
         // can krat survive 1/4 of the remaining game as is
-        return (rc.getGlobalCheese() < 2*(2000-rc.getRoundNum())/4);
+        return (rc.getGlobalCheese() < 2*robot.numRatKings*(2000-rc.getRoundNum())/4);
+    }
+
+    public static int getMaxNumRatKings() {
+        return rc.getRoundNum() <= GameConstants.RAT_KING_CUTOFF_ROUND ? GameConstants.MAX_NUMBER_OF_RAT_KINGS : GameConstants.MAX_NUMBER_OF_RAT_KINGS_AFTER_CUTOFF;
     }
 
     public static Direction[] adjacentVisibleDirections(Direction dir) {
