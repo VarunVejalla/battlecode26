@@ -385,7 +385,7 @@ public class Brat extends Robot {
             if(closestNewTarget == null) {
                 mode = Mode.EXPLORING;
                 popLocation();
-            return false;
+                return false;
             } else {
                 targetCheeseMine = closestNewTarget;
                 targetLocation = closestNewTarget;
@@ -670,6 +670,9 @@ public class Brat extends Robot {
     public boolean shouldGoCheeseMine(int sectorId) throws GameActionException {
         if(ignoringCheeseMines[sectorId] == 0 || (rc.getRoundNum() - ignoringCheeseMines[sectorId] >= Constants.NUM_ROUNDS_TO_IGNORE_CHEESE_MINE)){
             MapLocation cheesemine = MapManager.getSectorCheeseMineLoc(sectorId);
+            if(cheesemine == null) {
+                cheesemine = MapManager.getSectorCenter(sectorId);
+            }
             MapLocation kratLoc = Util.findNearestKrat(cheesemine);
             if (kratLoc != null && kratLoc.distanceSquaredTo(cheesemine) <= 8) {
                 ignoringCheeseMines[sectorId] = rc.getRoundNum();
