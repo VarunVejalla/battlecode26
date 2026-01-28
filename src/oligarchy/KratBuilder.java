@@ -96,12 +96,12 @@ public class KratBuilder {
     // TODO: Update income estimates for having multiple krats.
     // TODO: Update writing info for having multiple krats.
     // TODO: Verify that getNearestKrat and checking if allied krats died logic is working.
-    // TODO: Krats should pick up adjacent cheese.
     // TODO: Brats should abandon build if they were there for X number of rounds and krat isn't built yet.
     // TODO: Don't build at the same location that another krat is building to (need to comm this info), or at the same time another krat is building.
     // TODO: Don't try building at a location you've already tried building at? Prolly indicates that this location is unsafe? Or maybe this can just be added to the heuristic.
     // TODO: Check if income will be able to support the new krat after building.
     // TODO: Cheeseminesectors is currently based on squeaking, that doesn't work anymore!
+    // TODO: Don't run away from enemies that are behind a wall.
     public static int getCheeseMineToBuildKrat() {
         // Threshold constraints.
         int MIN_ROUND_NUM = 100;

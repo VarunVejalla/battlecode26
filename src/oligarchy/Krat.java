@@ -39,6 +39,7 @@ public class Krat extends Robot{
 
     
     MapLocation mySpawn;
+    MapLocation myCheeseLoc = null;
     boolean wroteEnemyKratFromSymmetry = false;
     boolean updatedCheeseMinesWithSymmetry = false;
 
@@ -50,6 +51,11 @@ public class Krat extends Robot{
         this.mySpawn = rc.getLocation(); 
         bratsWaitingForAssignment = new IntLinkedList();
         KratBuilder.init(this);
+
+        // If i spawned at a cheese mine, mark it.
+        if(rc.senseMapInfo(rc.getLocation()).hasCheeseMine()) {
+            myCheeseLoc = rc.getLocation();
+        }
     }
 
     public int pickKratIndex() throws GameActionException {
@@ -320,12 +326,6 @@ public class Krat extends Robot{
             updatedCheeseMinesWithSymmetry = true;
         }
 
-        System.out.println("Possible symmetries: " + 
-            (possibleSymmetries[0] != null ? possibleSymmetries[0] : "null") + ", " +
-            (possibleSymmetries[1] != null ? possibleSymmetries[1] : "null") + ", " +
-            (possibleSymmetries[2] != null ? possibleSymmetries[2] : "null")
-        );
-
         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
             MapLocation enemyLoc = SymmetryHandler.applySymmetry(mySpawn, confirmedSymmetry);
             sharedComms.writeOppKratLoc(enemyLoc, 0);
@@ -375,18 +375,45 @@ public class Krat extends Robot{
         sharedComms.commitWrite();
 
         updateIncomeModel();
-        runEscapeAndDefensiveSpawningLogic();
-        runAttackLogic();
 
-        boolean buildingKrat = KratBuilder.tick();
-        if(!buildingKrat) {
-            runSpawningLogic();
-            runAssignmentLogic();
+        tryPickupAdjacentCheese();
+
+        boolean inDanger = false;
+        inDanger |= runEscapeAndDefensiveSpawningLogic();
+        inDanger |= runAttackLogic();
+
+        if(!inDanger) {
+            boolean buildingKrat = KratBuilder.tick();
+            if(!buildingKrat) {
+                runSpawningLogic();
+                runAssignmentLogic();
+            }
+            runMiningLogic();
         }
 
+        tryPickupAdjacentCheese();
         printDebugInfo();
 
         //bytecode - 600 worst case
+    }
+
+    public void runMiningLogic() throws GameActionException {
+        MapLocation centerLoc = myCheeseLoc != null ? myCheeseLoc : mySpawn;
+        // Move around to mine nearby cheese (if safe)! Don't stray too far away from myCheeseLoc.
+        MapInfo[] nearbyMapInfos = rc.senseNearbyMapInfos(centerLoc, 8);
+        MapLocation bestCheeseToMine = null;
+        int maxCheese = 0;
+        for (MapInfo mi : nearbyMapInfos) {
+            if (mi.getCheeseAmount() > maxCheese) {
+                maxCheese = mi.getCheeseAmount();
+                bestCheeseToMine = mi.getMapLocation();
+            }
+        }
+
+        if(bestCheeseToMine != null) {
+            Util.addToIndicatorString("Going to mine cheese at: " + bestCheeseToMine + ", " + rc.getLocation().distanceSquaredTo(bestCheeseToMine));
+            runtoward(myLoc.directionTo(bestCheeseToMine));
+        }
     }
 
     public void printDebugInfo() {
@@ -479,7 +506,7 @@ public class Krat extends Robot{
         }
     }
 
-    public void runAttackLogic() throws GameActionException {
+    public boolean runAttackLogic() throws GameActionException {
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
         int lowestHealthEnemy = Integer.MAX_VALUE;
         MapLocation bestTarget = null;
@@ -496,10 +523,12 @@ public class Krat extends Robot{
             } else {
                 rc.attack(bestTarget);
             }
+            return true;
         }
+        return false;
     }
 
-    public void runEscapeAndDefensiveSpawningLogic() throws GameActionException {
+    public boolean runEscapeAndDefensiveSpawningLogic() throws GameActionException {
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
@@ -516,7 +545,7 @@ public class Krat extends Robot{
                 dirtLoc = myLoc.add(near).add(near);
                 if (rc.canPlaceDirt(dirtLoc)) {
                     rc.placeDirt(dirtLoc);
-                    break;
+                    return true;
                 }
             }
         }
@@ -547,10 +576,10 @@ public class Krat extends Robot{
                     bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
                 }
             }
-            
-        } else{
-            //do other things
+            return true;
         }
+
+        return false;
     }
 
 }

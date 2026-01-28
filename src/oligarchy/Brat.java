@@ -688,15 +688,6 @@ public class Brat extends Robot {
         }
     }
 
-    public void tryPickupAdjacentCheese() throws GameActionException {
-        for(Direction dir : Direction.values()) {
-            MapLocation adjLoc = rc.getLocation().add(dir);
-            if(rc.canPickUpCheese(adjLoc)) {
-                rc.pickUpCheese(adjLoc);
-            }
-        }
-    }
-
     public void run() throws GameActionException {
         super.run();
         if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
