@@ -75,11 +75,9 @@ public class CombatController {
 
     RobotController rc;
     int prevHealth = -1;
-// evasion state when hit by an unseen baby rat
     int evadeTicks = 0;    
     int evadeScanStep = 0;              // how many steps left in the evade routine
 
-    // Trap clustering avoidance (local memory)
     private final MapLocation[] recentTrapLocs = new MapLocation[Constants.COMBAT_TRAP_MEMORY];
     private final int[] recentTrapRounds = new int[Constants.COMBAT_TRAP_MEMORY];
     private int recentTrapIdx = 0;
@@ -88,7 +86,6 @@ public class CombatController {
     MapLocation[] scannedRatTraps = new MapLocation[23];
     int numScannedRatTraps = 0;
 
-// --- throwing scan state ---
     int throwScanStartRound = -1;   // when we started scanning
     int throwScanStep = 0;                 // 0..3 for 90-deg scan (or 0..7 for 45-deg scan)
     Direction plannedThrowDir = null;      // if we turned last round, this is the dir we planned to evaluate
@@ -119,7 +116,6 @@ public class CombatController {
         RobotInfo closest = null;
         int bestD = Integer.MAX_VALUE;
 
-        // Only care about enemy BABY_RAT adjacent (distanceSquared <= 2 in BC grids)
         for (RobotInfo e : rc.senseNearbyRobots()) {
             if (e == null) break;
             if (e.getType() != UnitType.BABY_RAT) continue;
@@ -133,21 +129,17 @@ public class CombatController {
 
         if (closest == null) return false;
 
-        // "Opposite of enemy direction" (move away from enemy)
         Direction away = brat.myLoc.directionTo(closest.getLocation()).opposite();
 
-        // Try closest directions around "away" first (strafe-ish but still away)
         Direction[] opts = Util.closeDirections(away);
         for (Direction d : opts) {
             if (rc.canMove(d)) {
                 rc.move(d);
                 brat.myLoc = rc.getLocation();
-                // Util.addToIndicatorString("STRAFE_BACK");
                 return true;
             }
         }
 
-        // Fallback: any move that increases distance from the closest threat
         int cur = brat.myLoc.distanceSquaredTo(closest.getLocation());
         Direction bestMove = null;
         int bestNew = cur;
@@ -165,43 +157,11 @@ public class CombatController {
         if (bestMove != null) {
             moveAndNote(bestMove);
             brat.myLoc = rc.getLocation();
-            // Util.addToIndicatorString("STRAFE_BACK_FALLBACK");
             return true;
         }
 
         return false;
     }
-
-    // private boolean otherRatCanSenseMe(RobotInfo other) {
-    //     Direction od = other.getDirection();
-    //     if (od == null || od == Direction.CENTER) return true; // be conservative
-
-    //     Direction toMe = other.getLocation().directionTo(brat.myLoc);
-    //     return (toMe == od) || (toMe == od.rotateLeft()) || (toMe == od.rotateRight());
-    // }
-
-    // private boolean targetFacingAway(RobotInfo other) {
-    //     return !otherRatCanSenseMe(other);
-    // }
-
-    // private boolean checkPossibleRatNap(RobotInfo other) throws GameActionException {
-    //     if (other == null) return false;
-    //     if (other.getType() != UnitType.BABY_RAT) return false;
-
-    //     // Must be adjacent (including diagonals) and visible (you have RobotInfo so it is visible)
-    //     MapLocation loc = other.getLocation();
-    //     if (brat.myLoc.distanceSquaredTo(loc) > 2) return false;
-
-    //     // Must be able to perform the carry action
-    //     if (!rc.canCarryRat(loc)) return false;
-
-    //     // --- eligibility criteria (ANY of these) ---
-    //     boolean sameTeam = (other.getTeam() == brat.myTeam);
-    //     boolean lessHealth = other.getHealth() < rc.getHealth();
-    //     boolean facingAway = targetFacingAway(other);
-
-    //     return sameTeam || lessHealth || facingAway;
-    // }
 
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
     // Returns true if attacking a rat king.
@@ -215,7 +175,6 @@ public class CombatController {
 
         if (!isThrowDir8(dir)) return false;
 
-        // Step along the ray until we reach target; fail if blocked
         MapLocation cur = from.add(dir);
 
         while (!cur.equals(targetLoc)) {
@@ -259,7 +218,6 @@ public class CombatController {
             if (e == null) break;
             if (e.getType() != UnitType.BABY_RAT) continue;
 
-            // Must be in vision by construction; still okay.
             int score = brat.myLoc.distanceSquaredTo(e.getLocation());
             if (score < bestScore) {
                 bestScore = score;
@@ -271,13 +229,11 @@ public class CombatController {
 
         MapLocation targetLoc = bestTarget.getLocation();
 
-        // 0-step attempt: can we throw right now and hit it?
         Direction dir0 = Util.dirToHit(brat.myLoc, targetLoc);
         if (dir0 != null && canDirectlyHitWithThrow(brat.myLoc, dir0, targetLoc)) {
             return faceAndThrow(dir0);
         }
 
-        // 1-step attempt: can we move to ANY adjacent square then throw to hit?
         if (!rc.isMovementReady()) return false;
 
         Direction bestMove = null;
@@ -285,7 +241,6 @@ public class CombatController {
         boolean bestNeedsTurn = true;
 
 
-        // Pick a move+throw plan: prefer no-turn, otherwise keep last turn-needed fallback
         for (Direction moveDir : Direction.allDirections()) {
             if (moveDir == Direction.CENTER) continue;
             if (!rc.canMove(moveDir)) continue;
@@ -298,28 +253,21 @@ public class CombatController {
 
             boolean needsTurn = (throwDir != rc.getDirection());
 
-            // remember this valid option
             bestMove = moveDir;
             bestThrowDir = throwDir;
             bestNeedsTurn = needsTurn;
 
-            // prefer the no-turn option immediately
             if (!needsTurn) break;
         }
 
         if (bestMove == null) return false;
-        // Execute move
         moveAndNote(bestMove);
         brat.myLoc = rc.getLocation();
 
-        // If we need to turn, do it now (only if allowed by your rules)
         if (bestNeedsTurn) {
-            // If your turn requires movement readiness, this will now be false after moving.
             if (!rc.canTurn(bestThrowDir)) return false;
             rc.turn(bestThrowDir);
         }
-        // If faceAndThrow internally turns, remove that behavior; at this point we're either already facing
-        // or we've turned explicitly.
         return faceAndThrow(bestThrowDir);
 
     }
@@ -533,7 +481,6 @@ public class CombatController {
 
     // 6 options: 1) Do nothing and pick them up, 2) Move forward and pick them up, 3) Move forward and turn then pick them up, 4) Turn then move forward and pick them up, 5) Strafe then pick them up, 6) Strafe then turn then pick them up (prioritize in that order).
     public RatnapPlan checkPossibleRatNapWithOneStepReposition(RobotInfo other) throws GameActionException {
-        // Carry is an action, so must be action-ready now
 
         MapLocation tLoc = other.getLocation();
         Direction curFacing = rc.getDirection();
@@ -542,7 +489,6 @@ public class CombatController {
         RatnapPlan best = null;
         int bestScore = Integer.MIN_VALUE;
 
-        // Consider "no move" plus all 8 moves
         for (Direction moveDir : Direction.allDirections()) {
             boolean needsMove = false;
             if (moveDir != Direction.CENTER) {
@@ -552,16 +498,13 @@ public class CombatController {
             } 
             MapLocation newLoc = brat.myLoc.add(moveDir);
 
-            // Must end adjacent
             if (newLoc.distanceSquaredTo(tLoc) > 2) continue;
 
-            // Eligibility from the FINAL position
             boolean higherHealth = (rc.getHealth() > other.getHealth());   
             boolean blindSpot = Util.targetFacingAwayFromPos(other, newLoc);  
 
             if (! (higherHealth || blindSpot)) continue;
 
-            // Must be facing the rat at the end
             Direction neededFacing = newLoc.directionTo(tLoc);
             if (neededFacing == null || neededFacing == Direction.CENTER) continue;
 
@@ -574,12 +517,8 @@ public class CombatController {
                 if (!rc.canTurn(neededFacing)) continue;
             }
 
-            // Also require that carry will be possible from newLoc.
-            // We can’t truly "canCarryRat" from newLoc without moving, but we can approximate:
-            // If moveDir == CENTER, check now; if moveDir != CENTER we check later during execution.
             if (moveDir == Direction.CENTER && !rc.canCarryRat(tLoc)) continue;
 
-            // Score: prefer plans that require no turn, then blind spot, then higher health
             int score = 0;
             if (!needsMove) score += 10;
             if (!needsTurn) score += 1;
@@ -593,7 +532,6 @@ public class CombatController {
         return best;
     }
 
-
     public boolean attackLogic() throws GameActionException {
         // --- Squeak-based local adjacent attack hint ---
         // If a very nearby ally indicates an adjacent threat (even outside our vision cone),
@@ -606,7 +544,6 @@ public class CombatController {
                 && cs.focusAnchor() != null
                 && Util.minMovesToReach(brat.myLoc, cs.focusAnchor()) <= Constants.COMBAT_CONTACT_USE_MAX_ANCHOR_MOVES) {
 
-            // Do not turn needlessly if we already have a visible adjacent attack.
             boolean hasVisibleAdjAttack = false;
             for (RobotInfo e : BratVisionManager.nearbyEnemies) {
                 if (e == null) break;
@@ -621,8 +558,6 @@ public class CombatController {
                 Direction hinted = Util.intToDirection(cs.focusDirCode());
                 MapLocation attackLoc = brat.myLoc.add(hinted);
 
-                // Important: many engines make canAttack depend on current facing.
-                // So: turn first (if possible), then re-check canAttack.
                 if (rc.getDirection() != hinted && rc.canTurn(hinted)) {
                     rc.turn(hinted);
                 }
@@ -633,7 +568,6 @@ public class CombatController {
             }
         }
 
-        // --- General facing: keep vision on enemies when possible ---
         if (BratVisionManager.enemies > 0) {
             tryTurnTowardEnemies(cs);
         }
@@ -664,7 +598,6 @@ public class CombatController {
             enemyX += info.getLocation().x;
             enemyY += info.getLocation().y;
             if(info.getType() == UnitType.RAT_KING){
-                // Util.addToIndicatorString("Attack Mode: " + info.getLocation());
                 Util.tryMove(rc.getLocation().directionTo(info.getLocation()));
                 MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
                 if(rc.canAttack(attackLoc)){
@@ -672,7 +605,6 @@ public class CombatController {
                 }
                 return true;
             } else if(info.getType() == UnitType.BABY_RAT){
-                // see if we can move and turn to ratnap another rat
                 // RatnapPlan ratnapPlan = checkPossibleRatNapWithOneStepReposition(info);
                 if(info.getHealth() > worstBratHealth){
                     MotionPlan ratnapPlan = getEnemyAttackPlan(info, true);
@@ -687,9 +619,7 @@ public class CombatController {
 
         // TODO: Check if we just ratnapped them T_T.
         if (bestBratToRatnap != null) {
-            // Util.addToIndicatorString("Ratnap Mode: " + bestBratToRatnap);
             bestRatnapPlan.executePlan(rc);
-            // Util.log("Finished movement execution");
             if (rc.canCarryRat(bestBratToRatnap)) {
                 rc.carryRat(bestBratToRatnap);
                 ratnapStart = rc.getRoundNum();
@@ -698,18 +628,12 @@ public class CombatController {
             //     // Util.logError("HOW CAN I NOT CARRY TF??");
             // }
         }
-        // --- Value-based trapping ---
-        // Compute whether placing a trap (possibly after a single step) increases expected net value.
-        // This replaces older hard-coded trap heuristics.
         if (BratVisionManager.enemies > 0) {
-            // Immediate trap opportunity (including "deny cheese" when likely dying).
             if (rc.isActionReady()) {
                 if (tryValueTrapAndMaybeRetreat()) {
                     return true;
                 }
             }
-            // If closest enemies are a bit far, we may want to step (often toward nearby cheese / mine center)
-            // and then re-evaluate trapping with the updated geometry.
             if (rc.isActionReady() && rc.isMovementReady()) {
                 if (tryMoveThenValueTrap()) {
                     return true;
@@ -726,7 +650,6 @@ public class CombatController {
                 trapLoc = brat.myLoc.add(dir);
                 if (rc.canPlaceRatTrap(trapLoc)) {
                     if (isTrapClustered(trapLoc)) continue;
-                    // Prefer picking up any adjacent cheese before spending on a trap.
                     brat.tryPickupAdjacentCheese();
                     rc.placeRatTrap(trapLoc);
                     noteTrapPlaced(trapLoc);
@@ -735,7 +658,6 @@ public class CombatController {
             }
         }
 
-        // Try attacking.
         // TODO: Also check if enemy brat is a threat (i.e. are we under attack??)
         if(rc.isActionReady()) {
             MapLocation bestBratToAttack = null;
@@ -756,8 +678,6 @@ public class CombatController {
             }
 
             if(bestBratToAttack != null){
-                // Util.addToIndicatorString("Attack Mode: " + bestBratToAttack);
-                // Util.log("Attack Mode: " + bestBratToAttack);
                 bestBratMotionPlan.executePlan(rc);
                 if(rc.canAttack(bestBratToAttack)) {
                     rc.attack(bestBratToAttack);
@@ -767,9 +687,6 @@ public class CombatController {
             }
         }
 
-        // If enemies are visible but all are still "far" (>=3 moves), we still need to take space
-        // when the situation is favorable (otherwise we standoff and lose mines / initiative).
-        // Only do this if we have NOT used our action yet (no attack/throw/ratnap/trap this round).
         if (BratVisionManager.enemies > 0 && rc.isActionReady() && rc.isMovementReady()) {
             if (tryApproachDistantEnemy(cs)) {
                 return true;
@@ -777,7 +694,6 @@ public class CombatController {
         }
 
         if (rc.isActionReady() && BratVisionManager.cats > 0) {
-            // nearbyRobots = rc.senseNearbyRobots(rc.getType().getVisionRadiusSquared(), Team.NEUTRAL);
             MapLocation bestCatToAttack = null;
             int bestCatHealth = Integer.MAX_VALUE;
             for(RobotInfo info : BratVisionManager.nearbyCats) {
@@ -797,18 +713,7 @@ public class CombatController {
         return false;
     }
 
-    /**
-     * Close distance to the nearest enemy when all enemies are still >= 3 moves away.
-     * This prevents the "do nothing" bug where we only act when enemies are within 2 moves.
-     *
-     * We only step in when:
-     *  - we have credible nearby support (vision + STATUS squeaks), OR
-     *  - this is likely a mine fight (CONTACT mine hint), and support isn't terrible.
-     *
-     * We also avoid pushing when carrying a lot of raw cheese unless we have strong backup.
-     */
     private boolean tryApproachDistantEnemy(CombatSqueaking cs) throws GameActionException {
-        // Pick closest enemy (prefer BABY_RAT) by move distance.
         MapLocation target = null;
         int bestMoves = Integer.MAX_VALUE;
         boolean targetIsKing = false;
@@ -830,20 +735,16 @@ public class CombatController {
         int rawCheese = rc.getRawCheese();
         int mineHint = (cs != null) ? cs.mineStateHint() : 0;
 
-        // Credible support: visible friendlies + nearby STATUS commit pings.
         int support = BratVisionManager.friendlies + 1; // include self
         if (cs != null) support += cs.committedSupportCount();
         int enemyCnt = BratVisionManager.enemies;
 
-        // Carrying cheese increases risk (dying gives enemy cheese). Be conservative.
         boolean cheeseHigh = rawCheese >= Constants.COMBAT_CHEESE_HIGH;
         boolean cheeseMed = rawCheese >= Constants.COMBAT_CHEESE_MED;
 
-        // Decide whether to pressure-step.
         boolean strong = support >= enemyCnt;
         boolean acceptableMineFight = (mineHint >= 2) && (support + 1 >= enemyCnt);
 
-        // If we are cheese-heavy, require strong support (or very strong mine incentive).
         if (cheeseHigh) {
             if (!(support >= enemyCnt + 1 && mineHint >= 2)) return false;
         } else if (cheeseMed) {
@@ -852,7 +753,6 @@ public class CombatController {
             if (!(strong || acceptableMineFight)) return false;
         }
 
-        // Do not step in if we are locally jammed against a wall (extra bodies are negative value).
         int freeAdj = 0;
         for (Direction d : Direction.allDirections()) {
             if (d == Direction.CENTER) continue;
@@ -863,7 +763,6 @@ public class CombatController {
         Direction desired = brat.myLoc.directionTo(target);
         if (desired == null || desired == Direction.CENTER) return false;
 
-        // Prefer moves that reduce minMovesToReach by >= 1.
         int cur = bestMoves;
         Direction best = null;
         int bestNew = cur;
@@ -899,7 +798,6 @@ public class CombatController {
         Direction away = king.directionTo(rc.getLocation());  // direction from king to me (i.e., away)
         if (away == null || away == Direction.CENTER) away = rc.getDirection();
 
-        // Try directions closest to "away" first
         Direction[] prefs = Util.closeDirections(away); // assumes returns array like [away, slight left/right, ...]
         for (Direction d : prefs) {
             if (d == Direction.CENTER) continue;
@@ -907,7 +805,6 @@ public class CombatController {
             if (rc.canSenseLocation(first) && isEmptyPassable(first)) return d;
         }
 
-        // Fallback: any direction with valid first landing tile
         for (Direction d : Direction.allDirections()) {
             if (d == Direction.CENTER) continue;
             MapLocation first = rc.getLocation().add(d);
@@ -918,18 +815,12 @@ public class CombatController {
 
 
     public boolean tryThrowCarriedRat() throws GameActionException {
-        // Only do anything if we are carrying a rat
-        
         if (rc.getCarrying() == null) return false;
         
-        // If we are NOT action ready, we can't throw anyway. But we *can* turn to line up future throw.
-        // Your engine: turning is separate from throwing and consumes the turn's "movement readiness" usually.
-        // We'll only turn if movementReady; throwing requires actionReady.
         boolean actionReady = rc.isActionReady();
         boolean moveReady = rc.isMovementReady();
 
         int heldRounds = (ratnapStart >= 0) ? (rc.getRoundNum() - ratnapStart) : 0;
-        // Util.addToIndicatorString("throwing rat");
         if(actionReady){
             Direction[] candidates = Direction.values();
             for(Direction candDirection: candidates){
@@ -946,22 +837,16 @@ public class CombatController {
             }
         }
         
-        // 3) Panic rule: if held > 7 rounds, throw "somewhere" away from our king rat.
-        //    Prefer a direction that is as close as possible to opposite-from-king AND has a valid landing lane.
         if (heldRounds >= 9 && actionReady && rc.canThrowRat()) {
             Direction panicDir = choosePanicThrowDirOppositeKing();
             if (panicDir != null) {
-                // If not facing, we cannot both turn+throw in same round (per your constraint).
-                // So: if facing already, throw now. Else: turn now, plan to evaluate/throw next round.
                 if (rc.getDirection() == panicDir) {
                     rc.throwRat();
                     ratnapStart = -1;
                     return true;
                 } else if (moveReady && rc.canTurn(panicDir)) {
                     rc.turn(panicDir);
-                    plannedThrowDir = panicDir; // next round, we’ll just throw (even if not “useful”)
-                    // mark a special behavior: next round if plannedThrowDir came from panic, you might throw anyway.
-                    // simplest: we’ll allow plannedThrowDir to throw if heldRounds still > 7 even if not useful.
+                    plannedThrowDir = panicDir;
                     return true;
                 }
             }
@@ -973,33 +858,24 @@ public class CombatController {
         MapLocation start = rc.getLocation();
         MapLocation first = start.add(dir);
 
-        // must have at least 1 empty passable non-occupied tile in front
         if (!isEmptyPassable(first)) return false;
 
-        // simulate up to 8 tiles along the ray (2 tiles per turn * 4 turns)
         MapLocation cur = start;
         LocalMapInfo info;
         for (int step = 1; step <= 8; step++) {
             cur = cur.add(dir);
 
-            // If out of sense range, we can't be sure; stop early (conservative).
             if (rc.canSenseLocation(cur)){
-            // If there's a robot there, it's an obstacle => would hit.
                 RobotInfo ri = rc.senseRobotAtLocation(cur);
                 if (ri != null) {
-                    // hitting a cat is great; hitting an enemy baby rat is good; hitting friendly is bad.
                     if (ri.getTeam() == Team.NEUTRAL && ri.getType() == UnitType.CAT) return true;
                     if (ri.getTeam() == brat.oppTeam && ri.getType() == UnitType.BABY_RAT) return true;
                     if (ri.getTeam() == brat.oppTeam && ri.getType() == UnitType.RAT_KING) return true; // if allowed/wanted
                     return false; // don't throw into friendlies/other junk
                 }
 
-                // If tile is impassable, that's a wall/obstacle => would hit.
-                // If tile has dirt (impassable) and you want to clear it, that's useful.
                 MapInfo mi = rc.senseMapInfo(cur);
                 if (!mi.isPassable()) {
-                    // useful if it is dirt or a wall (both stop travel). Adjust if you can distinguish.
-                    // If you can distinguish dirt vs wall:
                     // if (mi.hasDirt()) return true;
                     return true;
                 }
@@ -1024,8 +900,6 @@ public class CombatController {
     }
 
     private boolean doEvadeScanThenOrbit() throws GameActionException {
-        // IMPORTANT: In many Battlecode engines, turning consumes movement readiness.
-        // So we gate on rc.isMovementReady() for both turning/moving.
         if (!rc.isMovementReady()) return false;
 
         Direction cur = rc.getDirection();
@@ -1042,17 +916,12 @@ public class CombatController {
             else targetFacing = cur.rotateRight().rotateRight();                    // +90
         }
 
-        // Prefer turning first to reveal the adjacent attacker in your 90° cone
-        // If your API has rc.canTurn(dir), use it. If not, just call rc.turn(dir).
         if(rc.canTurn(targetFacing)){
             rc.turn(targetFacing);
             evadeScanStep = (evadeScanStep + 1) % 3;
         } 
-        // After turning, if we now see the enemy baby rat, don’t move — let attackLogic handle next.
         if (canSeeAnyEnemyBabyRatNow()) return true;
 
-        // If still unseen, break adjacency + orbit:
-        // sidestep relative to facing (tight circle)
         Direction side = evadeClockwise ? targetFacing.rotateRight() : targetFacing.rotateLeft();
         if (rc.canMove(side)) {
             moveAndNote(side);
@@ -1060,7 +929,6 @@ public class CombatController {
             return true;
         }
 
-        // fallback: back or any legal move
         Direction back = targetFacing.opposite();
         if (rc.canMove(back)) {
             moveAndNote(back);
@@ -1137,20 +1005,6 @@ public class CombatController {
     }
 
 
-    // ---------------------------------------------------------------------
-    // Value-based trap decision-making
-    // ---------------------------------------------------------------------
-
-    /**
-     * Decide whether placing a rat trap this turn improves expected net value.
-     * Uses a simple expected-swing model:
-     *   - Enemy value reduced by expected damage (scaled by current rat cost)
-     *   - Trap cheese cost is a direct value cost
-     *   - When we are likely to die soon, we additionally value denying our carried cheese
-     *     (spending cheese on a trap reduces what the enemy can capture).
-     *
-     * This is intentionally approximate but monotone in the right variables.
-     */
     private boolean tryValueTrapAndMaybeRetreat() throws GameActionException {
         if (!rc.isActionReady()) return false;
         if (BratVisionManager.enemies <= 0) return false;
@@ -1159,7 +1013,6 @@ public class CombatController {
         if (rc.getAllCheese() < trapCost) return false;
         if (rc.getActionCooldownTurns() >= 10) return false;
 
-        // Candidate tiles: adjacent (including diagonals) that are legal trap placements.
         MapLocation bestLoc = null;
         double bestScore = Constants.TRAP_VALUE_MIN_SCORE - 1.0;
 
@@ -1179,14 +1032,12 @@ public class CombatController {
         if (bestLoc == null) return false;
         if (bestScore < Constants.TRAP_VALUE_MIN_SCORE) return false;
 
-        // Prefer picking up adjacent cheese before spending global/held cheese.
         brat.tryPickupAdjacentCheese();
 
         if (!rc.canPlaceRatTrap(bestLoc)) return false;
         rc.placeRatTrap(bestLoc);
         noteTrapPlaced(bestLoc);
 
-        // Optional micro: if we are very low HP or outnumbered, step away after trapping.
         if (rc.isMovementReady()) {
             if (shouldRetreatAfterTrap()){
                 Direction away = retreatDirFromEnemies();
@@ -1199,11 +1050,6 @@ public class CombatController {
         return true;
     }
 
-    /**
-     * If enemies are not yet within immediate trap value range (often 3-4 moves),
-     * take a single step that (a) collects cheese if present and (b) improves trap geometry,
-     * then re-evaluate trap placement with the updated position.
-     */
     private boolean tryMoveThenValueTrap() throws GameActionException {
         if (!rc.isActionReady() || !rc.isMovementReady()) return false;
         if (BratVisionManager.enemies <= 0) return false;
@@ -1212,7 +1058,6 @@ public class CombatController {
         if (closestMoves <= 2) return false; // we already have direct micro / trap options
         if (closestMoves > Constants.TRAP_MOVE_THEN_TRAP_MAX_ENEMY_MOVES) return false;
 
-        // Do not over-spend when we are carrying lots of cheese; prefer surviving + depositing.
         if (rc.getRawCheese() >= Constants.TRAP_CHEESE_RESTICENCE_RAW && !isNearRelevantCheeseMine()) {
             return false;
         }
@@ -1220,13 +1065,10 @@ public class CombatController {
         Direction step = pickAdvanceStepForTrap();
         if (step == null || step == Direction.CENTER) return false;
 
-        // Move first
         if (rc.canMove(step)) {
             rc.move(step);
-            brat.myLoc = rc.getLocation(); // keep local cached location consistent
-            // After moving, pick up adjacent cheese if any.
+            brat.myLoc = rc.getLocation();
             brat.tryPickupAdjacentCheese();
-            // Re-evaluate trap placement.
             return tryValueTrapAndMaybeRetreat();
         }
         return false;
@@ -1247,7 +1089,6 @@ public class CombatController {
 
 
     private Direction pickAdvanceStepForTrap() {
-        // Heuristic: advance toward the closest enemy, but if adjacent cheese exists in a forward-ish direction, bias that.
         RobotInfo closest = null;
         int best = Constants.INF;
         for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
@@ -1261,7 +1102,6 @@ public class CombatController {
         Direction toward = brat.myLoc.directionTo(closest.getLocation());
         Direction[] dirs = Util.closeDirections(toward);
 
-        // If we can pick up cheese with a step and it doesn't move away from the enemy, do it.
         MapLocation bestCheeseStep = null;
         Direction bestCheeseDir = null;
         int bestCheeseMv = Constants.INF;
@@ -1282,7 +1122,6 @@ public class CombatController {
         }
         if (bestCheeseDir != null && bestCheeseMv <= best) return bestCheeseDir;
 
-        // Otherwise just take the first feasible close-direction step toward the enemy.
         for (Direction d : dirs) {
             if (rc.canMove(d)) return d;
         }
@@ -1292,7 +1131,6 @@ public class CombatController {
     private boolean shouldRetreatAfterTrap() {
         int hp = rc.getHealth();
         if (hp <= Constants.TRAP_RETREAT_HP) return true;
-        // If we're outnumbered adjacent-ish, prefer disengaging after spending cheese.
         int nearEnemy = 0;
         for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
             RobotInfo ri = BratVisionManager.nearbyEnemies[i];
@@ -1303,7 +1141,6 @@ public class CombatController {
     }
 
     private Direction retreatDirFromEnemies() {
-        // Move away from the centroid of nearby enemies, but keep it simple.
         int ex = 0, ey = 0, cnt = 0;
         for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
             RobotInfo ri = BratVisionManager.nearbyEnemies[i];
@@ -1327,7 +1164,6 @@ public class CombatController {
         final int myHp = rc.getHealth();
         final int myRaw = rc.getRawCheese();
 
-        // Estimate probability we die soon (used for cheese denial value).
         boolean likelyDieSoon = (myHp <= Constants.TRAP_DENY_HP)
                 && (BratVisionManager.enemies >= Constants.TRAP_DENY_MIN_ENEMIES)
                 && (BratVisionManager.friendlies == 0);
@@ -1335,7 +1171,6 @@ public class CombatController {
         double enemyDamageValue = 0.0;
         double enemyCheeseSwing = 0.0;
 
-        // Expected value from damaging enemies.
         for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
             RobotInfo e = BratVisionManager.nearbyEnemies[i];
             if (e == null) break;
@@ -1348,7 +1183,6 @@ public class CombatController {
             int dmg = Math.min(50, e.getHealth());
             enemyDamageValue += p * (ratCost * (dmg / 100.0));
 
-            // If the trap could kill, treat some fraction of enemy carried cheese as swing value.
             if (e.getHealth() <= 50) {
                 double pkill = p * Constants.TRAP_KILL_PROB_FACTOR;
                 if (pkill > 1.0) pkill = 1.0;
@@ -1356,7 +1190,6 @@ public class CombatController {
             }
         }
 
-        // Bonus for multi-enemy trigger potential.
         int near = 0;
         for (int i = 0; i < BratVisionManager.nearbyEnemies.length; i++) {
             RobotInfo e = BratVisionManager.nearbyEnemies[i];
@@ -1365,14 +1198,8 @@ public class CombatController {
             if (mv <= 2) near++;
         }
         double multiBonus = (near >= 2) ? Constants.TRAP_MULTI_ENEMY_BONUS : 0.0;
-
-        // Deny cheese value when likely dying: spending cheese reduces what the enemy can capture.
         double deny = likelyDieSoon ? (myRaw * Constants.TRAP_CHEESE_DENY_FACTOR) : 0.0;
-
-        // Prefer trapping near mines (defensive / objective fights), but do not override massive disadvantages.
         double mineBonus = isNearRelevantCheeseMine() ? Constants.TRAP_NEAR_MINE_BONUS : 0.0;
-
-        // Direct cost of the trap.
         double cost = trapCost * Constants.TRAP_COST_WEIGHT;
 
         return enemyDamageValue + enemyCheeseSwing + multiBonus + deny + mineBonus - cost;
@@ -1386,14 +1213,9 @@ public class CombatController {
         if (recentTrapIdx >= recentTrapLocs.length) recentTrapIdx = 0;
     }
 
-    /**
-     * Bias turning toward visible enemies to keep the vision cone on threats.
-     * Lightweight: turns only when we are clearly facing away from the nearest enemy.
-     */
     private void tryTurnTowardEnemies(CombatSqueaking cs) throws GameActionException {
         if (BratVisionManager.enemies <= 0) return;
 
-        // Do not override a confirmed adjacent focus hint.
         if (cs != null && cs.shouldUseLocalFocusOverride() && cs.focusDistBucket() == 0) return;
 
         MapLocation closest = null;
@@ -1420,12 +1242,6 @@ public class CombatController {
         if (rc.canTurn(want)) rc.turn(want);
     }
 
-    /**
-     * Avoid wasting traps too close to existing traps.
-     * Uses:
-     *  (a) local memory of traps we placed recently, and
-     *  (b) best-effort reflection-based trap detection on nearby MapInfo.
-     */
     private boolean isTrapClustered(MapLocation loc) {
         int now = rc.getRoundNum();
         for (int i = 0; i < recentTrapLocs.length; i++) {
@@ -1442,5 +1258,4 @@ public class CombatController {
         }
         return false;
     }
-
 }
