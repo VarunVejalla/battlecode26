@@ -659,7 +659,7 @@ public class Brat extends Robot {
             }
         }
 
-        runThrownRatLogic();
+        //runThrownRatLogic();
 
         catLogic.updateModes();
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
