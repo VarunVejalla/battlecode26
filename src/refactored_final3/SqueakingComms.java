@@ -14,7 +14,8 @@ public class SqueakingComms {
     static final int COMBAT_STATUS_MESSAGE_TYPE = 5;
     static final int RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE = 6;
     static final int RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE = 7;
-    static final int BEING_THROWN_MESSAGE_TYPE = 8;
+    static final int MINE_STATUS_MESSAGE_TYPE = 8;
+    static final int BEING_THROWN_MESSAGE_TYPE = 9;
 
     // Returning with info constants.
     static final int RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS = 6; // Max 60 <= 64
@@ -31,6 +32,9 @@ public class SqueakingComms {
 
     static RobotController rc;
     static Robot robot;
+
+    // Mine status constatns
+    static final int ROUND_NUM_NUM_BITS = 11; // Up to round 2048
 
     public SqueakingComms(RobotController rc, Robot robot) {
         this.rc = rc;

@@ -189,7 +189,6 @@ public class TrapMicro {
         Direction[] dirs = Util.closeDirections(toward);
 
         // If we can pick up cheese with a step and it doesn't move away from the enemy, do it.
-        MapLocation bestCheeseStep = null;
         Direction bestCheeseDir = null;
         int bestCheeseMv = Constants.INF;
 
@@ -201,7 +200,6 @@ public class TrapMicro {
                     int mv = Util.minMovesToReach(nl, closest.getLocation());
                     if (mv < bestCheeseMv) {
                         bestCheeseMv = mv;
-                        bestCheeseStep = nl;
                         bestCheeseDir = d;
                     }
                 }

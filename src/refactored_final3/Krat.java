@@ -3,7 +3,7 @@ package refactored_final3;
 import battlecode.common.*;
 
 public class Krat extends Robot{
-    final static MapLocation[] relativeBuildLocs = {
+    final MapLocation[] relativeBuildLocs = {
             new MapLocation(-3, 0),
             new MapLocation(3, 0),
             new MapLocation(0, -3),
@@ -31,9 +31,6 @@ public class Krat extends Robot{
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
     int prevRoundSectorInfoTab = -1;
-
-    int[] bratIds;
-    int[] bratCheeseCounts;
 
     // --- income tracking ---
     int lastGlobalCheese = 2500;
