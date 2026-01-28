@@ -293,8 +293,7 @@ public class BugnavSolo {
         return false;
     }
 
-    //TODO: check remaining cases
-    //TODO: move obstacle if can move to obstacle lol
+    // TODO: Handle dead-ends smarter.
     void checkRotate(Direction dir) throws GameActionException {
         if (rotateRight != null) return;
         Direction dirLeft = dir;

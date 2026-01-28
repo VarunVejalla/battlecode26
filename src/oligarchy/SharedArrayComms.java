@@ -828,7 +828,7 @@ public class SharedArrayComms {
         return ((loc.x + 1) * 64) + (loc.y + 1);
     }
 
-    private int readBits(int startingBitIdx, int length) { 
+    public int readBits(int startingBitIdx, int length) { 
         int endingBitIdx = startingBitIdx + length - 1;
         int rv = 0;
         while (startingBitIdx <= endingBitIdx) {

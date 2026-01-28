@@ -66,7 +66,6 @@ public class Bugnav {
             canDig &= adjLoc.distanceSquaredTo(target) < minDistToTarget;
             // boolean canDig = rc.isActionReady() && (adjLoc.distanceSquaredTo(target) < minDistToTarget);
 
-            // TODO: Change this to also consider dirt.
             if(canDig && (robot.stuck == true || (adjLoc.x + adjLoc.y) % 2 == 0)) {
                 if(rc.canMove(dir)) {
                     moveArray[dir.ordinal()] = PASSABLE;
@@ -273,8 +272,6 @@ public class Bugnav {
         return false;
     }
 
-    //TODO: check remaining cases
-    //TODO: move obstacle if can move to obstacle lol
     void checkRotate(Direction dir) throws GameActionException {
         if (rotateRight != null) return;
         Direction dirLeft = dir;

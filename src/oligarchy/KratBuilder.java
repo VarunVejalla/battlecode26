@@ -54,6 +54,7 @@ public class KratBuilder {
     public static int cheeseMineBuildSector = -1;
     public static int numBratsSpawnedForBuilding = -1;
     public static IntLinkedList unassignedBrats;
+    public static int buildStartRoundNum = -1000;
 
     public static void init(Krat k) {
         krat = k;
@@ -88,8 +89,22 @@ public class KratBuilder {
     }
 
     // TODO: Don't build if another krat is also currently building.
+    // TODO: Check if income is healthy as a criteria.
+    // TODO: Check if about to die (prioritize building krat if we're about to die or are at low health and we're the only krat, maybe reduce some of the other thresholds if so).
     // TODO: Potentially save up for the build?
     // TODO: Brats should mine dirt if its blocking the cheese mine box.
+    // TODO: Update income estimates for having multiple krats.
+    // TODO: Update writing info for having multiple krats.
+    // TODO: Verify that getNearestKrat and checking if allied krats died logic is working.
+    // TODO: Coordinate who should spawn more brats.
+    // TODO: Brats shouldn't mine at krat-owned mine.
+    // TODO: Krats should pick up adjacent cheese.
+    // TODO: Brats don't need to run building logic anymore after a krat is built.
+    // TODO: Brats should abandon build if they were there for X number of rounds and krat isn't built yet.
+    // TODO: Don't build at the same location that another krat is building to (need to comm this info).
+    // TODO: Check if income will be able to support the new krat after building.
+    // TODO: Don't try building at a location you've already tried buildin at? Maybe allow it if the krat has died?
+    // TODO: If you're a brat and you see a krat already built there, switch modes (probably to explore?).
     public static int getCheeseMineToBuildKrat() {
         // Threshold constraints.
         int MIN_ROUND_NUM = 100;
@@ -97,6 +112,8 @@ public class KratBuilder {
         int MIN_SAFE_ROUNDS_IN_A_ROW = 50;
         int NUM_LEFTOVER_RATS = 3; // (num rats - 2 * num cheesemines) >= this value.
         int NUM_LEFTOVER_CHEESE = 100;
+        int MIN_KRAT_SEPARATION_DISTANCE_SQUARED = 5*5;
+        int MIN_WAIT_TIME_BETWEEN_BUILDS = 100;
 
         // Check if we have already hit the krat limit.
         int numRatKings = 0;
@@ -133,10 +150,18 @@ public class KratBuilder {
             return -1;
         }
 
+        // Check if we've waited long enough since the last build.
+        if(buildStartRoundNum > 0 && krat.rc.getRoundNum() - buildStartRoundNum < MIN_WAIT_TIME_BETWEEN_BUILDS) {
+            System.out.println("Waiting between builds: " + (krat.rc.getRoundNum() - buildStartRoundNum));
+            return -1;
+        }
+
         // Build cheese mine at the farthest away cheese mine that we have control over.
         // Choose best sector by heuristic, larger is better.
         int bestHeuristic = 0;
         int bestBuildSectorId = -1;
+
+        // Don't build too close to an existing king.
 
         for(int i = 0; i < cheeseMineIdxString.length(); i++) {
             // Check if this cheese mine is eligible.
@@ -152,8 +177,20 @@ public class KratBuilder {
                 continue;
             }
 
-            // Compute heuristic. We prefer cheese mines that are farther away from us.
-            int heuristic = krat.rc.getLocation().distanceSquaredTo(MapManager.getSectorCheeseMineLoc(info.sectorId));
+            // Compute heuristic. We prefer cheese mines that are farther away from the closest king.
+            int heuristic = Integer.MAX_VALUE;
+            for(int j = 0; j < Constants.MAX_POSSIBLE_KRATS; j++) {
+                AllyKratInfo kratInfo = krat.sharedComms.getAllyKratLoc(j);
+                if(kratInfo != null) {
+                    heuristic = Math.min(heuristic, kratInfo.location.distanceSquaredTo(MapManager.getSectorCheeseMineLoc(info.sectorId)));
+                }
+            }
+
+            // Don't build too close to an existing king.
+            if(heuristic < MIN_KRAT_SEPARATION_DISTANCE_SQUARED) {
+                continue;
+            }
+
             if(heuristic >= bestHeuristic) {
                 bestHeuristic = heuristic;
                 bestBuildSectorId = info.sectorId;
@@ -173,6 +210,7 @@ public class KratBuilder {
                 cheeseMineBuildSector = -1;
                 numBratsSpawnedForBuilding = 0;
                 unassignedBrats = new IntLinkedList();
+                buildStartRoundNum = krat.rc.getRoundNum();
                 return false;
             }
 

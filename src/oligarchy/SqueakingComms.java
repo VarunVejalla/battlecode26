@@ -87,7 +87,6 @@ public class SqueakingComms {
     }
 
     // Message type, map loc, sector status, map loc, sector status (2 + 12 + 1 bits).
-    // TODO: Rn this assumes the info is a cheese mine lol.
     public void sendCheeseMineLoc(int newCheeseMineSector, int newCheeseMineLocIdx) throws GameActionException {
         int[] messageData = {
             SECTOR_EXPLORATION_MESSAGE_TYPE,

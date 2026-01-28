@@ -44,25 +44,23 @@ public class Krat extends Robot{
 
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
+    int numRatKings = 0;
 
-    public Krat(RobotController rc) throws GameActionException{
+    public Krat(RobotController rc) throws GameActionException {
         super(rc);
-        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if (sharedComms.getAllyKratLoc(i) == null) {
-                sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1), i);
-                sharedComms.commitWrite();
-                kratIndex = i;
-                break;
-            }
-        }
-        if(kratIndex == -1){
-            // System.out.println("No available krat index!");
-            // Util.addToIndicatorString("NAKI");
-            // // rc.resign(); // should never happen
-        }
         this.mySpawn = rc.getLocation(); 
         bratsWaitingForAssignment = new IntLinkedList();
         KratBuilder.init(this);
+    }
+
+    public int pickKratIndex() throws GameActionException {
+        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            if (sharedComms.getAllyKratLoc(i) == null) {
+                System.out.println("Krat index " + i + " is available: " + sharedComms.readBits(sharedComms.getKratInfoOffset(true, i), SharedArrayComms.ALLY_KRAT_INFO_BITS));
+                return i;
+            }
+        }
+        return -1;
     }
 
     // Can unroll if needed.
@@ -188,7 +186,7 @@ public class Krat extends Robot{
     }
 
     // Macro logic telling rats what to do.
-    // TODO: Tune this!! Sike delete this!
+    // TODO: Tune this!! Or maybe even delete this!
 
     public BratAssignmentType getBratModeToAssign(){
         int currentRatCost = rc.getCurrentRatCost();
@@ -260,9 +258,26 @@ public class Krat extends Robot{
 
     public void run() throws GameActionException {
         super.run();
+
+        if(kratIndex == -1) {
+            kratIndex = pickKratIndex();
+            System.out.println("Chosen krat index: " + kratIndex);
+        }
+        if(kratIndex == -1){
+            System.out.println("No available krat index!");
+            Util.addToIndicatorString("NAKI");
+        }
+
         MapLocation diggable = boxedIn();
         if(diggable != null && rc.canRemoveDirt(diggable)){
             rc.removeDirt(diggable); //should we keep track of mined dirt?
+        }
+
+        numRatKings = 0;
+        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            if(sharedComms.getAllyKratLoc(i) != null) {
+                numRatKings += 1;
+            }
         }
 
         tryPanic();
@@ -339,13 +354,17 @@ public class Krat extends Robot{
                 aliveIndices[i] = 0;
                 kratIndicatorRepetitions[i] = 0;
                 sharedComms.writeDeadAllyKrat(i);
+                System.out.println("Marking krat at index " + i + " as dead due to unresponsiveness.");
             }
         }
 
 
         publishExplorationGuidance();
-        aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
-        sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
+
+        if (kratIndex != -1) {
+            aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
+            sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
+        }
         sharedComms.commitWrite();
 
         updateIncomeModel();
@@ -356,19 +375,33 @@ public class Krat extends Robot{
         if(!buildingKrat) {
             runSpawningLogic();
             runAssignmentLogic();
-            if(Constants.DEBUG_MODE) {
-                int kcm = cheeseMineSectors.size();
-                String logString = "KCM: " + kcm;
-                for(int i = 0; i < kcm; i++){
-                    int sectorId = cheeseMineSectors.pop_front();
-                    MapLocation cheeseMineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
-                    logString += ", CMS: " + i + "->" + cheeseMineLoc;
-                    cheeseMineSectors.add(sectorId);
-                }
-            }
         }
 
+        printDebugInfo();
+
         //bytecode - 600 worst case
+    }
+
+    public void printDebugInfo() {
+        int kcm = cheeseMineSectors.size();
+        String logString = "Known cheese mines: " + kcm;
+        for(int i = 0; i < kcm; i++){
+            int sectorId = cheeseMineSectors.pop_front();
+            MapLocation cheeseMineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
+            logString += ", CMS: " + i + "->" + cheeseMineLoc;
+            cheeseMineSectors.add(sectorId);
+        }
+        System.out.println(logString);
+
+        // Check if we have already hit the krat limit.
+        logString = "Krats: ";
+        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
+            if(kratInfo != null) {
+                logString += i + " -> " + kratInfo.location + "; ";
+            }
+        }
+        System.out.println(logString);
     }
 
     public void runSpawningLogic() throws GameActionException {

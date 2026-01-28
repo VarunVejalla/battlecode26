@@ -22,15 +22,15 @@ public class RobotPlayer {
             default -> new Brat(rc);
         };
 
-        UnitType initialType = rc.getType();
+        UnitType prevType = rc.getType();
 
         int spawnRound = rc.getRoundNum();
 
         while (true) {
             int currentTurn = rc.getRoundNum();
-            // if (currentTurn > 100) {
-            //     // rc.resign();
-            // }
+            if (currentTurn > 150) {
+                // rc.resign();
+            }
 
             try {
                 robot.run();
@@ -41,7 +41,8 @@ public class RobotPlayer {
                     // rc.resign();
                 }
 
-                if(initialType == UnitType.BABY_RAT && rc.getType() == UnitType.RAT_KING) {
+                if(prevType == UnitType.BABY_RAT && rc.getType() == UnitType.RAT_KING) {
+                    prevType = UnitType.RAT_KING;
                     robot = new Krat(rc);
                 }
 
