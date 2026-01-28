@@ -289,6 +289,36 @@ public class SharedArrayComms {
         }
     }
 
+    public void readSectorInfoKrat() {
+        int tab = getSectorTab();
+        int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
+        int tabEndSectorId = Math.min(tabStartSectorId + SECTOR_INFO_NUM_SECTORS_PER_TAB, robot.numSectors);
+
+        int numSectors = tabEndSectorId - tabStartSectorId;
+        int lastBufferIdx = SECTOR_INFO_BUFFER_START_IDX + (numSectors - 1) / 2;
+        int bufferVal;
+        int sectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;
+
+        // int cheeseMineLocIdx, knownCheeseMineLocIdx, sectorIdx;
+        for(int bufferIdx = SECTOR_INFO_BUFFER_START_IDX; bufferIdx <= lastBufferIdx; bufferIdx++) {
+            bufferVal = sharedArrayBuffer[bufferIdx];
+
+            robot.sectorStatusesGloballyUpdated[sectorId] = Unrolled.firstSectorGloballyUpdated(bufferVal);
+            if(robot.sectorStatuses[sectorId] == 0 && robot.sectorStatusesGloballyUpdated[sectorId]) {
+                robot.cheeseMineSectors.add(sectorId);
+            }
+            robot.sectorStatuses[sectorId] |= Unrolled.firstSectorInfoFromBufferVal(bufferVal);
+            sectorId += 1;
+
+            robot.sectorStatusesGloballyUpdated[sectorId] = Unrolled.secondSectorGloballyUpdated(bufferVal);
+            if(robot.sectorStatuses[sectorId] == 0 && robot.sectorStatusesGloballyUpdated[sectorId]) {
+                robot.cheeseMineSectors.add(sectorId);
+            }
+            robot.sectorStatuses[sectorId] |= Unrolled.secondSectorInfoFromBufferVal(bufferVal);
+            sectorId += 1;
+        }
+    }
+
     // 550 bytecode. Can unroll this for speedup. // 1k bytecode
     public void writeMySectorInfoTab(int tab) {
         int tabStartSectorId = tab * SECTOR_INFO_NUM_SECTORS_PER_TAB;

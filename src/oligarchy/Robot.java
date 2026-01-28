@@ -97,7 +97,12 @@ public class Robot {
             confirmedSymmetry = possibleSymmetries[0] != null ? possibleSymmetries[0]
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
-        sharedComms.readSectorInfo(); // 1.6k bytecode
+
+        if(rc.getType() == UnitType.RAT_KING) {
+            sharedComms.readSectorInfoKrat(); // >1.6k bytecode
+        } else {
+            sharedComms.readSectorInfo(); // 1.6k bytecode
+        }
 
         numRatKings = 0;
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {

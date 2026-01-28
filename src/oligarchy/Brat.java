@@ -328,15 +328,6 @@ public class Brat extends Robot {
             // Mine any dirt you see in the area.
             // If you didn't turn, turn.
 
-            for(int dx = -1; dx <= 1; dx++) {
-                for(int dy = -1; dy <= 1; dy++) {
-                    MapLocation checkLoc = targetBuildLocation.translate(dx, dy);
-                    if(rc.canRemoveDirt(checkLoc)) {
-                        rc.removeDirt(checkLoc);
-                    }
-                }
-            }
-
             if(rc.canTurn()) {
                 nav.runScanningLogic();
             }
@@ -381,6 +372,7 @@ public class Brat extends Robot {
 
         // Yield the mine to a nearby Rat King (prevents body-blocking).
         if (targetCheeseMine != null && yieldMineToNearbyKrat(targetCheeseMine)) {
+            Util.addToIndicatorString("Yielding");
             return false;
         }
 
@@ -396,6 +388,7 @@ public class Brat extends Robot {
             adjustKratTarget();
         }
         else if (bestCheese != null) {
+            Util.addToIndicatorString("Going to best cheese: " + bestCheese);
             nav.goTo(bestCheese, NavigationMode.BUGNAV);
         }
         else if(!shouldGoCheeseMine(MapManager.getSectorIdFromLocation(targetCheeseMine))) {
@@ -762,6 +755,9 @@ public class Brat extends Robot {
             if(rc.canPickUpCheese(adjLoc)) {
                 rc.pickUpCheese(adjLoc);
             }
+        }
+        if(rc.canPickUpCheese(rc.getLocation())) {
+            rc.pickUpCheese(rc.getLocation());
         }
     }
     

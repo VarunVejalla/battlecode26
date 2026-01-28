@@ -316,6 +316,8 @@ public class Krat extends Robot{
 
     public void run() throws GameActionException {
         super.run();
+
+        Util.addToIndicatorString("KCM: " + cheeseMineSectors.size());
         tryPickupAdjacentCheese();
 
         if(kratIndex == -1) {
@@ -423,11 +425,11 @@ public class Krat extends Robot{
 
         updateIncomeModel();
 
-        tryPickupAdjacentCheese();
-
         boolean inDanger = false;
         inDanger |= runEscapeAndDefensiveSpawningLogic();
         inDanger |= runAttackLogic();
+
+        Util.addToIndicatorString("In danger: " + inDanger);
 
         if(!inDanger) {
             boolean buildingKrat = KratBuilder.tick();
@@ -850,6 +852,7 @@ public class Krat extends Robot{
         myLoc = rc.getLocation();
         if (closestCheeseMine == null) closestCheeseMine = myLoc;
         closestCheeseMine = getClosestCheeseMine(closestCheeseMine);
+        myCheeseLoc = closestCheeseMine;
 
         if (closestCheeseMine == null) {
             kratNav.goTo(new MapLocation(mapWidth / 2, mapHeight / 2));
@@ -946,6 +949,7 @@ public class Krat extends Robot{
             }
         }
     }
+
     public MapLocation getClosestCheeseMine(MapLocation currCheeseMine) {
         int kcm = cheeseMineSectors.size();
         MapLocation bestMine = null;

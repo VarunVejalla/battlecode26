@@ -88,18 +88,17 @@ public class KratBuilder {
         }
     }
 
-    // TODO: Brats should mine dirt if its blocking the cheese mine box.
     // TODO: Verify that getNearestKrat and checking if allied krats died logic is working.
-    // TODO: Cheeseminesectors is currently based on squeaking, that doesn't work anymore!
     // TODO: Update writing info for having multiple krats.
     // TODO: Brats should abandon build if they were there for X number of rounds and krat isn't built yet.
     // TODO: Check if income is healthy and will be able to support the new krat after building as a criteria.
     // TODO: Don't build at the same location that another krat is building to (need to comm this info), or at the same time another krat is building.
     // TODO: Don't try building at a location you've already tried building at? Prolly indicates that this location is unsafe? Or maybe this can just be added to the heuristic.
-    // TODO: Don't run away from enemies / cats that are behind a wall (floodfill yay!).
     // TODO: Check if about to die (prioritize building krat if we're about to die or are at low health and we're the only krat, maybe reduce some of the other thresholds if so).
     // TODO: Potentially save up for the build?
-    // TODO: Check if the cheese is reachable while mining.
+    // TODO: Don't run away from enemies / cats that are behind a wall (floodfill yay!).
+    // TODO: Check if the cheese is reachable while mining (floodfill yay!).
+    // TODO: Bytecode optimizations
     public static int getCheeseMineToBuildKrat() {
         // Threshold constraints.
         int MIN_ROUND_NUM = 100;
@@ -150,18 +149,25 @@ public class KratBuilder {
         int bestBuildSectorId = -1;
 
         // Don't build too close to an existing king.
+        int closestCheesemineSectorId = MapManager.getSectorIdFromLocation(krat.closestCheeseMine);
+        String debugString = "";
 
         for(int i = 0; i < cheeseMineIdxString.length(); i++) {
             // Check if this cheese mine is eligible.
             CheeseMineInfo info = cheeseMineLastDeposit[i];
+            if(info.sectorId == closestCheesemineSectorId) {
+                debugString += "My sector: " + info.sectorId + "; ";
+                continue;
+            }
+
             if(!info.safe || !info.buildable) {
-                System.out.println("NSB: " + info.sectorId + ", " + info.safe + ", " + info.buildable);
+                debugString += "Unsafe / unbuildable: " + info.sectorId + ", " + info.safe + ", " + info.buildable;
                 continue;
             }
 
             // Check if its safe enough to build a krat here.
             if((info.lastDepositRound - info.earliestSafeDepositRound) < MIN_SAFE_ROUNDS_IN_A_ROW || info.numSafeDepositsInARow < MIN_SAFE_DEPOSITS) {
-                System.out.println("NSE: " + info.sectorId + ", " + (info.lastDepositRound - info.earliestSafeDepositRound) + ", " + info.numSafeDepositsInARow);
+                debugString += "Not safe long enough: " + info.sectorId + ", " + (info.lastDepositRound - info.earliestSafeDepositRound) + ", " + info.numSafeDepositsInARow;
                 continue;
             }
 
@@ -176,6 +182,7 @@ public class KratBuilder {
 
             // Don't build too close to an existing king.
             if(heuristic < MIN_KRAT_SEPARATION_DISTANCE_SQUARED) {
+                debugString += "Too close: " + info.sectorId + ", " + heuristic;
                 continue;
             }
 
@@ -184,6 +191,8 @@ public class KratBuilder {
                 bestBuildSectorId = info.sectorId;
             }
         }
+
+        System.out.println("Krat build debug: " + debugString);
 
         return bestBuildSectorId;
     }
