@@ -59,6 +59,7 @@ public class Robot {
     int[] lastRoundUpdatedCheeseMineInfos;
     boolean[] cheeseMineInfosNotGloballyUpdated;
     IntLinkedList cheeseMinesWithNewInfo;
+    boolean stuck = false;
 
     // 4.7k bytecode.
     public Robot(RobotController rc) throws GameActionException {

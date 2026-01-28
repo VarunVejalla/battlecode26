@@ -55,6 +55,9 @@ run_job() {
   if printf "%s" "$REASON_LINE" | tr '[:upper:]' '[:lower:]' | grep -q coin; then
     KIND="COIN"
   fi
+  if printf "%s" "$REASON_LINE" | tr '[:upper:]' '[:lower:]' | grep -q arbitrarily; then
+    KIND="COIN"
+  fi
   if printf "%s" "$REASON_LINE" | tr '[:upper:]' '[:lower:]' | grep -q resign; then
     KIND="RESIGN"
   fi
