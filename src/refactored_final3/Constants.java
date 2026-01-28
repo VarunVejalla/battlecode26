@@ -119,4 +119,7 @@ public class Constants {
     static final int CAT_CHASE_MAX_MOVES_WHILE_MINING = 4;
     static final int CAT_CHASE_ROUND_CUTOFF = 900; // after this, cat chasing de-prioritized
     static final int CAT_CHASE_FRACTION_MASK = 3; // 0 disables throttling; 3 => ~1/4 chase
+
+    static final int DIRECTION_NUM_BITS = 3; //technically there are 9 directions but we never case on the center
+    static final int ROUNDS_LEFT_OF_BEING_THROWN_NUM_BITS = 3; //maybe only need 2?
 }

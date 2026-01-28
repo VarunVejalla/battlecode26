@@ -5,7 +5,7 @@ import battlecode.common.*;
 public class SqueakingComms {
 
     /* SQUEAKING CONSTANTS */
-    static final int MESSAGE_TYPE_NUM_BITS = 3;
+    static final int MESSAGE_TYPE_NUM_BITS = 4;
     static final int SYMMETRY_MESSAGE_TYPE = 0;
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;

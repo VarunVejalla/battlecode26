@@ -5,7 +5,7 @@ import battlecode.common.*;
 public class SqueakingComms {
 
     /* SQUEAKING CONSTANTS */
-    static final int MESSAGE_TYPE_NUM_BITS = 3;
+    static final int MESSAGE_TYPE_NUM_BITS = 4;
     static final int SYMMETRY_MESSAGE_TYPE = 0;
     static final int SECTOR_EXPLORATION_MESSAGE_TYPE = 1;
     static final int ASSIGNMENT_REQUEST_MESSAGE_TYPE = 2;
@@ -14,6 +14,7 @@ public class SqueakingComms {
     static final int COMBAT_STATUS_MESSAGE_TYPE = 5;
     static final int RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE = 6;
     static final int RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE = 7;
+    static final int BEING_THROWN_MESSAGE_TYPE = 8;
 
     // Returning with info constants.
     static final int RETURNING_WITH_INFO_CLOSEST_DIST_TO_KRAT_NUM_BITS = 6; // Max 60 <= 64
@@ -58,6 +59,32 @@ public class SqueakingComms {
 
     public int getSqueakType(int message) {
         return extractMessage(message, 0, MESSAGE_TYPE_NUM_BITS);
+    }
+
+    public void sendBeingThrownInfo(Direction direction, int roundsLeft){
+        int[] messageData = {
+            BEING_THROWN_MESSAGE_TYPE,
+            Util.directionToInt(direction),
+            roundsLeft
+        };
+        int[] messageBitCounts = {
+            MESSAGE_TYPE_NUM_BITS, 
+            Constants.DIRECTION_NUM_BITS, 
+            Constants.ROUNDS_LEFT_OF_BEING_THROWN_NUM_BITS
+        };
+        int message = constructMessage(messageData, messageBitCounts);
+        squeakEncoded(message);
+    }
+
+    public Direction getThrownDirection(int message){
+        int directionNum = extractMessage(message, MESSAGE_TYPE_NUM_BITS, Constants.DIRECTION_NUM_BITS);
+        Direction dir = Util.intToDirection(directionNum);
+        return dir;
+    }
+
+    public int getThrownRoundsLeft(int message){ //wasteful maybe
+        int roundsLeft = extractMessage(message, MESSAGE_TYPE_NUM_BITS + Constants.DIRECTION_NUM_BITS, Constants.ROUNDS_LEFT_OF_BEING_THROWN_NUM_BITS);
+        return roundsLeft;
     }
 
     // Message type, horizontal symmetry, vertical symmetry, rotational symmetry (4 bits)

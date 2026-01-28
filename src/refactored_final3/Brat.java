@@ -38,6 +38,10 @@ public class Brat extends Robot {
     CombatSqueaking combatSqueaking;
     CatManager catLogic;
 
+    int roundThrown = -1;
+    boolean wasGrounded = true;
+    MapLocation lastLocation;
+
     // 750 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
@@ -49,6 +53,7 @@ public class Brat extends Robot {
         this.combat = new CombatController(this);
         this.catLogic = new CatManager(this);
         this.combatSqueaking = new CombatSqueaking(this);
+        lastLocation = rc.getLocation();
         // Init local mine check cache.
         for (int i = 0; i < LOCAL_MINE_CACHE; i++) {
             localMineSectors[i] = -1;
@@ -539,6 +544,70 @@ public class Brat extends Robot {
         }
     }
 
+    private void moveOrthogonalTo(Direction dir) throws GameActionException{
+        Direction[] directions = {
+            dir.rotateLeft().rotateLeft(),
+            dir.rotateRight().rotateRight(),
+            dir.rotateLeft(),
+            dir.rotateRight(), 
+            dir.rotateLeft().rotateLeft().rotateLeft(),
+            dir.rotateRight().rotateRight().rotateRight(),
+            dir
+        };
+        for(Direction direction : directions){
+            if(rc.canMove(direction)){
+                rc.move(direction);
+            }
+        }
+    }
+
+    public void runThrownRatLogic() throws GameActionException{
+        if(rc.isBeingThrown()){
+            if(wasGrounded){
+                wasGrounded = false;
+                roundThrown = rc.getRoundNum();
+            }
+            if(okToSqueak()){
+                Direction dir = lastLocation.directionTo(rc.getLocation());
+                int roundsLeft = (3 + roundThrown) - rc.getRoundNum();
+                if(roundsLeft > 0){
+                    squeakingComms.sendBeingThrownInfo(dir, roundsLeft); //intially there are 3 rounds left
+                }
+            }
+        } else if(!rc.isBeingThrown()){
+            Message[] messages = rc.readSqueaks(-1);
+            for(Message msg : messages){
+                int data = msg.getBytes();
+                if(squeakingComms.getSqueakType(data) == SqueakingComms.BEING_THROWN_MESSAGE_TYPE){
+                    boolean cooked = false;
+                    MapLocation base = msg.getSource();
+                    int roundsLeft = squeakingComms.getThrownRoundsLeft(data);
+                    Direction dir = squeakingComms.getThrownDirection(data);
+                    int roundSent = msg.getRound(), curRound = rc.getRoundNum();
+                    for(int i=0;i<roundsLeft;i++){ //this may come early sometimes
+                        ++roundSent;
+                        base = base.add(dir);
+                        if(roundSent >= curRound){
+                            cooked |= (base.equals(rc.getLocation()));
+                        }
+                        base = base.add(dir);
+                        if(roundSent >= curRound){
+                            cooked |= (base.equals(rc.getLocation()));
+                        }
+                    }
+                    if(cooked){
+                        moveOrthogonalTo(dir);
+                    }
+                }
+            }
+            wasGrounded = true;
+        }
+    }
+
+    public boolean okToSqueak(){
+        return true;
+    }
+    
     public void run() throws GameActionException {
         super.run();
         if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
@@ -589,7 +658,8 @@ public class Brat extends Robot {
                 lastRequestSentRound = rc.getRoundNum();
             }
         }
-        
+
+        runThrownRatLogic();
 
         catLogic.updateModes();
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT) {
@@ -630,6 +700,8 @@ public class Brat extends Robot {
 
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();
+
+        lastLocation = rc.getLocation();
         
     }
 
