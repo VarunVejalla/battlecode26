@@ -1,6 +1,5 @@
 package oligarchy;
 
-import avoiding_standoff.Bugnav;
 import battlecode.common.*;
 
 enum NavigationMode {

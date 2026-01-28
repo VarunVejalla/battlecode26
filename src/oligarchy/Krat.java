@@ -4,10 +4,6 @@ import battlecode.common.*;
 
 public class Krat extends Robot{
     final MapLocation[] relativeBuildLocs = {
-            new MapLocation(-3, 0),
-            new MapLocation(3, 0),
-            new MapLocation(0, -3),
-            new MapLocation(0, 3),
             new MapLocation(-2, -2),
             new MapLocation(-2, -1),
             new MapLocation(-2, 0),
@@ -26,11 +22,17 @@ public class Krat extends Robot{
             new MapLocation(-1, -2)
     };
 
+    static final int[] RING_DX = {-2,-2,-2,-2,-2,-1,0,1,2,2,2,2,2,1,0,-1};
+    static final int[] RING_DY = {-2,-1,0,1,2,2,2,2,2,1,0,-1,-2,-2,-2,-2};
+
     int prevHealth = 500;
     int kratIndex = -1;
     int[] aliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
     int[] kratIndicatorRepetitions = new int[Constants.MAX_POSSIBLE_KRATS];
     int prevRoundSectorInfoTab = -1;
+
+    int[] bratIds;
+    int[] bratCheeseCounts;
 
     // --- income tracking ---
     int lastGlobalCheese = 2500;
@@ -46,9 +48,41 @@ public class Krat extends Robot{
     IntLinkedList bratsWaitingForAssignment;
     int cheeseMineAssignmentIterator = 0;
 
+    MapLocation closestCheeseMine = null;
+
+    KratNavigation kratNav;
+
+    // --- lightweight threat memory to avoid oscillating into recently-seen danger ---
+    public MapLocation lastCatLoc = null;
+    public int lastCatRound = -999999;
+    public MapLocation lastEnemyLoc = null;
+    public int lastEnemyRound = -999999;
+
+    // --- coarse sector danger (from ally squeaks) for "safe mine" selection ---
+    public int numSectorsX;
+    public int[] sectorDanger;        // coarse danger score (cat/enemy)
+    public int[] sectorDangerRound;   // last updated round for decay
+    public int[] catTraffic;
+    public int[] catTrafficRound;
+
+    // Tuning knobs (bytecode-cheap)
+    public static final int THREAT_MEMORY_ROUNDS = 25;
+    public static final int CAT_UNSAFE_RADIUS_SQ = 64;   // 8 tiles
+    public static final int ENEMY_UNSAFE_RADIUS_SQ = 49; // 7 tiles
+    public static final int CAT_DANGER_RADIUS_SQ = 49;   // place dirt / kite when within 7 tiles
+
+    // Openness thresholds (ring passable count, max 16). Used to avoid cornering the 3x3 king.
+    public static final int OPEN_FOR_DIRT = 10;
+    public static final int CLOSED_FOR_SPAWN = 8;
+
+    // // Openness thresholds (ring passable count, max 16). Used to avoid cornering the 3x3 king.
+    // public static final int OPEN_FOR_DIRT = 10;
+    // public static final int CLOSED_FOR_SPAWN = 8;
+
     public Krat(RobotController rc) throws GameActionException {
         super(rc);
         this.mySpawn = rc.getLocation(); 
+        kratNav = new KratNavigation(rc, this);
         bratsWaitingForAssignment = new IntLinkedList();
         KratBuilder.init(this);
 
@@ -56,6 +90,16 @@ public class Krat extends Robot{
         if(rc.senseMapInfo(rc.getLocation()).hasCheeseMine()) {
             myCheeseLoc = rc.getLocation();
         }
+
+        numSectorsX = (mapWidth + Constants.SECTOR_WIDTH - 1) / Constants.SECTOR_WIDTH;
+        int numSectorsY = (mapHeight + Constants.SECTOR_HEIGHT - 1) / Constants.SECTOR_HEIGHT;
+        int nS = numSectorsX * numSectorsY;
+        sectorDanger = new int[nS];
+        sectorDangerRound = new int[nS];
+        for (int i = 0; i < nS; i++) sectorDangerRound[i] = -999999;
+        catTraffic = new int[nS];
+        catTrafficRound = new int[nS];
+        for (int i = 0; i < nS; i++) catTrafficRound[i] = -999999;
     }
 
     public int pickKratIndex() throws GameActionException {
@@ -272,6 +316,7 @@ public class Krat extends Robot{
 
     public void run() throws GameActionException {
         super.run();
+        tryPickupAdjacentCheese();
 
         if(kratIndex == -1) {
             kratIndex = pickKratIndex();
@@ -281,6 +326,8 @@ public class Krat extends Robot{
             System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
         }
+
+        
 
         MapLocation diggable = boxedIn();
         if(diggable != null && rc.canRemoveDirt(diggable)){
@@ -529,57 +576,403 @@ public class Krat extends Robot{
     }
 
     public boolean runEscapeAndDefensiveSpawningLogic() throws GameActionException {
+        updateSectorDangerFromSqueaks();
+
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
-        int danger_cat = 7, danger_rat = 1, num_threats = 0, agg_x = 0 , agg_y = 0;
-        MapLocation enemyLoc;
-        for(RobotInfo cat : nearbyCats){
-            enemyLoc = cat.getLocation();
-            num_threats+=danger_cat;
-            agg_x+=(enemyLoc.x * danger_cat);
-            agg_y+=(enemyLoc.y * danger_cat);
+        if (nearbyEnemies.length == 0 && nearbyCats.length == 0) return false;
 
-            Direction dir = myLoc.directionTo(enemyLoc);
-            MapLocation dirtLoc;
-            for (Direction near : Util.adjacentVisibleDirections(dir)) {
-                dirtLoc = myLoc.add(near).add(near);
-                if (rc.canPlaceDirt(dirtLoc)) {
-                    rc.placeDirt(dirtLoc);
-                    return true;
-                }
+        // Primary threat = closest cat if any, else closest enemy baby rat.
+        RobotInfo closestCat = null;
+        int bestCatD2 = Integer.MAX_VALUE;
+        for (RobotInfo cat : nearbyCats) {
+            int d2 = myLoc.distanceSquaredTo(cat.getLocation());
+            if (d2 < bestCatD2) {
+                bestCatD2 = d2;
+                closestCat = cat;
             }
         }
-        for(RobotInfo enemy : nearbyEnemies){
-            num_threats+=danger_rat;
-            agg_x+=(enemy.getLocation().x * danger_rat);
-            agg_y+=(enemy.getLocation().y * danger_rat);
-        }
-        if(num_threats > 0){
-            agg_x = (int) Math.round((double)(agg_x) / (double)num_threats); //fix rounding if it is an issue
-            agg_y = (int) Math.round((double)(agg_y) / (double)num_threats); //fix rounding if it is an issue
-            MapLocation oldLocation = rc.getLocation();
-            MapLocation enemyCOM = new MapLocation(agg_x, agg_y);
-            Direction choice = rc.getLocation().directionTo(enemyCOM).opposite();
-            runtoward(choice);
-            //RobotInfo[] nearbyFriendlies = rc.senseNearbyRobots(GameConstants.RAT_KING_ATTACK_DISTANCE_SQUARED, rc.getTeam().opponent());
 
-            Direction chosen_opposite = myLoc.directionTo(enemyCOM);
-            MapLocation chosen_spawn = myLoc.add(chosen_opposite).add(chosen_opposite);
-            if(rc.canBuildRat(chosen_spawn)){
-                rc.buildRat(chosen_spawn);
-                bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
+        RobotInfo closestEnemy = null;
+        int bestEnemyD2 = Integer.MAX_VALUE;
+        for (RobotInfo e : nearbyEnemies) {
+            int d2 = myLoc.distanceSquaredTo(e.getLocation());
+            if (d2 < bestEnemyD2) {
+                bestEnemyD2 = d2;
+                closestEnemy = e;
+            }
+        }
+
+        MapLocation threatLoc = null;
+        boolean threatIsCat = false;
+        if (closestCat != null) {
+            threatLoc = closestCat.getLocation();
+            threatIsCat = true;
+            lastCatLoc = threatLoc;
+            lastCatRound = rc.getRoundNum();
+        } else if (closestEnemy != null) {
+            threatLoc = closestEnemy.getLocation();
+            lastEnemyLoc = threatLoc;
+            lastEnemyRound = rc.getRoundNum();
+        }
+
+        // Publish cat direction for brats to assist (best-effort). Clear when no cats.
+        if (kratIndex >= 0) {
+            if (closestCat != null) {
+                sharedComms.writeCatAlert(kratIndex, myLoc.directionTo(closestCat.getLocation()), true);
             } else {
-                chosen_opposite = myLoc.directionTo(oldLocation);
-                chosen_spawn = oldLocation.add(chosen_opposite);
-                if(rc.canBuildRat(chosen_spawn)){
-                    rc.buildRat(chosen_spawn);
-                    bratsWaitingForAssignment.add(rc.senseRobotAtLocation(chosen_spawn).getID());
-                }
+                sharedComms.writeCatAlert(kratIndex, Direction.NORTH, false);
             }
-            return true;
         }
 
-        return false;
+        if (threatLoc == null) return false;
+
+        Util.log("there's a threat??" + threatLoc);
+
+        // Openness around current footprint. Lower => more corner/cramped.
+        int openHere = ringPassableCount(myLoc);
+
+        Direction toThreat = myLoc.directionTo(threatLoc);
+        Direction away = (toThreat == null ? null : toThreat.opposite());
+        Direction moveDir = chooseEscapeDir(away, closestCat, threatIsCat, openHere);
+
+        // If we can't move, consider digging a single ring tile in our escape corridor.
+        if ((moveDir == null || !rc.canMove(moveDir)) && rc.isActionReady()) {
+            MapLocation dig = pickDigTileForEscape(away);
+            if (dig != null) {
+                rc.removeDirt(dig);
+            }
+        }
+
+        // Move first for extra separation.
+        MapLocation oldLoc = myLoc;
+        if (moveDir != null) {
+            runtoward(moveDir);
+        }
+
+        // When NOT safe (esp. cats close), place dirt to impede approach (after moving).
+        if (threatIsCat && bestCatD2 <= CAT_DANGER_RADIUS_SQ && openHere >= OPEN_FOR_DIRT) {
+            tryPlaceCatBlockDirtAfterMove(closestCat, moveDir);
+        }
+
+        // In cramped geometry, defensive spawning is usually better than dirt (dirt tends to self-trap).
+        // We keep this lightweight: only bias spawn when closed OR cat is close.
+        boolean shouldSpawn = (openHere <= CLOSED_FOR_SPAWN) || (threatIsCat && bestCatD2 <= CAT_DANGER_RADIUS_SQ);
+
+        // Defensive spawn: spawn TOWARD the threat, then we move AWAY.
+        // (If threatened by cat, we still prefer to spawn on that side to distract.)
+        if (shouldSpawn) {
+            Direction spawnToward = (toThreat == null ? Direction.NORTH : toThreat);
+            MapLocation spawnLoc = myLoc.add(spawnToward).add(spawnToward);
+            if (rc.canBuildRat(spawnLoc)) {
+                rc.buildRat(spawnLoc);
+                RobotInfo r = rc.senseRobotAtLocation(spawnLoc);
+                if (r != null) bratsWaitingForAssignment.add(r.getID());
+            } else {
+                // Fallback: try any build loc that is closer to the threat than our center.
+                MapLocation best = null;
+                int bestDist = Integer.MAX_VALUE;
+                for (MapLocation rel : relativeBuildLocs) {
+                    MapLocation loc = new MapLocation(myLoc.x + rel.x, myLoc.y + rel.y);
+                    if (!rc.onTheMap(loc) || !rc.canBuildRat(loc)) continue;
+                    int d2 = loc.distanceSquaredTo(threatLoc);
+                    if (d2 < bestDist) {
+                        bestDist = d2;
+                        best = loc;
+                    }
+                }
+                if (best != null) {
+                    rc.buildRat(best);
+                    RobotInfo r = rc.senseRobotAtLocation(best);
+                    if (r != null) bratsWaitingForAssignment.add(r.getID());
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Pick a movement direction that generally goes away from threats.
+     * For cats, prefer the direction that increases distance to the closest cat.
+     */
+    private Direction chooseEscapeDir(Direction away, RobotInfo closestCat, boolean threatIsCat, int openHere) throws GameActionException {
+        if (away == null) return null;
+
+        int bestScore = Integer.MIN_VALUE;
+        Direction best = null;
+
+        // Evaluate all 8 directions (CENTER excluded). Prefer open geometry and avoid known cat corridors.
+        for (Direction d : Direction.values()) {
+            if (d == null || d == Direction.CENTER) continue;
+            if (!rc.canMove(d)) continue;
+
+            MapLocation next = myLoc.add(d);
+
+            int score = 0;
+
+            // Primary objective: increase distance to the closest cat.
+            if (closestCat != null) {
+                int cur = myLoc.distanceSquaredTo(closestCat.getLocation());
+                int nxt = next.distanceSquaredTo(closestCat.getLocation());
+                score += (nxt - cur) * 20;
+            }
+
+            // Secondary: prefer roughly "away" but allow perpendicular if it avoids walls.
+            if (d == away) score += 40;
+            else if (d == away.rotateLeft() || d == away.rotateRight()) score += 25;
+
+            // Prefer moving toward more open positions when threatened (prevents corner deaths).
+            int openNext = ringPassableCount(next);
+            score += (openNext - openHere) * 30;
+            if (openNext <= 5) score -= 400; // very cramped
+
+            // Avoid cat corridors when threatened by cats; still mildly helpful vs rats.
+            int sid = sectorIdFromLoc(next);
+            int traffic = getDecayedCatTraffic(sid, rc.getRoundNum());
+            score -= traffic * (threatIsCat ? 260 : 120);
+
+            // Avoid known enemy-danger sectors a bit (don't flee into worse enemy zones).
+            int enemyDanger = getDecayedSectorDanger(sid, rc.getRoundNum());
+            score -= enemyDanger * 320;
+
+            // Cheap 1-step lookahead: penalize corridors that immediately funnel into dirt on the ring.
+            MapLocation ahead2 = next.add(d); // two steps from current center
+            if (rc.onTheMap(ahead2) && rc.canSenseLocation(ahead2)) {
+                MapInfo mi2 = rc.senseMapInfo(ahead2);
+                if (mi2.isDirt()) score -= 80;
+                else if (!mi2.isPassable()) score -= 120;
+            }
+
+            // Mild edge-avoidance (keeps king from cornering itself).
+            score -= Math.abs(next.x - mapWidth/2) + Math.abs(next.y - mapHeight/2);
+
+            if (score > bestScore) {
+                bestScore = score;
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Count passable ring tiles around a hypothetical king center (Chebyshev distance 2).
+     * Used as a lightweight "openness" proxy to avoid corner/cramped retreats.
+     */
+    private int ringPassableCount(MapLocation center) throws GameActionException {
+        int cnt = 0;
+        for (int i = 0; i < 16; i++) {
+            MapLocation loc = new MapLocation(center.x + RING_DX[i], center.y + RING_DY[i]);
+            if (!rc.onTheMap(loc)) continue;
+            if (!rc.canSenseLocation(loc)) continue;
+            MapInfo mi = rc.senseMapInfo(loc);
+            // Treat dirt/walls as closed. Ignore robots for openness (they move).
+            if (mi.isPassable() && !mi.isDirt()) cnt++;
+        }
+        return cnt;
+    }
+
+
+    /**
+     * Pick a dirt tile to dig in our escape corridor (5x5 ring) to reopen movement.
+     * Called only when movement is blocked; keep bytecode low.
+     */
+    private MapLocation pickDigTileForEscape(Direction away) throws GameActionException {
+        if (away == null || away == Direction.CENTER) return null;
+        int ax = away.dx;
+        int ay = away.dy;
+        MapLocation best = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (int i = 0; i < 16; i++) {
+            MapLocation loc = new MapLocation(myLoc.x + RING_DX[i], myLoc.y + RING_DY[i]);
+            if (!rc.onTheMap(loc)) continue;
+            if (!rc.canRemoveDirt(loc)) continue;
+            MapInfo mi = rc.senseMapInfo(loc);
+            if (!mi.isDirt()) continue;
+            int dot = RING_DX[i] * ax + RING_DY[i] * ay;
+            if (dot <= 0) continue;
+            // Prefer tiles more aligned with escape direction; light tie-break toward closer.
+            int score = (dot << 3) - myLoc.distanceSquaredTo(loc);
+            if (score > bestScore) {
+                bestScore = score;
+                best = loc;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Place dirt after moving, on the 5x5 ring, to make it harder for the cat to approach.
+     * We prefer ring tiles aligned toward the cat and avoid blocking our escape corridor.
+     */
+    private void tryPlaceCatBlockDirtAfterMove(RobotInfo cat, Direction escapeDir) throws GameActionException {
+        if (cat == null) return;
+        if (!rc.isActionReady()) return;
+        MapLocation catLoc = cat.getLocation();
+        Direction toCat = myLoc.directionTo(catLoc);
+        if (toCat == null || toCat == Direction.CENTER) return;
+
+        int tx = toCat.dx, ty = toCat.dy;
+        int ex = 0, ey = 0;
+        if (escapeDir != null && escapeDir != Direction.CENTER) {
+            ex = escapeDir.dx;
+            ey = escapeDir.dy;
+        }
+
+        MapLocation best = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (int i = 0; i < 16; i++) {
+            MapLocation loc = new MapLocation(myLoc.x + RING_DX[i], myLoc.y + RING_DY[i]);
+            if (!rc.onTheMap(loc)) continue;
+            if (!rc.canPlaceDirt(loc)) continue;
+            // Don't place dirt directly in the escape direction "mouth" (highest alignment with escapeDir).
+            int dotEscape = RING_DX[i] * ex + RING_DY[i] * ey;
+            if (dotEscape >= 4) continue;
+            int dotToward = RING_DX[i] * tx + RING_DY[i] * ty;
+            if (dotToward <= 0) continue;
+            // Score: aligned toward cat + close to cat.
+            int score = (dotToward << 4) - loc.distanceSquaredTo(catLoc);
+            if (score > bestScore) {
+                bestScore = score;
+                best = loc;
+            }
+        }
+        if (best != null) rc.placeDirt(best);
+    }
+
+    public void runMovementLogic() throws GameActionException {
+        myLoc = rc.getLocation();
+        if (closestCheeseMine == null) closestCheeseMine = myLoc;
+        closestCheeseMine = getClosestCheeseMine(closestCheeseMine);
+
+        if (closestCheeseMine == null) {
+            kratNav.goTo(new MapLocation(mapWidth / 2, mapHeight / 2));
+        } else {
+            kratNav.goTo(closestCheeseMine);
+        }
+    }
+
+    
+    // --- sector danger helpers (cheap) ---
+    int sectorIdFromLoc(MapLocation loc) {
+        int sx = loc.x / Constants.SECTOR_WIDTH;
+        int sy = loc.y / Constants.SECTOR_HEIGHT;
+        int id = sy * numSectorsX + sx;
+        if (id < 0) return 0;
+        if (id >= sectorDanger.length) return sectorDanger.length - 1;
+        return id;
+    }
+
+    int getDecayedSectorDanger(int sectorId, int round) {
+        int v = sectorDanger[sectorId];
+        int age = round - sectorDangerRound[sectorId];
+        if (age <= 0) return v;
+        v -= age; // linear decay
+        return (v > 0) ? v : 0;
+    }
+
+    int getDecayedCatTraffic(int sectorId, int now) {
+        int last = catTrafficRound[sectorId];
+        int val = catTraffic[sectorId];
+        if (val <= 0) return 0;
+        int dt = now - last;
+        if (dt <= 0) return val;
+        // slow decay: lose 1 every 3 rounds, clamp at 0
+        int dec = dt / 3;
+        int out = val - dec;
+        return out > 0 ? out : 0;
+    }
+
+    void noteCatTraffic(MapLocation loc, int delta, int now) {
+        if (loc == null) return;
+        int sid = sectorIdFromLoc(loc);
+        int last = catTrafficRound[sid];
+        int val = catTraffic[sid];
+        if (now - last > 50) val = 0; // hard reset if stale
+        val += delta;
+        if (val > 100) val = 100;
+        catTraffic[sid] = val;
+        catTrafficRound[sid] = now;
+    }
+
+    void noteSectorDanger(MapLocation loc, int delta, int round) {
+        if (loc == null) return;
+        int sid = sectorIdFromLoc(loc);
+        int cur = getDecayedSectorDanger(sid, round);
+        int nv = cur + delta;
+        if (nv > 31) nv = 31; // clamp
+        sectorDanger[sid] = nv;
+        sectorDangerRound[sid] = round;
+    }
+
+    void updateSectorDangerFromSqueaks() throws GameActionException {
+        // Read nearby ally squeaks and extract coarse CAT TRAFFIC + enemy danger.
+        // Idea: cats are often safe to be near; what matters is where they travel.
+        Message[] incoming = rc.readSqueaks(-1);
+        int round = rc.getRoundNum();
+        for (Message m : incoming) {
+            int msg = m.getBytes();
+            int type = squeakingComms.getSqueakType(msg);
+            if (type != SqueakingComms.COMBAT_STATUS_MESSAGE_TYPE) continue;
+
+            // STATUS layout: ... | enemyCntB(2) | catDir(3) | threatType(2)
+            int catDirCode = squeakingComms.extractMessage(msg, 21, 3); // 0..7
+            int threatType = squeakingComms.extractMessage(msg, 24, 2); // 0 none, 1 cat, 2 enemy, 3 both
+            if (threatType == 0) continue;
+
+            MapLocation src = m.getSource();
+            if (src == null) continue;
+
+            // Cats: update "traffic" on where cats are being observed (corridors), not a whole region avoidance.
+            if ((threatType & 1) != 0) {
+                // Add traffic to the observer sector, and a tiny nudge in the direction of the cat.
+                noteCatTraffic(src, 6, round);
+                if (catDirCode != 7) {
+                    Direction d = Constants.directions[catDirCode];
+                    MapLocation approxCat = src.add(d);
+                    noteCatTraffic(approxCat, 10, round);
+                }
+            }
+
+            // Enemies: still treated as danger (region avoidance is fine here).
+            if ((threatType & 2) != 0) {
+                noteSectorDanger(src, 8, round);
+            }
+        }
+    }
+    public MapLocation getClosestCheeseMine(MapLocation currCheeseMine) {
+        int kcm = cheeseMineSectors.size();
+        MapLocation bestMine = null;
+        int bestScore = Integer.MAX_VALUE;
+        int round = rc.getRoundNum();
+
+        for (int i = 0; i < kcm; i++) {
+            int sectorId = cheeseMineSectors.pop_front();
+            MapLocation mineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
+
+            int score = myLoc.distanceSquaredTo(mineLoc);
+
+            int sid = sectorIdFromLoc(mineLoc);
+
+            // Enemy avoidance: coarse sector danger works well.
+            int enemyDanger = getDecayedSectorDanger(sid, round);
+            score += enemyDanger * 500;
+
+            // Cat avoidance: use *traffic* (corridor heat), not proximity.
+            int traffic = getDecayedCatTraffic(sid, round);
+            score += traffic * 220;
+
+            // Immediate memory: if we personally saw a cat very recently, avoid the exact neighborhood.
+            if (lastCatLoc != null && (round - lastCatRound) <= THREAT_MEMORY_ROUNDS) {
+                if (mineLoc.distanceSquaredTo(lastCatLoc) <= CAT_UNSAFE_RADIUS_SQ) score += 6000;
+            }
+
+            if (score < bestScore) {
+                bestScore = score;
+                bestMine = mineLoc;
+            }
+            cheeseMineSectors.add(sectorId);
+        }
+        return bestMine;
     }
 
 }

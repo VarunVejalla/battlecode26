@@ -58,6 +58,17 @@ public class SharedArrayComms {
     static final int SYMMETRY_BUFFER_MASK_2 = 0b0000000001;
     static final int PANIC_INFO_BIT_START = 636;
 
+    // ---------------------------------------------------------------------
+    // Cat alerts (written by Krats, read by Brats). Best-effort only.
+    // We store a per-krat 4-bit value: [valid:1][dir:3].
+    // dir is 0..7 mapping to Direction.values()[dir] (N,NE,E,SE,S,SW,W,NW).
+    // Offset chosen to avoid overlapping sector info, guidance, and symmetry/panic bits.
+    // ---------------------------------------------------------------------
+    static final int CAT_ALERT_BIT_OFFSET = 410; // uses bits 410..429 (20 bits for up to 5 krats)
+    static final int CAT_ALERT_BITS_PER_KRAT = 4;
+    static final int CAT_ALERT_VALID_BIT = 0b1000;
+    static final int CAT_ALERT_DIR_MASK = 0b0111;
+
     // --- Guidance (uses currently-unallocated bits) ---
     // Krats publish "soft" hints; Brats may ignore them.
     // We store sectorIds (0..511) using 9 bits each.
@@ -185,6 +196,46 @@ public class SharedArrayComms {
             if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
             writeBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Cat alerts: written by Krats, read by Brats.
+    // ---------------------------------------------------------------------
+
+    /**
+     * Record a cat sighting direction relative to a specific ally krat.
+     * Call commitWrite() after writing (krat-side).
+     */
+    public void writeCatAlert(int kratId, Direction dir, boolean valid) {
+        if (kratId < 0 || kratId >= Constants.MAX_POSSIBLE_KRATS) return;
+        int v = 0;
+        if (valid && dir != null && dir != Direction.CENTER) {
+            v = CAT_ALERT_VALID_BIT | (dir.ordinal() & CAT_ALERT_DIR_MASK);
+        }
+        writeBits(CAT_ALERT_BIT_OFFSET + kratId * CAT_ALERT_BITS_PER_KRAT, CAT_ALERT_BITS_PER_KRAT, v);
+    }
+
+    /** Read the raw 4-bit cat alert value for a krat (brat-side). */
+    public int readCatAlertRaw(int kratId) {
+        if (kratId < 0 || kratId >= Constants.MAX_POSSIBLE_KRATS) return 0;
+        return readBits(CAT_ALERT_BIT_OFFSET + kratId * CAT_ALERT_BITS_PER_KRAT, CAT_ALERT_BITS_PER_KRAT);
+    }
+
+    /** True if the cat alert is valid for this krat. */
+    public boolean catAlertValid(int kratId) {
+        return (readCatAlertRaw(kratId) & CAT_ALERT_VALID_BIT) != 0;
+    }
+
+    /**
+     * Returns the direction of the cat relative to this krat, or null if not valid.
+     */
+    public Direction readCatAlertDir(int kratId) {
+        int raw = readCatAlertRaw(kratId);
+        if ((raw & CAT_ALERT_VALID_BIT) == 0) return null;
+        int d = raw & CAT_ALERT_DIR_MASK;
+        // Direction.values() includes CENTER; ordinal mapping in Battlecode is fixed for 8-cardinal.
+        // We only write 0..7 here.
+        return Direction.values()[d];
     }
 
     public int[] readGuidanceMinePatrolSectors() {

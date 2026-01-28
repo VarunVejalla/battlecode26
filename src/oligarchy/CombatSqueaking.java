@@ -76,7 +76,7 @@ public class CombatSqueaking {
 
             if (type == SqueakingComms.COMBAT_STATUS_MESSAGE_TYPE) {
                 // STATUS layout (LSB first):
-                // [type(3) | hpB(4) | cheeseB(2) | role(2) | canCommit(1) | engaged(1) | faceDir(3) | moveDir(3) | enemyCntB(2) | reserved(1)]
+                // [type(3) | hpB(4) | cheeseB(2) | role(2) | canCommit(1) | engaged(1) | faceDir(3) | moveDir(3) | enemyCntB(2) | catDir(3) | threatType(2)]
                 int hpB = brat.squeakingComms.extractMessage(msg, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 4);
                 int canCommit = brat.squeakingComms.extractMessage(msg, SqueakingComms.MESSAGE_TYPE_NUM_BITS + 4 + 2 + 2, 1);
                 if (canCommit == 1) {
@@ -267,10 +267,28 @@ public class CombatSqueaking {
         int faceDir = Util.directionToInt(rc.getDirection());
         int moveDir = Util.directionToInt(lastMoveDir);
         int enemyB = localEnemyBucket();
-        int reserved = 0;
+        int catDir = 7; // 0..7 (7 = none)
+        int threatType = 0; // 0 none, 1 cat, 2 enemy, 3 both
 
-        int[] data = { type, hpB, cheeseB, role, commit, engaged, faceDir, moveDir, enemyB, reserved };
-        int[] bits = { 3,    4,   2,      2,    1,      1,      3,      3,      2,     1 };
+        // Lightweight cat/enemy presence encoding for Krat "safe mine" logic.
+        if (BratVisionManager.cats > 0) {
+            RobotInfo closest = null;
+            int best = 999999;
+            for (RobotInfo c : BratVisionManager.nearbyCats) {
+                if (c == null) break;
+                int d = brat.myLoc.distanceSquaredTo(c.getLocation());
+                if (d < best) { best = d; closest = c; }
+            }
+            if (closest != null) {
+                catDir = Util.directionToInt(brat.myLoc.directionTo(closest.getLocation()));
+                threatType |= 1;
+            }
+        }
+        if (BratVisionManager.enemies > 0) threatType |= 2;
+
+        int[] data = { type, hpB, cheeseB, role, commit, engaged, faceDir, moveDir, enemyB, catDir, threatType };
+        int[] bits = { 3,    4,   2,      2,    1,      1,      3,      3,      2,    3,      2 };
+        // int msg = brat.squeakingComms.constructMessage(data, bits);
         int msg = brat.squeakingComms.constructMessage(data, bits);
         brat.squeakingComms.squeakEncoded(msg);
     }

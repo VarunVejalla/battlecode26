@@ -239,6 +239,39 @@ public class Brat extends Robot {
         }
     }
 
+    public boolean yieldMineToNearbyKrat(MapLocation mineLoc) throws GameActionException {
+        if (mineLoc == null) return false;
+        // Only yield if we are on/near the mine center (so we are plausibly blocking king positioning).
+        if (myLoc.distanceSquaredTo(mineLoc) > 8) return false;
+
+        MapLocation kratLoc = Util.findNearestKrat(mineLoc);
+        if (kratLoc == null) return false;
+        // If the king is near the mine, treat it as a takeover attempt.
+        if (kratLoc.distanceSquaredTo(mineLoc) > 8) return false;
+
+        // Deposit if possible
+        if (rc.getRawCheese() > 0 && rc.canTransferCheese(kratLoc, rc.getRawCheese())) {
+            rc.transferCheese(kratLoc, rc.getRawCheese());
+        }
+
+        if (!rc.isMovementReady()) return true;
+
+        // Step away from the mine (and king) to clear space.
+        Direction away = mineLoc.directionTo(myLoc);
+        if (away == Direction.CENTER) away = kratLoc.directionTo(myLoc);
+
+        // Try away, then small rotations.
+        Direction d = away;
+        for (int k = 0; k < 4; k++) {
+            if (d != Direction.CENTER && rc.canMove(d)) {
+                rc.move(d);
+                return true;
+            }
+            d = (k % 2 == 0) ? d.rotateLeft() : d.rotateRight();
+        }
+        return true; // yielded (couldn't move, but stop spinning)
+    }
+
     public boolean runBuildingLogic() throws GameActionException {
         // If you've reached the target build location, move around to make space for others.
         int sectorId = MapManager.getSectorIdFromLocation(targetBuildLocation);
@@ -316,6 +349,11 @@ public class Brat extends Robot {
                 lastMineInfo = new BratCheeseMineStatus(targetMineSector, rc.getRoundNum(), false);
                 System.out.println("Marking cheese mine as unsafe: " + targetMineSector + ", " + rc.getRoundNum());
             }
+            return false;
+        }
+
+        // Yield the mine to a nearby Rat King (prevents body-blocking).
+        if (targetCheeseMine != null && yieldMineToNearbyKrat(targetCheeseMine)) {
             return false;
         }
 
@@ -688,6 +726,108 @@ public class Brat extends Robot {
         }
     }
 
+    public void tryPickupAdjacentCheese() throws GameActionException {
+        for(Direction dir : Util.adjacentVisibleDirections(rc.getDirection())) {
+            MapLocation adjLoc = rc.getLocation().add(dir);
+            if(rc.canPickUpCheese(adjLoc)) {
+                rc.pickUpCheese(adjLoc);
+            }
+        }
+    }
+    
+    /**
+     * If a nearby krat reported a cat direction in the shared array, move to the cat-facing side of that krat.
+     * This tends to pull baby rats away from the krat's escape lane and also puts them in position to bite/distract.
+     * Returns true iff we issued a movement command.
+     */
+    private boolean maybeAssistNearestKratVsCat() throws GameActionException {
+        int bestIdx = -1;
+        MapLocation kratCenter = null;
+        int bestD2 = Integer.MAX_VALUE;
+        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+            AllyKratInfo info = sharedComms.getAllyKratLoc(i);
+            if (info == null || info.location == null) continue;
+            int d2 = myLoc.distanceSquaredTo(info.location);
+            if (d2 < bestD2) {
+                bestD2 = d2;
+                bestIdx = i;
+                kratCenter = info.location;
+            }
+        }
+
+        // Only assist when we're actually near a krat (otherwise we'd waste turns across the map).
+        if (bestIdx < 0 || kratCenter == null || bestD2 > 225) return false; // <= 15 tiles
+        if (!sharedComms.catAlertValid(bestIdx)) return false;
+        Direction catDir = sharedComms.readCatAlertDir(bestIdx);
+        if (catDir == null || catDir == Direction.CENTER) return false;
+
+        // Default intercept point: 2 steps from king center toward cat (outside king 3x3 footprint).
+        MapLocation intercept = kratCenter.add(catDir).add(catDir);
+        if (!rc.onTheMap(intercept)) return false;
+
+        // If we can actually see a cat, try to "front-run" it: get in between, then kite away so it
+        // stops hitting the king. (Cats are happy to lock onto squeaking brats.)
+        RobotInfo closestCat = null;
+        int catD2 = 999999;
+        for (RobotInfo c : BratVisionManager.nearbyCats) {
+            if (c == null) break;
+            int d = myLoc.distanceSquaredTo(c.getLocation());
+            if (d < catD2) { catD2 = d; closestCat = c; }
+        }
+
+        MapLocation target = intercept;
+
+        if (closestCat != null) {
+            MapLocation catLoc = closestCat.getLocation();
+            int catToKing = catLoc.distanceSquaredTo(kratCenter);
+
+            // If we're already basically between king and cat (or very close to intercept),
+            // prefer to move further away from the king along the king->cat direction to drag the cat out.
+            // This turns "attack from behind" into "screen + kite".
+            boolean nearIntercept = myLoc.distanceSquaredTo(intercept) <= 2;
+            boolean catThreateningKing = catToKing <= 25; // within 5 tiles of king
+            // When the cat is close to the king, prefer a "body-block" intercept: stand on the line between
+            // cat and king so the cat is more likely to collide with/step onto us (sacrificial) rather than
+            // pouncing deeper near the king.
+            if (catThreateningKing) {
+                Direction catToKingDir = catLoc.directionTo(kratCenter);
+                if (catToKingDir != null && catToKingDir != Direction.CENTER) {
+                    MapLocation between = catLoc.add(catToKingDir); // adjacent to cat, toward king
+                    // Ensure we don't step into the king's 3x3 footprint (within d^2<=2 of center).
+                    if (rc.onTheMap(between) && between.distanceSquaredTo(kratCenter) > 2) {
+                        target = between;
+                    }
+                }
+
+                // If we are already near the intercept, kite AWAY from the king along the cat direction to drag it out.
+                if (nearIntercept) {
+                    MapLocation kite = myLoc.add(catDir);
+                    if (rc.onTheMap(kite)) target = kite;
+                }
+            } else {
+                // Not immediately threatening king: standard intercept.
+                Direction catToKingDir = catLoc.directionTo(kratCenter);
+                if (catToKingDir != null && catToKingDir != Direction.CENTER) {
+                    MapLocation between = catLoc.add(catToKingDir);
+                    if (rc.onTheMap(between)) target = between;
+                }
+            }
+        }
+
+        // If target isn't usable, bias to a side offset so we don't collide with the king.
+        if (rc.canSenseLocation(target)) {
+            MapInfo mi = rc.senseMapInfo(target);
+            if (!mi.isPassable() || rc.senseRobotAtLocation(target) != null) {
+                MapLocation left = target.add(catDir.rotateLeft());
+                MapLocation right = target.add(catDir.rotateRight());
+                if (rc.onTheMap(left)) target = left;
+                else if (rc.onTheMap(right)) target = right;
+            }
+        }
+
+        nav.goTo(target, NavigationMode.BUGNAV);
+        return true;
+    }
     public void run() throws GameActionException {
         super.run();
         if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
@@ -760,6 +900,17 @@ public class Brat extends Robot {
 
         if(!rc.isMovementReady()){
             return;
+        }
+
+        // Assist nearby krats against cats based on their shared-array cat alert.
+        // This helps reduce baby-rat self-blocking by pulling brats to the cat-facing side.
+        if ((mode == Mode.EXPLORING || mode == Mode.MINING) && rc.getRawCheese() == 0) {
+            if (maybeAssistNearestKratVsCat()) {
+                catLogic.pickUpStaleCatTrap();
+                catLogic.placeCatTrap();
+                combatSqueaking.sendBestEffort();
+                return;
+            }
         }
         if(mode == Mode.CHASING_CAT) {
             catLogic.chaseCat();
