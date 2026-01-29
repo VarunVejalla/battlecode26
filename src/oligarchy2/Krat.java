@@ -81,6 +81,7 @@ public class Krat extends Robot{
 
     public Krat(RobotController rc) throws GameActionException {
         super(rc);
+        Util.logBytecode("Start of krat constructor");
         this.mySpawn = rc.getLocation(); 
         kratNav = new KratNavigation(rc, this);
         bratsWaitingForAssignment = new IntLinkedList();
@@ -91,21 +92,27 @@ public class Krat extends Robot{
             myCheeseLoc = rc.getLocation();
         }
 
-        numSectorsX = (mapWidth + Constants.SECTOR_WIDTH - 1) / Constants.SECTOR_WIDTH;
-        int numSectorsY = (mapHeight + Constants.SECTOR_HEIGHT - 1) / Constants.SECTOR_HEIGHT;
-        int nS = numSectorsX * numSectorsY;
-        sectorDanger = new int[nS];
-        sectorDangerRound = new int[nS];
-        for (int i = 0; i < nS; i++) sectorDangerRound[i] = -999999;
-        catTraffic = new int[nS];
-        catTrafficRound = new int[nS];
-        for (int i = 0; i < nS; i++) catTrafficRound[i] = -999999;
+        sectorDanger = new int[numSectors];
+        sectorDangerRound = new int[numSectors];
+        catTraffic = new int[numSectors];
+        catTrafficRound = new int[numSectors];
+
+        Util.logBytecode("End of krat constructor");
     }
 
     public int pickKratIndex() throws GameActionException {
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if (sharedComms.getAllyKratLoc(i) == null) {
-                System.out.println("Krat index " + i + " is available: " + sharedComms.readBits(sharedComms.getKratInfoOffset(true, i), SharedArrayComms.ALLY_KRAT_INFO_BITS));
+            boolean taken = false;
+            for(AllyKratInfo info : kratInfos) {
+                if(info == null) {
+                    break;
+                }
+                if(info.kratIndex == i) {
+                    taken = true;
+                    break;
+                }
+            }
+            if (!taken) {
                 return i;
             }
         }
@@ -190,7 +197,7 @@ public class Krat extends Robot{
     }
     
     private void tryPanic(){
-        int num = sharedComms.numberKrats();
+        int num = numRatKings;
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
         if(num == 1){
@@ -293,14 +300,16 @@ public class Krat extends Robot{
         int epoch = rc.getRoundNum() & ((1 << SharedArrayComms.GUIDANCE_EPOCH_BITS) - 1);
 
         int[] minePatrols = new int[SharedArrayComms.GUIDANCE_NUM_MINE_PATROLS];
+        int maxIdx = Math.min(minePatrols.length, cheeseMineSectors.size());
         for (int i = 0; i < minePatrols.length; i++) minePatrols[i] = -1;
 
-        int kcm = cheeseMineSectors.size();
-        for (int i = 0; i < minePatrols.length && i < kcm; i++) {
+        for (int i = 0; i < maxIdx; i++) {
             int s = cheeseMineSectors.pop_front();
             minePatrols[i] = s;
             cheeseMineSectors.add(s);
         }
+
+        Util.logBytecode("Calculating exploration guidance");
 
         sharedComms.writeGuidance(epoch, minePatrols);
     }
@@ -312,13 +321,20 @@ public class Krat extends Robot{
                 rc.pickUpCheese(adjLoc);
             }
         }
+        if(rc.canPickUpCheese(rc.getLocation())) {
+            rc.pickUpCheese(rc.getLocation());
+        }
     }
 
     public void run() throws GameActionException {
         super.run();
 
+        Util.logBytecode("Run start");
+
         Util.addToIndicatorString("KCM: " + cheeseMineSectors.size());
         tryPickupAdjacentCheese();
+
+        Util.logBytecode("After cheese pickup");
 
         if(kratIndex == -1) {
             kratIndex = pickKratIndex();
@@ -329,14 +345,18 @@ public class Krat extends Robot{
             Util.addToIndicatorString("NAKI");
         }
 
-        
+        Util.logBytecode("After krat index");
 
         MapLocation diggable = boxedIn();
         if(diggable != null && rc.canRemoveDirt(diggable)){
             rc.removeDirt(diggable); //should we keep track of mined dirt?
         }
 
+        Util.logBytecode("After digging");
+
         tryPanic();
+
+        Util.logBytecode("After panic");
 
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
@@ -356,7 +376,12 @@ public class Krat extends Robot{
                     break;
             }
         }
+
+        Util.logBytecode("After processing squeaks");
+
         sharedComms.writeSymmetryInfo(possibleSymmetries);
+
+        Util.logBytecode("After writing symmetry");
 
         if(!updatedCheeseMinesWithSymmetry && confirmedSymmetry != null){
             int kcm = cheeseMineSectors.size();
@@ -375,11 +400,15 @@ public class Krat extends Robot{
             updatedCheeseMinesWithSymmetry = true;
         }
 
+        Util.logBytecode("After symmetry stuff");
+
         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
             MapLocation enemyLoc = SymmetryHandler.applySymmetry(mySpawn, confirmedSymmetry);
             sharedComms.writeOppKratLoc(enemyLoc, 0);
             wroteEnemyKratFromSymmetry = true;
         }
+
+        Util.logBytecode("After writing opp krat locs");
 
         int currentSectorTab = sharedComms.getSectorTab();
         if(prevRoundSectorInfoTab != -1 && currentSectorTab == prevRoundSectorInfoTab) {
@@ -389,20 +418,20 @@ public class Krat extends Robot{
         sharedComms.writeMySectorInfoTab(currentSectorTab);
         prevRoundSectorInfoTab = currentSectorTab;
 
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if(i == kratIndex) continue; // skip self
-            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
-            if(kratInfo == null) {
-                aliveIndices[i] = 0;
-                continue;
-            }
-            if(kratInfo.aliveBit == aliveIndices[i]) {
-                kratIndicatorRepetitions[i] += 1;
+        Util.logBytecode("After writing sector info");
+
+        int[] newAliveIndices = new int[Constants.MAX_POSSIBLE_KRATS];
+        for(AllyKratInfo kratInfo : kratInfos) {
+            if(kratInfo == null) break;
+            if(kratInfo.kratIndex == kratIndex) continue; // skip self
+            if(kratInfo.aliveBit == aliveIndices[kratInfo.kratIndex]) {
+                kratIndicatorRepetitions[kratInfo.kratIndex] += 1;
             } else {
-                kratIndicatorRepetitions[i] = 0;
-                aliveIndices[i] = kratInfo.aliveBit;
+                kratIndicatorRepetitions[kratInfo.kratIndex] = 0;
             }
+            newAliveIndices[kratInfo.kratIndex] = kratInfo.aliveBit;
         }
+        aliveIndices = newAliveIndices;
 
         // If there's a krat that's been unresponsive for 5 rounds, mark it as dead.
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
@@ -414,35 +443,59 @@ public class Krat extends Robot{
             }
         }
 
+        Util.logBytecode("After checking for dead krats");
 
         publishExplorationGuidance();
 
+        Util.logBytecode("After publishing exploration guidance");
+
         if (kratIndex != -1) {
             aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
-            sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex]), kratIndex);
+            sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex], kratIndex), kratIndex);
         }
         sharedComms.commitWrite();
 
+        Util.logBytecode("After committing write");
+
         updateIncomeModel();
+
+        Util.logBytecode("After updating income model");
 
         boolean inDanger = false;
         inDanger |= runEscapeAndDefensiveSpawningLogic();
+
+        Util.logBytecode("After defense logic");
+
         inDanger |= runAttackLogic();
+
+        Util.logBytecode("After attack logic");
 
         Util.addToIndicatorString("In danger: " + inDanger);
 
         if(!inDanger) {
             boolean buildingKrat = KratBuilder.tick();
+
+            Util.logBytecode("After build logic");
+
             if(!buildingKrat) {
                 runSpawningLogic();
+                Util.logBytecode("After spawning logic");
                 runAssignmentLogic();
+                Util.logBytecode("After assignment logic");
             }
             runMiningLogic();
+            Util.logBytecode("After mining logic");
             runMovementLogic();
+            Util.logBytecode("After movement logic");
         }
 
         tryPickupAdjacentCheese();
+
+        Util.logBytecode("After tryna pickup cheese");
+
         printDebugInfo();
+
+        Util.logBytecode("End of run");
 
         //bytecode - 600 worst case
     }
@@ -463,6 +516,7 @@ public class Krat extends Robot{
             }
         }
 
+        // TODO: Switch this to goTo instead of runtoward
         if(bestCheeseToMine != null) {
             Util.addToIndicatorString("Mining: " + bestCheeseToMine + ", " + rc.getLocation().distanceSquaredTo(bestCheeseToMine));
             runtoward(myLoc.directionTo(bestCheeseToMine));
@@ -480,16 +534,6 @@ public class Krat extends Robot{
             MapLocation cheeseMineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
             logString += ", CMS: " + i + "->" + cheeseMineLoc;
             cheeseMineSectors.add(sectorId);
-        }
-        System.out.println(logString);
-
-        // Check if we have already hit the krat limit.
-        logString = "Krats: ";
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
-            if(kratInfo != null) {
-                logString += i + " -> " + kratInfo.location + "; ";
-            }
         }
         System.out.println(logString);
     }
@@ -589,6 +633,9 @@ public class Krat extends Robot{
 
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
+
+        Util.logBytecode("After sensing threats");
+
         if (nearbyEnemies.length == 0 && nearbyCats.length == 0) return false;
 
         // Primary threat = closest cat if any, else closest enemy baby rat.
@@ -602,6 +649,8 @@ public class Krat extends Robot{
             }
         }
 
+        Util.logBytecode("After cats");
+
         RobotInfo closestEnemy = null;
         int bestEnemyD2 = Integer.MAX_VALUE;
         for (RobotInfo e : nearbyEnemies) {
@@ -611,6 +660,8 @@ public class Krat extends Robot{
                 closestEnemy = e;
             }
         }
+
+        Util.logBytecode("After enemy");
 
         MapLocation threatLoc = null;
         boolean threatIsCat = false;
@@ -637,13 +688,18 @@ public class Krat extends Robot{
         if (threatLoc == null) return false;
 
         Util.log("there's a threat??" + threatLoc);
+        Util.logBytecode("there's a threat bytecode");
 
         // Openness around current footprint. Lower => more corner/cramped.
         int openHere = ringPassableCount(myLoc);
 
+        Util.logBytecode("ring passable?");
+
         Direction toThreat = myLoc.directionTo(threatLoc);
         Direction away = (toThreat == null ? null : toThreat.opposite());
         Direction moveDir = chooseEscapeDir(away, closestCat, threatIsCat, openHere);
+
+        Util.logBytecode("chose escape dir");
 
         // If we can't move, consider digging a single ring tile in our escape corridor.
         if ((moveDir == null || !rc.canMove(moveDir)) && rc.isActionReady()) {
@@ -653,16 +709,22 @@ public class Krat extends Robot{
             }
         }
 
+        Util.logBytecode("removed dirt");
+
         // Move first for extra separation.
         MapLocation oldLoc = myLoc;
         if (moveDir != null) {
             runtoward(moveDir);
         }
 
+        Util.logBytecode("ran toward");
+
         // When NOT safe (esp. cats close), place dirt to impede approach (after moving).
         if (threatIsCat && bestCatD2 <= CAT_DANGER_RADIUS_SQ && openHere >= OPEN_FOR_DIRT) {
             tryPlaceCatBlockDirtAfterMove(closestCat, moveDir);
         }
+
+        Util.logBytecode("placed dirt");
 
         // In cramped geometry, defensive spawning is usually better than dirt (dirt tends to self-trap).
         // We keep this lightweight: only bias spawn when closed OR cat is close.
@@ -677,6 +739,7 @@ public class Krat extends Robot{
                 rc.buildRat(spawnLoc);
                 RobotInfo r = rc.senseRobotAtLocation(spawnLoc);
                 if (r != null) bratsWaitingForAssignment.add(r.getID());
+                Util.logBytecode("spawned a");
             } else {
                 // Fallback: try any build loc that is closer to the threat than our center.
                 MapLocation best = null;
@@ -690,11 +753,13 @@ public class Krat extends Robot{
                         best = loc;
                     }
                 }
+                Util.logBytecode("spawned b");
                 if (best != null) {
                     rc.buildRat(best);
                     RobotInfo r = rc.senseRobotAtLocation(best);
                     if (r != null) bratsWaitingForAssignment.add(r.getID());
                 }
+                Util.logBytecode("spawned c");
             }
         }
         return true;
@@ -711,8 +776,7 @@ public class Krat extends Robot{
         Direction best = null;
 
         // Evaluate all 8 directions (CENTER excluded). Prefer open geometry and avoid known cat corridors.
-        for (Direction d : Direction.values()) {
-            if (d == null || d == Direction.CENTER) continue;
+        for (Direction d : Constants.directions) {
             if (!rc.canMove(d)) continue;
 
             MapLocation next = myLoc.add(d);
@@ -769,14 +833,34 @@ public class Krat extends Robot{
      */
     private int ringPassableCount(MapLocation center) throws GameActionException {
         int cnt = 0;
+
+        // Rip this is actually more bytecode lol.
+        // MapInfo[] nearbyInfos = rc.senseNearbyMapInfos(8); // Chebyshev 2
+        // for(MapInfo mi : nearbyInfos) {
+        //     MapLocation ml = mi.getMapLocation();
+        //     int dx = ml.x - center.x;
+        //     int dy = ml.y - center.y;
+        //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
+        //     if ((dx == 2 || dx == -2 || dy == 2 || dy == -2) && mi.isPassable()) cnt++;
+        // }
+
+        // TODO: Might be better?
         for (int i = 0; i < 16; i++) {
-            MapLocation loc = new MapLocation(center.x + RING_DX[i], center.y + RING_DY[i]);
-            if (!rc.onTheMap(loc)) continue;
+            MapLocation loc = center.translate(RING_DX[i], RING_DY[i]);
             if (!rc.canSenseLocation(loc)) continue;
-            MapInfo mi = rc.senseMapInfo(loc);
             // Treat dirt/walls as closed. Ignore robots for openness (they move).
-            if (mi.isPassable() && !mi.isDirt()) cnt++;
+            if (rc.senseMapInfo(loc).isPassable()) cnt++;
         }
+
+
+        // for (int i = 0; i < 16; i++) {
+        //     MapLocation loc = center.translate(RING_DX[i], RING_DY[i]);
+        //     if (!rc.onTheMap(loc)) continue;
+        //     if (!rc.canSenseLocation(loc)) continue;
+        //     MapInfo mi = rc.senseMapInfo(loc);
+        //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
+        //     if (mi.isPassable() && !mi.isDirt()) cnt++;
+        // }
         return cnt;
     }
 

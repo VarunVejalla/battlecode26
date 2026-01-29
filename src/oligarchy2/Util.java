@@ -37,49 +37,6 @@ public class Util {
         return 0;
     }
 
-    public static MapLocation getRandomUnexploredCellInSector(int sectorId) {
-        int seenStatus = robot.seenStatuses[sectorId];
-        MapLocation[] unexploredCells = new MapLocation[Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT];
-        int numUnexplored = 0;
-        for(int i = 0; i < Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT; i++) {
-            if((seenStatus & (1 << i)) == 0) {
-                unexploredCells[numUnexplored] = MapManager.getSectorCell(sectorId, i);
-                numUnexplored += 1;
-            }
-
-        }
-
-        if(numUnexplored == 0) {
-            return null;
-        }
-
-        return unexploredCells[robot.rng.nextInt(numUnexplored)];
-    }
-
-
-    public static MapLocation getUnexploredCellInSector(int sectorId, MapLocation currentTargetLoc) {
-        int seenStatus = robot.seenStatuses[sectorId];
-        
-        // Navigate to the farthest away point among the unseen cells.
-        int bestHeuristic = -1;
-        MapLocation bestTargetLoc = null;
-        for(int i = 0; i < Constants.SECTOR_WIDTH * Constants.SECTOR_HEIGHT; i++) {
-            if((seenStatus & (1 << i)) == 0) {
-                MapLocation cellLoc = MapManager.getSectorCell(sectorId, i);
-                if(cellLoc.equals(currentTargetLoc)) {
-                    return cellLoc;
-                }
-                int heuristic = rc.getLocation().distanceSquaredTo(cellLoc);
-                if(heuristic > bestHeuristic) {
-                    bestHeuristic = heuristic;
-                    bestTargetLoc = cellLoc;
-                }
-            }
-        }
-
-        return bestTargetLoc;
-    }
-
     public static void addToIndicatorString(String str) {
         robot.indicatorString += str + ";";
         rc.setIndicatorString(robot.indicatorString);
@@ -101,11 +58,11 @@ public class Util {
     }
 
     public static void log(String str) {
-        // if(rc.getType() == UnitType.RAT_KING) {
-        //     System.out.println(str);
-        // }
+        if(rc.getType() != UnitType.RAT_KING) {
+            return;
+        }
 
-        // if(rc.getID() == 10766) {
+        // if(rc.getID() != 10766) {
         //     System.out.println(str);
         // }
 
@@ -220,9 +177,8 @@ public class Util {
     public static MapLocation findNearestKrat(MapLocation queryLocation) throws GameActionException {
         int minDist = 61;
         MapLocation bestLoc = null;
-        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo kratInfo = robot.sharedComms.getAllyKratLoc(i);
-            if (kratInfo == null) continue;
+        for(AllyKratInfo kratInfo : robot.kratInfos) {
+            if(kratInfo == null) break;
             if(kratInfo.location.equals(queryLocation)) return kratInfo.location;
             int dist = minMovesToReach(rc.getLocation(), kratInfo.location);
             if (dist < minDist) {

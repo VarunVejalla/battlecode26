@@ -26,7 +26,6 @@ public class Robot {
     // 3 4 5
     // 6 7 8
     int numSectors;
-    int[] seenStatuses;
     int[] sectorStatuses;
     boolean[] sectorStatusesGloballyUpdated;
     int total_squares;
@@ -35,6 +34,7 @@ public class Robot {
     int[] lastRoundDirectionSeen = new int[9];
     boolean stuck = false;
     int numRatKings = 0;
+    AllyKratInfo[] kratInfos;
 
     // 1.5k bytecode.
     public Robot(RobotController rc) throws GameActionException {
@@ -56,29 +56,17 @@ public class Robot {
         rng = new Random(rc.getID()); // seed the random number generator with the id of the bot
         roundSpawned = rc.getRoundNum();
         myLoc = rc.getLocation();
+        kratInfos = new AllyKratInfo[5];
 
         // Initializing sector stuff: 600 bytecode.
         int numSectorsX = (int)Math.ceil((double)mapWidth / Constants.SECTOR_WIDTH);
         int numSectorsY = (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
         numSectors = numSectorsX * numSectorsY;
         totalNumUnexplored = numSectors;
-        seenStatuses = new int[numSectors];
         sectorStatuses = new int[numSectors + 1]; // +1 to avoid out of bounds
         sectorStatusesGloballyUpdated = new boolean[numSectors + 1]; // +1 to avoid out of bounds
         cheeseMineSectors = new IntLinkedList();
         // Util.addToIndicatorString("Num sectors: " + numSectors);
-
-        // Count squares outside the map as "seen".
-        int offMapXMask = Constants.SECTOR_OFF_MAP_X_MASKS[mapWidth % Constants.SECTOR_WIDTH];
-        int offMapYMask = Constants.SECTOR_OFF_MAP_Y_MASKS[mapHeight % Constants.SECTOR_HEIGHT];
-
-        for(int sectorId = numSectorsX - 1; sectorId < numSectors; sectorId += numSectorsX) {
-            seenStatuses[sectorId] |= offMapXMask;
-        }
-        
-        for(int sectorId = numSectors - numSectorsX; sectorId < numSectors; sectorId++) {
-            seenStatuses[sectorId] |= offMapYMask;
-        }
     }
 
     public void run() throws GameActionException {
@@ -89,6 +77,9 @@ public class Robot {
         } else {
             sharedComms.updateBufferBrat(); // 1.2k bytecode
         }
+
+        Util.logBytecode("After updating buffer");
+
         sharedComms.updateSymmetryInfo();
         int numPossSymmetries = (possibleSymmetries[0] != null ? 1 : 0) +
                        (possibleSymmetries[1] != null ? 1 : 0) +
@@ -98,20 +89,56 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
 
+        Util.logBytecode("After updating symmetry");
+
         if(rc.getType() == UnitType.RAT_KING) {
             sharedComms.readSectorInfoKrat(); // >1.6k bytecode
         } else {
             sharedComms.readSectorInfo(); // 1.6k bytecode
         }
 
-        numRatKings = 0;
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if(sharedComms.getAllyKratLoc(i) != null) {
-                numRatKings += 1;
-            }
-        }
+        Util.logBytecode("After updating sector info");
 
+        numRatKings = 0;
+        String kingLocs = "";
+        AllyKratInfo kratInfo;
+        kratInfos[0] = null; kratInfos[1] = null; kratInfos[2] = null; kratInfos[3] = null; kratInfos[4] = null;
+
+        // Each of these is 200 bytecode??
+        kratInfo = sharedComms.getAllyKratLoc(0);
+        if(kratInfo != null) {
+            kratInfos[numRatKings] = kratInfo;
+            numRatKings += 1;
+            kingLocs += kratInfo.location + ",";
+        }
+        kratInfo = sharedComms.getAllyKratLoc(1);
+        if(kratInfo != null) {
+            kratInfos[numRatKings] = kratInfo;
+            numRatKings += 1;
+            kingLocs += kratInfo.location + ",";
+        }
+        kratInfo = sharedComms.getAllyKratLoc(2);
+        if(kratInfo != null) {
+            kratInfos[numRatKings] = kratInfo;
+            numRatKings += 1;
+            kingLocs += kratInfo.location + ",";
+        }
+        kratInfo = sharedComms.getAllyKratLoc(3);
+        if(kratInfo != null) {
+            kratInfos[numRatKings] = kratInfo;
+            numRatKings += 1;
+            kingLocs += kratInfo.location + ",";
+        }
+        kratInfo = sharedComms.getAllyKratLoc(4);
+        if(kratInfo != null) {
+            kratInfos[numRatKings] = kratInfo;
+            numRatKings += 1;
+            kingLocs += kratInfo.location + ",";
+        }
+        
+        Util.addToIndicatorString("Kings: " + kingLocs);
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
+        Util.logBytecode("After adding debug strings");
     }
 
     public String getPossibleSymmetriesString() {
@@ -126,15 +153,4 @@ public class Robot {
         }
         return sb;
     }
-
-    public void tryPickupAdjacentCheese() throws GameActionException {
-        for(Direction dir : Direction.values()) {
-            MapLocation adjLoc = rc.getLocation().add(dir);
-            if(rc.canPickUpCheese(adjLoc)) {
-                rc.pickUpCheese(adjLoc);
-            }
-        }
-    }    
-    
-
 }

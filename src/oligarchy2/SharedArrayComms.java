@@ -5,10 +5,12 @@ import battlecode.common.*;
 class AllyKratInfo {
     public MapLocation location;
     int aliveBit;
+    int kratIndex;
 
-    public AllyKratInfo(MapLocation location, int aliveBit) {
+    public AllyKratInfo(MapLocation location, int aliveBit, int idx) {
         this.location = location;
         this.aliveBit = aliveBit;
+        this.kratIndex = idx;
     }
 
     public int toInt() {
@@ -16,14 +18,14 @@ class AllyKratInfo {
         return (locInt << 1) | (aliveBit & 1);
     }
 
-    public static AllyKratInfo fromInt(int val) {
+    public static AllyKratInfo fromInt(int idx, int val) {
         if(val == 0) {
             return null;
         }
         int aliveBit = val & 1;
         int locInt = val >> 1;
         MapLocation location = SharedArrayComms.int2loc(locInt);
-        return new AllyKratInfo(location, aliveBit);
+        return new AllyKratInfo(location, aliveBit, idx);
     }
 }
 
@@ -134,16 +136,6 @@ public class SharedArrayComms {
         return readBits(PANIC_INFO_BIT_START, 1);
     }
 
-    public int numberKrats(){
-        int num = 0;
-        for(int i=0;i<5;i++){
-            if(getAllyKratLoc(i) != null){
-                ++num;
-            }
-        }
-        return num;
-    }
-
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
     }
@@ -153,7 +145,7 @@ public class SharedArrayComms {
     }
     
     public AllyKratInfo getAllyKratLoc(int id) {
-        return AllyKratInfo.fromInt(readBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS));
+        return AllyKratInfo.fromInt(id, readBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS));
     }
 
     public void writeOppKratLoc(MapLocation loc, int id) {

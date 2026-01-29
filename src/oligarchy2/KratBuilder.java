@@ -63,6 +63,7 @@ public class KratBuilder {
         unassignedBrats = new IntLinkedList();
     }
 
+
     public static void processIncomingCheeseMineStatus(int message) {
         int[] statusInfo = krat.squeakingComms.processCheeseMineStatus(message);
         int sectorId = statusInfo[0];
@@ -101,6 +102,8 @@ public class KratBuilder {
     // TODO: Bytecode optimizations
     // TODO: Publish mine safety squeaks to shared comms so other krats are updated as well.
     // TODO: Alternative comming of build strategy, i.e. via shared comms.
+    // TODO: Proper king navigation.
+    // TODO: Fix running away behavior on arrows?
     public static int getCheeseMineToBuildKrat() {
         // Threshold constraints.
         int MIN_ROUND_NUM = 100;
@@ -113,13 +116,11 @@ public class KratBuilder {
 
         // Check if we have already hit the krat limit.        
         if (krat.numRatKings >= Util.getMaxNumRatKings()) {
-            System.out.println("NRK: " + krat.numRatKings);
             return -1;
         }
 
         // Don't build new krats too early, brats should spend time exploring.
         if(krat.rc.getRoundNum() < MIN_ROUND_NUM) {
-            System.out.println("MRN: " + krat.rc.getRoundNum());
             return -1;
         }
 
@@ -128,20 +129,20 @@ public class KratBuilder {
         int numRatsLowerBound = (currentRatCost - GameConstants.BUILD_ROBOT_BASE_COST) * GameConstants.NUM_ROBOTS_FOR_COST_INCREASE / GameConstants.BUILD_ROBOT_COST_INCREASE;
         int numCheeseMines = krat.cheeseMineSectors.size();
         if (numRatsLowerBound - NUM_LEFTOVER_RATS < 2 * numCheeseMines) {
-            System.out.println("Low rats: " + numRatsLowerBound + ", 2CM: " + (2 * numCheeseMines));
+            Util.addToIndicatorString("LR: " + numRatsLowerBound + ", 2CM: " + (2 * numCheeseMines));
             return -1;
         }
 
         // Compute how much cheese it'll cost to build 7 brats. Make sure we have enough cheese (with some buffer) left over.
         int constructionCheeseCost = currentRatCost * 4 + (currentRatCost + GameConstants.BUILD_ROBOT_COST_INCREASE) * 4 + GameConstants.RAT_KING_UPGRADE_CHEESE_COST;
         if (krat.rc.getAllCheese() - constructionCheeseCost < NUM_LEFTOVER_CHEESE) {
-            System.out.println("Construction cost: " + constructionCheeseCost + ", total cheese: " + krat.rc.getAllCheese());
+            Util.addToIndicatorString("CC: " + constructionCheeseCost + ", TC: " + krat.rc.getAllCheese());
             return -1;
         }
 
         // Check if we've waited long enough since the last build.
         if(buildStartRoundNum > 0 && krat.rc.getRoundNum() - buildStartRoundNum < MIN_WAIT_TIME_BETWEEN_BUILDS) {
-            System.out.println("Waiting between builds: " + (krat.rc.getRoundNum() - buildStartRoundNum));
+            Util.addToIndicatorString("WBB: " + (krat.rc.getRoundNum() - buildStartRoundNum));
             return -1;
         }
 
@@ -158,33 +159,31 @@ public class KratBuilder {
             // Check if this cheese mine is eligible.
             CheeseMineInfo info = cheeseMineLastDeposit[i];
             if(info.sectorId == closestCheesemineSectorId) {
-                debugString += "My sector: " + info.sectorId + "; ";
+                debugString += "MS: " + info.sectorId + ".  ";
                 continue;
             }
 
             if(!info.safe || !info.buildable) {
-                debugString += "Unsafe / unbuildable: " + info.sectorId + ", " + info.safe + ", " + info.buildable;
+                debugString += "USB: " + info.sectorId + ", " + info.safe + ", " + info.buildable + ". ";
                 continue;
             }
 
             // Check if its safe enough to build a krat here.
             if((info.lastDepositRound - info.earliestSafeDepositRound) < MIN_SAFE_ROUNDS_IN_A_ROW || info.numSafeDepositsInARow < MIN_SAFE_DEPOSITS) {
-                debugString += "Not safe long enough: " + info.sectorId + ", " + (info.lastDepositRound - info.earliestSafeDepositRound) + ", " + info.numSafeDepositsInARow;
+                debugString += "NS: " + info.sectorId + ", " + (info.lastDepositRound - info.earliestSafeDepositRound) + ", " + info.numSafeDepositsInARow + ". ";
                 continue;
             }
 
             // Compute heuristic. We prefer cheese mines that are farther away from the closest king.
             int heuristic = Integer.MAX_VALUE;
-            for(int j = 0; j < Constants.MAX_POSSIBLE_KRATS; j++) {
-                AllyKratInfo kratInfo = krat.sharedComms.getAllyKratLoc(j);
-                if(kratInfo != null) {
-                    heuristic = Math.min(heuristic, kratInfo.location.distanceSquaredTo(MapManager.getSectorCheeseMineLoc(info.sectorId)));
-                }
+            for(AllyKratInfo kratInfo : krat.kratInfos) {
+                if(kratInfo == null) break;
+                heuristic = Math.min(heuristic, kratInfo.location.distanceSquaredTo(MapManager.getSectorCheeseMineLoc(info.sectorId)));
             }
 
             // Don't build too close to an existing king.
             if(heuristic < MIN_KRAT_SEPARATION_DISTANCE_SQUARED) {
-                debugString += "Too close: " + info.sectorId + ", " + heuristic;
+                debugString += "TC: " + info.sectorId + ", " + heuristic + ". ";
                 continue;
             }
 
@@ -194,7 +193,7 @@ public class KratBuilder {
             }
         }
 
-        System.out.println("Krat build debug: " + debugString);
+        Util.addToIndicatorString("Build debug: " + debugString);
 
         return bestBuildSectorId;
     }

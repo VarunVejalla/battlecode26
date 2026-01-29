@@ -59,6 +59,7 @@ public class Brat extends Robot {
     // 750 bytecode.
     public Brat(RobotController rc) throws GameActionException {
         super(rc);
+        Util.logBytecode("Brat init start");
         // mode = Mode.EXPLORING;
         mode = Mode.WAITING_FOR_ASSIGNMENT;
         ignoringCheeseMines = new int[numSectors]; // 500 bytecode.
@@ -74,6 +75,7 @@ public class Brat extends Robot {
         }
         BratVisionManager.brat = this;
         BratVisionManager.rc = rc;
+        Util.logBytecode("Brat init end");
     }
 
     // TODO: Use up cheese if about to die. If attacking king, use up all of local cheese based on how many rounds we expect to survive.
@@ -361,7 +363,7 @@ public class Brat extends Robot {
         Util.addToIndicatorString("Target cheese mine: " + targetCheeseMine);
         // COMBAT-MINING SAFETY GUARD:
         // If enemies are nearby, do not run mining spin/scan logic that may turn our back.
-        if (BratVisionManager.enemies > 0) {
+        if (BratVisionManager.enemies > 0) { // TODO: Also consider cats as enemies?
             if (withinTargetMineRange()) {
                 int targetMineSector = MapManager.getSectorIdFromLocation(targetCheeseMine);
                 lastMineInfo = new BratCheeseMineStatus(targetMineSector, rc.getRoundNum(), false);
@@ -445,13 +447,12 @@ public class Brat extends Robot {
     }
 
     public void tryDeposit() throws GameActionException {
-        for(int i = 0; i < 5; i++) {
-            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
-            if(kratInfo == null) continue;
+        for(AllyKratInfo kratInfo : kratInfos) {
+            if(kratInfo == null) break;
 
             if(rc.canTransferCheese(kratInfo.location, rc.getRawCheese())) {
                 rc.transferCheese(kratInfo.location, rc.getRawCheese());
-                Util.addToIndicatorString("DEPOSITED TO KRAT " + i);
+                Util.addToIndicatorString("DEPOSITED TO KRAT AT " + kratInfo.location);
                 return;
             }
         }
@@ -770,14 +771,13 @@ public class Brat extends Robot {
         int bestIdx = -1;
         MapLocation kratCenter = null;
         int bestD2 = Integer.MAX_VALUE;
-        for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo info = sharedComms.getAllyKratLoc(i);
-            if (info == null || info.location == null) continue;
-            int d2 = myLoc.distanceSquaredTo(info.location);
+        for(AllyKratInfo kratInfo : kratInfos) {
+            if (kratInfo == null) break;
+            int d2 = myLoc.distanceSquaredTo(kratInfo.location);
             if (d2 < bestD2) {
                 bestD2 = d2;
-                bestIdx = i;
-                kratCenter = info.location;
+                bestIdx = kratInfo.kratIndex;
+                kratCenter = kratInfo.location;
             }
         }
 
@@ -856,6 +856,8 @@ public class Brat extends Robot {
     }
     public void run() throws GameActionException {
         super.run();
+
+        Util.logBytecode("Brat run start");
         if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
             rc.becomeRatKing();
             return;
@@ -863,6 +865,8 @@ public class Brat extends Robot {
 
         // Keep this line, makes it works for some reason WHAT THE HELL
         keyInfoHandler.checkForNewInfo();
+
+        Util.logBytecode("Checked for new info");
 
         boolean weHaveNewImportantInfo = keyInfoHandler.hasNewImportantInfo(Util.findNearestKrat(null));
         if(mode == Mode.RETURNING && !weHaveNewImportantInfo && rc.getRawCheese() == 0) {
@@ -877,25 +881,44 @@ public class Brat extends Robot {
             runWaitingForAssignmentLogic();
         }
         
+        Util.logBytecode("Ran waiting for assignment logic");
+
         combat.handleUnseenBabyRatDamage();
+
+        Util.logBytecode("Handled unseen baby rat damage");
 
         tryPickupAdjacentCheese(); // 250 bytecode
 
+        Util.logBytecode("Tried picking up adjacent cheese");
+
         BratVisionManager.updateNearbyRobots(); // 200 bytecode
 
+        Util.logBytecode("Updated nearby robots");
+
         MapInfo[] nearLocInfos = rc.senseNearbyMapInfos();
+
+        Util.logBytecode("Sensed nearby map infos");
 
         // We don't scan for symmetry on the spawn round cuz its too much bytecode (w/ constructors and initializations and shit).
         boolean scanForSymmetry = rc.getRoundNum() > roundSpawned && confirmedSymmetry == null && mode != Mode.BUILDING;
         updateLocalMap(nearLocInfos, scanForSymmetry);
 
+        Util.logBytecode("Updated local map");
+
         combatSqueaking.onTurnUpdate();
 
+        Util.logBytecode("Combat squeaked");
+
         boolean movedWhileAttacking = combat.attackLogic();
+
+        Util.logBytecode("Ran attack logic");
+
         // If we didn't move, attempt a throw plan if we're carrying
         if(!movedWhileAttacking) {
             movedWhileAttacking |= combat.throwing.tryThrowCarriedRat();
         }
+
+        Util.logBytecode("Tried throwing");
 
         if(mode == Mode.WAITING_FOR_ASSIGNMENT) {
             targetLocation = Util.findNearestKrat(targetLocation);
@@ -906,7 +929,6 @@ public class Brat extends Robot {
             }
         }
         
-
         catLogic.updateModes();
         if (rc.getRawCheese() >= Constants.CHEESE_THRESHOLD_TO_DEPOSIT && mode != Mode.BUILDING) {
             if (mode == Mode.MINING && withinTargetMineRange()) {
@@ -921,6 +943,9 @@ public class Brat extends Robot {
         }
 
         Util.addToIndicatorString("Initial mode: " + mode.toString());
+
+
+        Util.logBytecode("After some stuff");
 
         if (movedWhileAttacking) return;
 
@@ -968,14 +993,19 @@ public class Brat extends Robot {
             runExploringLogic();
         }
 
+        Util.logBytecode("After main code");
+
         Util.addToIndicatorString("Final mode: " + mode.toString());
     
         catLogic.pickUpStaleCatTrap();
         catLogic.placeCatTrap();
 
+        Util.logBytecode("After cat trap stuff");
+
         // Ensure we squeak at least once per turn (combat STATUS/CONTACT) when no other squeak was sent.
         combatSqueaking.sendBestEffort();
         
+        Util.logBytecode("Run end");
     }
 
     
