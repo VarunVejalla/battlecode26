@@ -99,6 +99,8 @@ public class KratBuilder {
     // TODO: Don't run away from enemies / cats that are behind a wall (floodfill yay!).
     // TODO: Check if the cheese is reachable while mining (floodfill yay!).
     // TODO: Bytecode optimizations
+    // TODO: Publish mine safety squeaks to shared comms so other krats are updated as well.
+    // TODO: Alternative comming of build strategy, i.e. via shared comms.
     public static int getCheeseMineToBuildKrat() {
         // Threshold constraints.
         int MIN_ROUND_NUM = 100;
