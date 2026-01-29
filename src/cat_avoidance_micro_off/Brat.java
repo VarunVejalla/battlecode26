@@ -891,7 +891,7 @@ public class Brat extends Robot {
     public void run() throws GameActionException {
 
         super.run();
-        if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
+        if (rc.getRoundNum() >= 1900 && rc.canBecomeRatKing()) {
             rc.becomeRatKing();
             return;
         }
