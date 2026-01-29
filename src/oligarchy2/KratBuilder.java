@@ -114,7 +114,7 @@ public class KratBuilder {
         int MIN_KRAT_SEPARATION_DISTANCE_SQUARED = 5*5;
         int MIN_WAIT_TIME_BETWEEN_BUILDS = 100;
 
-        // Check if we have already hit the krat limit.        
+        // Check if we have already hit the krat limit.
         if (krat.numRatKings >= Util.getMaxNumRatKings()) {
             return -1;
         }

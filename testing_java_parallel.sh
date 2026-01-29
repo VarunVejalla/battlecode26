@@ -64,8 +64,8 @@ run_job() {
 
   WINNER="UNKNOWN"
   if [[ -n "$WIN_LINE" ]]; then
-    if [[ "$WIN_LINE" == *"(A)"* ]]; then WINNER="$A"; echo "$A won as team A on map $MAP"; fi
-    if [[ "$WIN_LINE" == *"(B)"* ]]; then WINNER="$B"; echo "$B won as team B on map $MAP"; fi
+    if [[ "$WIN_LINE" == *"(A)"* ]]; then WINNER="$A"; echo "$A won as team A on map $MAP of kind $KIND"; fi
+    if [[ "$WIN_LINE" == *"(B)"* ]]; then WINNER="$B"; echo "$B won as team B on map $MAP of kind $KIND"; fi
   fi
 
   printf "%s\t%s\t%s\t%s\t%s\n" "$MAP" "$A" "$B" "$WINNER" "$KIND" >> "$RESULTS"

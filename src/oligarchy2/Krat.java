@@ -489,10 +489,6 @@ public class Krat extends Robot{
             Util.logBytecode("After movement logic");
         }
 
-        tryPickupAdjacentCheese();
-
-        Util.logBytecode("After tryna pickup cheese");
-
         printDebugInfo();
 
         Util.logBytecode("End of run");
