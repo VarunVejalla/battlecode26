@@ -613,7 +613,7 @@ public class Brat extends Robot {
         if (rc.getRoundNum() > 1900 && rc.canBecomeRatKing()) {
             rc.becomeRatKing();
         }
-
+        
         // Keep this line, makes it works for some reason WHAT THE HELL
         keyInfoHandler.checkForNewInfo();
 
