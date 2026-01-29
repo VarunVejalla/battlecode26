@@ -456,7 +456,7 @@ public class Krat extends Robot{
         }
 
         tryPickupAdjacentCheese();
-        printDebugInfo();
+        // printDebugInfo();
 
         //bytecode - 600 worst case
     }
