@@ -64,7 +64,7 @@ public class BugnavSolo {
         // if(Constants.DEBUG_MODE) {
             for(Direction dir : Constants.directions){
                 if(canMove(dir)){
-                    rc.setIndicatorDot(robot.myLoc.add(dir), 255, 0, 255);
+                    // rc.setIndicatorDot(robot.myLoc.add(dir), 255, 0, 255);
                 }
             }
         // }
@@ -95,7 +95,7 @@ public class BugnavSolo {
 
     //clear some of the previous data
     void resetPathfinding(){
-        // if (Constants.DEBUG_BUGPATH == 1) System.out.println("reset!");
+        // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("reset!");
         lastObstacleFound = null;
         minDistToTarget = Constants.INF;
         ++bugPathIndex;
@@ -104,7 +104,7 @@ public class BugnavSolo {
     }
 
     void softReset(MapLocation target){
-        // if (Constants.DEBUG_BUGPATH == 1) System.out.println("soft reset!");
+        // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("soft reset!");
         if (minLocationToTarget != null) minDistToTarget = minLocationToTarget.distanceSquaredTo(target);
         else resetPathfinding();
     }
@@ -125,18 +125,18 @@ public class BugnavSolo {
         if (!rc.isMovementReady()) return;
         if (target == null) target = rc.getLocation();
         //if (Constants.DEBUG == 1)
-        //rc.setIndicatorLine(rc.getLocation(), target, 255, 0, 255);
+        //// rc.setIndicatorLine(rc.getLocation(), target, 255, 0, 255);
 
         update(target, disallowedDirections);
 
         // different target? ==> previous data does not help!
         if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET || !rc.getLocation().equals(prevEndLocation)){
         // if (prevTarget == null || prevTarget.distanceSquaredTo(target) >= MIN_DIST_RESET){
-            // if (Constants.DEBUG_BUGPATH == 1) System.out.println("Previous target is null or different or we moved! reset!");
+            // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("Previous target is null or different or we moved! reset!");
             resetPathfinding();
             rotateRight = null;
         } else if(prevTarget.distanceSquaredTo(target) > 0) {
-            // if (Constants.DEBUG_BUGPATH == 1) System.out.println("Different target!! Soft Reset!");
+            // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("Different target!! Soft Reset!");
             softReset(target);
         }
 
@@ -151,7 +151,7 @@ public class BugnavSolo {
 
         // If I'm at a minimum distance to the target, I'm free!
         if (dist < minDistToTarget){
-            // if (Constants.DEBUG_BUGPATH == 1) System.out.println("resetting on d < mindist");
+            // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("resetting on d < mindist");
             resetPathfinding();
             minDistToTarget = dist;
             minLocationToTarget = robot.myLoc;
@@ -161,34 +161,34 @@ public class BugnavSolo {
         Direction dir = robot.myLoc.directionTo(target);
         if (lastObstacleFound == null){
             if (tryGreedyMove(false)){
-                // if (Constants.DEBUG_BUGPATH == 1) System.out.println("No obstacle and could move greedily :)");
+                // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("No obstacle and could move greedily :)");
                 resetPathfinding();
                 return;
             }
             else if (tryGreedyMove(true)){
-                // if (Constants.DEBUG_BUGPATH == 1) System.out.println("No obstacle and could move greedily :)");
+                // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("No obstacle and could move greedily :)");
                 resetPathfinding();
                 return;
             }
         }
         else{
             dir = robot.myLoc.directionTo(lastObstacleFound);
-            //rc.setIndicatorDot(lastObstacleFound, 0, 255, 0);
-            //if (lastCurrent != null) rc.setIndicatorDot(lastCurrent, 255, 0, 0);
+            //// rc.setIndicatorDot(lastObstacleFound, 0, 255, 0);
+            //if (lastCurrent != null) // rc.setIndicatorDot(lastCurrent, 255, 0, 0);
         }
 
         try {
             if (canMove(dir)){
                 turnAndMove(dir);
                 if (lastObstacleFound != null) {
-                    // if (Constants.DEBUG_BUGPATH == 1) System.out.println("Could move to obstacle?!");
+                    // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("Could move to obstacle?!");
                     turnsMovingToObstacle++;
                     lastObstacleFound = rc.getLocation().add(dir);
                     if (turnsMovingToObstacle >= MAX_TURNS_MOVING_TO_OBSTACLE){
-                        // if (Constants.DEBUG_BUGPATH == 1) System.out.println("obstacle reset!!");
+                        // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("obstacle reset!!");
                         resetPathfinding();
                     } else if (!rc.onTheMap(lastObstacleFound)){
-                        // if (Constants.DEBUG_BUGPATH == 1) System.out.println("obstacle reset!! - out of the map");
+                        // if (Constants.DEBUG_BUGPATH == 1) // System.out.println("obstacle reset!! - out of the map");
                         resetPathfinding();
                     }
                 }
@@ -197,7 +197,7 @@ public class BugnavSolo {
 
             checkRotate(dir);
 
-            // if (Constants.DEBUG_BUGPATH == 1) System.out.println(rotateRight + " " + dir.name());
+            // if (Constants.DEBUG_BUGPATH == 1) // System.out.println(rotateRight + " " + dir.name());
 
             // Robot.bytecodeDebug += "BC_BUG = " + Clock.getBytecodeNum() + " ";
 

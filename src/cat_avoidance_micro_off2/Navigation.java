@@ -41,7 +41,7 @@ public class Navigation {
                 bugnav.allowTurning = this.allowTurning;
                 bugnav.goTo(target, disallowed);
             } else {
-                // Util.logError("WTF");
+                // // Util.logError("WTF");
             }
         }
     }

@@ -115,8 +115,8 @@ public class RatnapMicro {
         // You said “minimum local cheese”: require raw cheese covers it.
         int max_global_cheese = Math.min(10, Math.min((int) (Constants.MAX_CHEESE_FOR_ATTACK_MULTIPLIER * rc.getGlobalCheese()), rc.getCurrentRatCost()));
         if(rc.getRawCheese() + max_global_cheese >= cost){
-            Util.log("cost: " + cost);
-            Util.log("max_global_cheese" + max_global_cheese);
+            // Util.log("cost: " + cost);
+            // Util.log("max_global_cheese" + max_global_cheese);
         }
         return rc.getRawCheese() + max_global_cheese >= cost;
     }
@@ -322,7 +322,7 @@ public class RatnapMicro {
         }
 
         if (bestBratToRatnap == null || bestRatnapPlan == null) return false;
-        Util.log("trying to ratnap" + bestRatnapPlan);
+        // Util.log("trying to ratnap" + bestRatnapPlan);
         bestRatnapPlan.executePlan(rc);
         brat.myLoc = rc.getLocation();
 

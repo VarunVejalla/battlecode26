@@ -1,7 +1,5 @@
 package cat_avoidance_micro_off2;
 
-import java.util.Map;
-
 import battlecode.common.*;
 
 public class Brat extends Robot {
@@ -365,7 +363,7 @@ public class Brat extends Robot {
             if (withinTargetMineRange()) {
                 int targetMineSector = MapManager.getSectorIdFromLocation(targetCheeseMine);
                 lastMineInfo = new BratCheeseMineStatus(targetMineSector, rc.getRoundNum(), false);
-                System.out.println("Marking cheese mine as unsafe: " + targetMineSector + ", " + rc.getRoundNum());
+                // System.out.println("Marking cheese mine as unsafe: " + targetMineSector + ", " + rc.getRoundNum());
             }
             return false;
         }
@@ -380,7 +378,7 @@ public class Brat extends Robot {
             if (withinTargetMineRange()) {
                 int targetMineSector = MapManager.getSectorIdFromLocation(targetCheeseMine);
                 if(lastMineInfo == null || (lastMineInfo.sectorId == targetMineSector && lastMineInfo.safe)) {
-                    System.out.println("Marking cheese mine as safe: " + targetMineSector + ", " + rc.getRoundNum());
+                    // System.out.println("Marking cheese mine as safe: " + targetMineSector + ", " + rc.getRoundNum());
                     lastMineInfo = new BratCheeseMineStatus(targetMineSector, rc.getRoundNum(), true);
                 }
             }
@@ -497,7 +495,7 @@ public class Brat extends Robot {
                 // Check if mine and surrounding area is buildable.
                 MapLocation mineLoc = MapManager.getSectorCheeseMineLoc(lastMineInfo.sectorId);
                 boolean buildable = checkIfMineIsBuildable(mineLoc);
-                System.out.println("Squeaking mine status: " + lastMineInfo.sectorId + ", " + lastMineInfo.roundNum + ", " + lastMineInfo.safe + ", " + buildable);
+                // System.out.println("Squeaking mine status: " + lastMineInfo.sectorId + ", " + lastMineInfo.roundNum + ", " + lastMineInfo.safe + ", " + buildable);
                 squeakingComms.sendMineStatus(lastMineInfo.sectorId, lastMineInfo.roundNum, lastMineInfo.safe, buildable);
                 lastMineInfo = null;
             } else {
@@ -565,7 +563,7 @@ public class Brat extends Robot {
         this.nav.goTo(targetLocation, NavigationMode.BUGNAV);
 
         Util.addToIndicatorString(targetLocation.toString());
-        rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
+        // rc.setIndicatorLine(rc.getLocation(), targetLocation, 255, 0, 0);
 
         if(rc.canTurn()) {
             // Look around while moving.
@@ -912,7 +910,7 @@ public class Brat extends Robot {
             if (mode == Mode.MINING && withinTargetMineRange()) {
                 int targetMineSector = MapManager.getSectorIdFromLocation(targetCheeseMine);
                 if(lastMineInfo == null || (lastMineInfo.sectorId == targetMineSector && lastMineInfo.safe)) {
-                    System.out.println("Marking cheese mine as safe: " + targetMineSector + ", " + rc.getRoundNum());
+                    // System.out.println("Marking cheese mine as safe: " + targetMineSector + ", " + rc.getRoundNum());
                     lastMineInfo = new BratCheeseMineStatus(targetMineSector, rc.getRoundNum(), true);
                 }
             }

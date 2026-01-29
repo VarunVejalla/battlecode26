@@ -49,7 +49,7 @@ public class HealthController {
 
         if (raw > 0) {
             // assumes your API supports spending cheese on attack directly
-            Util.log("attacking with all cheese");
+            // Util.log("attacking with all cheese");
             rc.attack(target.getLocation(), raw);
         } else {
             rc.attack(target.getLocation());

@@ -119,7 +119,7 @@ public class Krat extends Robot{
     public int pickKratIndex() throws GameActionException {
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if (sharedComms.getAllyKratLoc(i) == null) {
-                System.out.println("Krat index " + i + " is available: " + sharedComms.readBits(sharedComms.getKratInfoOffset(true, i), SharedArrayComms.ALLY_KRAT_INFO_BITS));
+                // System.out.println("Krat index " + i + " is available: " + sharedComms.readBits(sharedComms.getKratInfoOffset(true, i), SharedArrayComms.ALLY_KRAT_INFO_BITS));
                 return i;
             }
         }
@@ -336,10 +336,10 @@ public class Krat extends Robot{
 
         if(kratIndex == -1) {
             kratIndex = pickKratIndex();
-            System.out.println("Chosen krat index: " + kratIndex);
+            // System.out.println("Chosen krat index: " + kratIndex);
         }
         if(kratIndex == -1){
-            System.out.println("No available krat index!");
+            // System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
         }
 
@@ -424,7 +424,7 @@ public class Krat extends Robot{
                 aliveIndices[i] = 0;
                 kratIndicatorRepetitions[i] = 0;
                 sharedComms.writeDeadAllyKrat(i);
-                System.out.println("Marking krat at index " + i + " as dead due to unresponsiveness.");
+                // System.out.println("Marking krat at index " + i + " as dead due to unresponsiveness.");
             }
         }
 
@@ -495,7 +495,7 @@ public class Krat extends Robot{
             logString += ", CMS: " + i + "->" + cheeseMineLoc;
             cheeseMineSectors.add(sectorId);
         }
-        System.out.println(logString);
+        // System.out.println(logString);
 
         // Check if we have already hit the krat limit.
         logString = "Krats: ";
@@ -505,7 +505,7 @@ public class Krat extends Robot{
                 logString += i + " -> " + kratInfo.location + "; ";
             }
         }
-        System.out.println(logString);
+        // System.out.println(logString);
     }
 
     public void runSpawningLogic() throws GameActionException {
@@ -650,7 +650,7 @@ public class Krat extends Robot{
 
         if (threatLoc == null) return false;
 
-        Util.log("there's a threat??" + threatLoc);
+        // Util.log("there's a threat??" + threatLoc);
 
         // Openness around current footprint. Lower => more corner/cramped.
         int openHere = ringPassableCount(myLoc);

@@ -82,7 +82,7 @@ public class Util {
 
     public static void addToIndicatorString(String str) {
         robot.indicatorString += str + ";";
-        rc.setIndicatorString(robot.indicatorString);
+        // rc.setIndicatorString(robot.indicatorString);
     }
 
     public static <T> int getItemIndexInArray(T item, T[] array) {
@@ -102,23 +102,23 @@ public class Util {
 
     public static void log(String str) {
         // if(rc.getType() == UnitType.RAT_KING) {
-        //     System.out.println(str);
+        //     // System.out.println(str);
         // }
 
         // if(rc.getID() == 10766) {
-        //     System.out.println(str);
+        //     // System.out.println(str);
         // }
 
-        System.out.println(str);
+        // System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
-        Util.log(prefix + ": " + Clock.getBytecodesLeft());
+        // Util.log(prefix + ": " + Clock.getBytecodesLeft());
     }
 
     public static void logError(String str) {
-        // Util.log(str);
-        System.out.println(str);
+        // // Util.log(str);
+        // System.out.println(str);
         // rc.resign();
     }
 

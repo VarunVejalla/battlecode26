@@ -259,7 +259,7 @@ public class CatManager {
     public void runAwayFromCat() throws GameActionException{
         // Util.addToIndicatorString("running!");     
         if(runningFromCat == null){
-            // Util.logError("How is this even here?? RAC");
+            // // Util.logError("How is this even here?? RAC");
             brat.mode = Mode.EXPLORING;
             return;
         }
@@ -291,7 +291,7 @@ public class CatManager {
     public void chaseCat() throws GameActionException {
         // Util.addToIndicatorString("chasing!");
         if(chasingCat == null) {
-            // Util.logError("How is this even here?? CAC");
+            // // Util.logError("How is this even here?? CAC");
             brat.mode = Mode.EXPLORING;
         } 
         else if(chasingCat.catTurningStartRound != -1 || rc.getRoundNum() <= chasingCat.lastSeen + Constants.TIME_CHASING_CATS_WITHOUT_SEEING) { 
@@ -631,7 +631,7 @@ public boolean shouldIgnoreCat(int catID) {
             LocalMapInfo localMapInfo = brat.localMapInfos.getLocalMapInfo(adjIdx);
             if(localMapInfo == null) continue;
             if(localMapInfo.catTrapPlacedRound == -1) continue;
-            // Util.log("Considering picking up cat trap at " + adjLoc + " placed at round " + localMapInfo.catTrapPlacedRound);
+            // // Util.log("Considering picking up cat trap at " + adjLoc + " placed at round " + localMapInfo.catTrapPlacedRound);
             if(rc.getRoundNum() - localMapInfo.catTrapPlacedRound > Constants.CAT_TRAP_STALE_NUM_ROUNDS) {
                 rc.removeCatTrap(adjLoc);
             }

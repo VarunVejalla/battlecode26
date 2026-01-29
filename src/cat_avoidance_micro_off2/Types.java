@@ -65,7 +65,7 @@ enum BratAssignmentType {
                 return type;
             }
         }
-        Util.logError("Invalid BratAssignmentType code: " + code);
+        // Util.logError("Invalid BratAssignmentType code: " + code);
         return BratAssignmentType.EXPLORER; // Default to explorer.
     }
 }
@@ -109,7 +109,7 @@ final class IntLinkedList {
     // Pops like a queue.
     public int pop_front() {
         if (head == null) {
-            // Util.logError("Attempting to pop from an empty list");
+            // // Util.logError("Attempting to pop from an empty list");
             return -1;
         }
         int val = head.val;
@@ -228,7 +228,7 @@ final class InfoLinkedList {
     // Pops like a queue.
     public Info pop_front() {
         if (head == null) {
-            // Util.logError("Attempting to pop from an empty list");
+            // // Util.logError("Attempting to pop from an empty list");
             return null;
         }
         Info val = head.val;
@@ -242,7 +242,7 @@ final class InfoLinkedList {
 
     public Info peek() {
         if (head == null) {
-            // Util.logError("Attempting to peek from an empty list");
+            // // Util.logError("Attempting to peek from an empty list");
             return null;
         }
         return head.val;
