@@ -70,7 +70,7 @@ public class KratBuilder {
         boolean safe = statusInfo[2] == 1;
         boolean buildable = statusInfo[3] == 1;
 
-        System.out.println("Got new cheese mine status. Sector id: " + sectorId + ", Round mined: " + roundMined + ", Safe: " + safe + ", Buildable: " + buildable);
+        // System.out.println("Got new cheese mine status. Sector id: " + sectorId + ", Round mined: " + roundMined + ", Safe: " + safe + ", Buildable: " + buildable);
 
         int charAt = cheeseMineIdxString.indexOf(sectorId);
         if (charAt == -1) {
@@ -111,15 +111,15 @@ public class KratBuilder {
         int MIN_KRAT_SEPARATION_DISTANCE_SQUARED = 5*5;
         int MIN_WAIT_TIME_BETWEEN_BUILDS = 100;
 
-        // Check if we have already hit the krat limit.        
+        // Check if we have already hit the krat limit.
         if (krat.numRatKings >= Util.getMaxNumRatKings()) {
-            System.out.println("NRK: " + krat.numRatKings);
+            // System.out.println("NRK: " + krat.numRatKings);
             return -1;
         }
 
         // Don't build new krats too early, brats should spend time exploring.
         if(krat.rc.getRoundNum() < MIN_ROUND_NUM) {
-            System.out.println("MRN: " + krat.rc.getRoundNum());
+            // System.out.println("MRN: " + krat.rc.getRoundNum());
             return -1;
         }
 
@@ -128,20 +128,20 @@ public class KratBuilder {
         int numRatsLowerBound = (currentRatCost - GameConstants.BUILD_ROBOT_BASE_COST) * GameConstants.NUM_ROBOTS_FOR_COST_INCREASE / GameConstants.BUILD_ROBOT_COST_INCREASE;
         int numCheeseMines = krat.cheeseMineSectors.size();
         if (numRatsLowerBound - NUM_LEFTOVER_RATS < 2 * numCheeseMines) {
-            System.out.println("Low rats: " + numRatsLowerBound + ", 2CM: " + (2 * numCheeseMines));
+            // System.out.println("Low rats: " + numRatsLowerBound + ", 2CM: " + (2 * numCheeseMines));
             return -1;
         }
 
         // Compute how much cheese it'll cost to build 7 brats. Make sure we have enough cheese (with some buffer) left over.
         int constructionCheeseCost = currentRatCost * 4 + (currentRatCost + GameConstants.BUILD_ROBOT_COST_INCREASE) * 4 + GameConstants.RAT_KING_UPGRADE_CHEESE_COST;
         if (krat.rc.getAllCheese() - constructionCheeseCost < NUM_LEFTOVER_CHEESE) {
-            System.out.println("Construction cost: " + constructionCheeseCost + ", total cheese: " + krat.rc.getAllCheese());
+            // System.out.println("Construction cost: " + constructionCheeseCost + ", total cheese: " + krat.rc.getAllCheese());
             return -1;
         }
 
         // Check if we've waited long enough since the last build.
         if(buildStartRoundNum > 0 && krat.rc.getRoundNum() - buildStartRoundNum < MIN_WAIT_TIME_BETWEEN_BUILDS) {
-            System.out.println("Waiting between builds: " + (krat.rc.getRoundNum() - buildStartRoundNum));
+            // System.out.println("Waiting between builds: " + (krat.rc.getRoundNum() - buildStartRoundNum));
             return -1;
         }
 
@@ -194,7 +194,7 @@ public class KratBuilder {
             }
         }
 
-        System.out.println("Krat build debug: " + debugString);
+        // System.out.println("Krat build debug: " + debugString);
 
         return bestBuildSectorId;
     }
@@ -202,7 +202,7 @@ public class KratBuilder {
     // Returns whether or not a build is in progress.
     public static boolean tick() throws GameActionException {
         if(cheeseMineBuildSector != -1) {
-            System.out.println("Building krat at sector: " + cheeseMineBuildSector + ", " + numBratsSpawnedForBuilding + ", " + unassignedBrats.size());
+            // System.out.println("Building krat at sector: " + cheeseMineBuildSector + ", " + numBratsSpawnedForBuilding + ", " + unassignedBrats.size());
             // Spawn an extra rat for buffer.
             if(numBratsSpawnedForBuilding >= 8 && unassignedBrats.size() == 0) {
                 // Finished building krat.
