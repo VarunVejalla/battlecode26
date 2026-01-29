@@ -3,6 +3,19 @@ package cat_avoidance;
 import battlecode.common.*;
 
 public class Krat extends Robot{
+
+    class CatInfo {
+        public MapLocation location;
+        public Direction direction;
+        public int lastSeen;
+
+        public CatInfo(MapLocation location, Direction direction, int lastSeen) {
+            this.location = location;
+            this.direction = direction;
+            this.lastSeen = lastSeen;
+        }
+    }
+
     final MapLocation[] relativeBuildLocs = {
             new MapLocation(-2, -2),
             new MapLocation(-2, -1),
@@ -78,6 +91,7 @@ public class Krat extends Robot{
     // // Openness thresholds (ring passable count, max 16). Used to avoid cornering the 3x3 king.
     // public static final int OPEN_FOR_DIRT = 10;
     // public static final int CLOSED_FOR_SPAWN = 8;
+    CatInfo[] nearbyCats = new CatInfo[3];
 
     public Krat(RobotController rc) throws GameActionException {
         super(rc);
@@ -644,6 +658,7 @@ public class Krat extends Robot{
         Direction toThreat = myLoc.directionTo(threatLoc);
         Direction away = (toThreat == null ? null : toThreat.opposite());
         Direction moveDir = chooseEscapeDir(away, closestCat, threatIsCat, openHere);
+        Util.addToIndicatorString("Move dir: " + moveDir);
 
         // If we can't move, consider digging a single ring tile in our escape corridor.
         if ((moveDir == null || !rc.canMove(moveDir)) && rc.isActionReady()) {
@@ -666,7 +681,8 @@ public class Krat extends Robot{
 
         // In cramped geometry, defensive spawning is usually better than dirt (dirt tends to self-trap).
         // We keep this lightweight: only bias spawn when closed OR cat is close.
-        boolean shouldSpawn = (openHere <= CLOSED_FOR_SPAWN) || (threatIsCat && bestCatD2 <= CAT_DANGER_RADIUS_SQ);
+        boolean shouldSpawn = (openHere <= CLOSED_FOR_SPAWN) || (threatIsCat && bestCatD2 <= CAT_DANGER_RADIUS_SQ) || shouldSpawnOneRat(); // If we were gonna spawn anyways, do that!
+        Util.addToIndicatorString("Should spawn: " + shouldSpawn);
 
         // Defensive spawn: spawn TOWARD the threat, then we move AWAY.
         // (If threatened by cat, we still prefer to spawn on that side to distract.)
@@ -700,12 +716,113 @@ public class Krat extends Robot{
         return true;
     }
 
+    public MapLocation getPredictedCatLocation(RobotInfo catInfo, int lastSeen) {
+        Direction catDir = catInfo.getDirection();
+        MapLocation catPredLocation = catInfo.getLocation();
+        int numSteps = (rc.getRoundNum() - lastSeen) / 2;
+        catPredLocation = catPredLocation.translate(numSteps * catDir.dx, numSteps * catDir.dy);
+        return catPredLocation;
+    }
+
+    public MapLocation[] getPredictedCatLocations(RobotInfo catInfo) {
+        Direction catDir = catInfo.getDirection();
+        MapLocation catPredLocation = catInfo.getLocation();
+        MapLocation[] predLocs = new MapLocation[4];
+        predLocs[0] = catPredLocation; // current location
+        predLocs[1] = catPredLocation.translate(catDir.dx, catDir.dy); // 1 step
+        predLocs[2] = catPredLocation.translate(2 * catDir.dx, 2 * catDir.dy); // 2 steps
+        predLocs[3] = catPredLocation.translate(3 * catDir.dx, 3 * catDir.dy); // 3 steps
+        return predLocs;
+    }
+
+    public Direction getBestOneStepDirection(RobotInfo closestCat) {
+        MapLocation[] catPredLocs = getPredictedCatLocations(closestCat);
+        // Choose the direction that's farthest away from the predicted locations.
+        Direction bestDir = null;
+        int bestDist = Integer.MIN_VALUE;
+        int bestTiebreakerVal = 0; // Prefer hitting cat later than earlier.
+        for(Direction dir : Constants.directions) {
+            if(!rc.canMove(dir) && dir != Direction.CENTER) continue;
+            MapLocation newLoc = myLoc.add(dir);
+            int minDist = Integer.MAX_VALUE;
+            int tiebreakerVal = 0;
+            for(int i = 0; i < catPredLocs.length; i++) {
+                int dist = newLoc.distanceSquaredTo(catPredLocs[i]);
+                if(dist < minDist) {
+                    minDist = dist;
+                    tiebreakerVal = i;
+                }
+            }
+
+            if(minDist > bestDist || (minDist == bestDist && tiebreakerVal > bestTiebreakerVal)) {
+                bestDist = minDist;
+                bestDir = dir;
+                bestTiebreakerVal = tiebreakerVal;
+            }
+        }
+
+        return bestDir;
+    }
+
+    public MapLocation[] getCatSquarePrediction(RobotInfo catInfo, int numStepsToMove) {
+        Direction catDir = catInfo.getDirection();
+        MapLocation catPredLocation = catInfo.getLocation().translate(catDir.dx * numStepsToMove, catDir.dy * numStepsToMove);
+        MapLocation[] predLocs = new MapLocation[4];
+
+        // Cat prediction location!
+        predLocs[0] = catPredLocation;
+        predLocs[1] = catPredLocation.add(Direction.NORTH);
+        predLocs[2] = catPredLocation.add(Direction.EAST);
+        predLocs[3] = catPredLocation.add(Direction.NORTHEAST);
+        return predLocs;
+    }
+
+    public Direction getBestNStepDirection(RobotInfo closestCat) {
+        int dx = Math.min(Math.abs(myLoc.x - closestCat.getLocation().x), Math.abs(myLoc.x - (closestCat.getLocation().x + 1)));
+        int dy = Math.min(Math.abs(myLoc.y - closestCat.getLocation().y), Math.abs(myLoc.y - (closestCat.getLocation().y + 1)));
+        int distToMe = Math.max(dx, dy);
+
+        int movesToGetAway = (distToMe + 1) / 2;
+        MapLocation[] catPredLocs = getCatSquarePrediction(closestCat, movesToGetAway);
+
+        // Choose the direction that's farthest away from the predicted locations.
+        Direction bestDir = null;
+        int bestDist = Integer.MIN_VALUE;
+        int bestTiebreakerVal = 0; // Prefer hitting cat later than earlier.
+        for(Direction dir : Constants.directions) {
+            if(!rc.canMove(dir) && dir != Direction.CENTER) continue;
+            MapLocation newLoc = myLoc.add(dir);
+            int minDist = Integer.MAX_VALUE;
+            int tiebreakerVal = 0;
+            for(int i = 0; i < catPredLocs.length; i++) {
+                int dist = newLoc.distanceSquaredTo(catPredLocs[i]);
+                if(dist < minDist) {
+                    minDist = dist;
+                    tiebreakerVal = i;
+                }
+            }
+
+            if(minDist > bestDist || (minDist == bestDist && tiebreakerVal > bestTiebreakerVal)) {
+                bestDist = minDist;
+                bestDir = dir;
+                bestTiebreakerVal = tiebreakerVal;
+            }
+        }
+
+        return bestDir;
+    }
+
     /**
      * Pick a movement direction that generally goes away from threats.
      * For cats, prefer the direction that increases distance to the closest cat.
      */
     private Direction chooseEscapeDir(Direction away, RobotInfo closestCat, boolean threatIsCat, int openHere) throws GameActionException {
         if (away == null) return null;
+
+        if(threatIsCat) {
+            return getBestOneStepDirection(closestCat);
+            // return getBestNStepDirection(closestCat);
+        }
 
         int bestScore = Integer.MIN_VALUE;
         Direction best = null;
