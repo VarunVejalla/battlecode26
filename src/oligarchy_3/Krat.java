@@ -451,7 +451,7 @@ public class Krat extends Robot{
 
         if (kratIndex != -1) {
             aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
-            sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex], kratIndex), kratIndex);
+            sharedComms.writeAllyKratLoc(new AllyKratInfo(this.myLoc, 1 - aliveIndices[kratIndex], kratIndex, closestCheeseMine), kratIndex);
         }
         sharedComms.commitWrite();
 
@@ -830,36 +830,49 @@ public class Krat extends Robot{
      */
     private int ringPassableCount(MapLocation center) throws GameActionException {
         int cnt = 0;
-
-        // Rip this is actually more bytecode lol.
-        // MapInfo[] nearbyInfos = rc.senseNearbyMapInfos(8); // Chebyshev 2
-        // for(MapInfo mi : nearbyInfos) {
-        //     MapLocation ml = mi.getMapLocation();
-        //     int dx = ml.x - center.x;
-        //     int dy = ml.y - center.y;
-        //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
-        //     if ((dx == 2 || dx == -2 || dy == 2 || dy == -2) && mi.isPassable()) cnt++;
-        // }
-
-        // TODO: Might be better?
         for (int i = 0; i < 16; i++) {
-            MapLocation loc = center.translate(RING_DX[i], RING_DY[i]);
+            MapLocation loc = new MapLocation(center.x + RING_DX[i], center.y + RING_DY[i]);
+            if (!rc.onTheMap(loc)) continue;
             if (!rc.canSenseLocation(loc)) continue;
+            MapInfo mi = rc.senseMapInfo(loc);
             // Treat dirt/walls as closed. Ignore robots for openness (they move).
-            if (rc.senseMapInfo(loc).isPassable()) cnt++;
+            if (mi.isPassable() && !mi.isDirt()) cnt++;
         }
-
-
-        // for (int i = 0; i < 16; i++) {
-        //     MapLocation loc = center.translate(RING_DX[i], RING_DY[i]);
-        //     if (!rc.onTheMap(loc)) continue;
-        //     if (!rc.canSenseLocation(loc)) continue;
-        //     MapInfo mi = rc.senseMapInfo(loc);
-        //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
-        //     if (mi.isPassable() && !mi.isDirt()) cnt++;
-        // }
         return cnt;
     }
+
+    // private int ringPassableCount(MapLocation center) throws GameActionException {
+    //     int cnt = 0;
+
+    //     // Rip this is actually more bytecode lol.
+    //     // MapInfo[] nearbyInfos = rc.senseNearbyMapInfos(8); // Chebyshev 2
+    //     // for(MapInfo mi : nearbyInfos) {
+    //     //     MapLocation ml = mi.getMapLocation();
+    //     //     int dx = ml.x - center.x;
+    //     //     int dy = ml.y - center.y;
+    //     //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
+    //     //     if ((dx == 2 || dx == -2 || dy == 2 || dy == -2) && mi.isPassable()) cnt++;
+    //     // }
+
+    //     // TODO: Might be better?
+    //     for (int i = 0; i < 16; i++) {
+    //         MapLocation loc = center.translate(RING_DX[i], RING_DY[i]);
+    //         if (!rc.canSenseLocation(loc)) continue;
+    //         // Treat dirt/walls as closed. Ignore robots for openness (they move).
+    //         if (rc.senseMapInfo(loc).isPassable()) cnt++;
+    //     }
+
+
+    //     // for (int i = 0; i < 16; i++) {
+    //     //     MapLocation loc = center.translate(RING_DX[i], RING_DY[i]);
+    //     //     if (!rc.onTheMap(loc)) continue;
+    //     //     if (!rc.canSenseLocation(loc)) continue;
+    //     //     MapInfo mi = rc.senseMapInfo(loc);
+    //     //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
+    //     //     if (mi.isPassable() && !mi.isDirt()) cnt++;
+    //     // }
+    //     return cnt;
+    // }
 
 
     /**
@@ -933,6 +946,7 @@ public class Krat extends Robot{
         myLoc = rc.getLocation();
         if (closestCheeseMine == null) closestCheeseMine = myLoc;
         closestCheeseMine = getClosestCheeseMine(closestCheeseMine);
+        Util.log("Closest Cheese Mine: " + closestCheeseMine);
         myCheeseLoc = closestCheeseMine;
 
         if (closestCheeseMine == null) {
@@ -1036,15 +1050,24 @@ public class Krat extends Robot{
         MapLocation bestMine = null;
         int bestScore = Integer.MAX_VALUE;
         int round = rc.getRoundNum();
-
+        String lookUpKratCheeseMine = "";
+        for(int i = 0; i < 5; i++){
+            if(i == kratIndex) continue;
+            AllyKratInfo currentKRat = sharedComms.getAllyKratLoc(i);
+            if(currentKRat == null) continue;
+            int cheeseMineLocation = currentKRat.closestCheeseMine;
+            if(cheeseMineLocation != 255){
+                lookUpKratCheeseMine = lookUpKratCheeseMine + ((char)cheeseMineLocation);
+            }
+        }
         for (int i = 0; i < kcm; i++) {
-            int sectorId = cheeseMineSectors.pop_front();
-            MapLocation mineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
-
+            int sid = cheeseMineSectors.pop_front();
+            if(lookUpKratCheeseMine.indexOf((char)(sid)) != -1){
+                cheeseMineSectors.add(sid);
+                continue;
+            } 
+            MapLocation mineLoc = MapManager.getSectorCheeseMineLoc(sid);
             int score = myLoc.distanceSquaredTo(mineLoc);
-
-            int sid = sectorIdFromLoc(mineLoc);
-
             // Enemy avoidance: coarse sector danger works well.
             int enemyDanger = getDecayedSectorDanger(sid, round);
             score += enemyDanger * 500;
@@ -1062,7 +1085,7 @@ public class Krat extends Robot{
                 bestScore = score;
                 bestMine = mineLoc;
             }
-            cheeseMineSectors.add(sectorId);
+            cheeseMineSectors.add(sid);
         }
         return bestMine;
     }

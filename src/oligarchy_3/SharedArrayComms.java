@@ -6,26 +6,40 @@ class AllyKratInfo {
     public MapLocation location;
     int aliveBit;
     int kratIndex;
+    int closestCheeseMine;
 
-    public AllyKratInfo(MapLocation location, int aliveBit, int idx) {
+    public AllyKratInfo(MapLocation location, int aliveBit, int idx, MapLocation closestCheeseMine) {
         this.location = location;
         this.aliveBit = aliveBit;
         this.kratIndex = idx;
+        if(closestCheeseMine == null){
+            this.closestCheeseMine = 255;
+        }
+        else this.closestCheeseMine = MapManager.getSectorIdFromLocation(closestCheeseMine);
     }
 
     public int toInt() {
         int locInt = SharedArrayComms.loc2int(location);
-        return (locInt << 1) | (aliveBit & 1);
+        return (locInt << 9) | (closestCheeseMine << 1) | (aliveBit & 1);
     }
+    
 
     public static AllyKratInfo fromInt(int idx, int val) {
         if(val == 0) {
             return null;
         }
         int aliveBit = val & 1;
-        int locInt = val >> 1;
+        int locInt = val >> 9;
+        int sector = (val >> 1) & (255);        
         MapLocation location = SharedArrayComms.int2loc(locInt);
-        return new AllyKratInfo(location, aliveBit, idx);
+        if(sector == 255){
+            return new AllyKratInfo(location, aliveBit, idx, null);
+        }
+        else{
+            MapLocation closest_cheese_mine = MapManager.getSectorCenter(sector);
+            return new AllyKratInfo(location, aliveBit, idx, closest_cheese_mine);
+        }
+        
     }
 }
 
@@ -39,13 +53,13 @@ public class SharedArrayComms {
     static final int BITS_PER_ENTRY = 10;
 
     static final int ALLY_KRAT_INFO_OFFSET = 0;
-    static final int ALLY_KRAT_INFO_BITS = 13;
+    static final int ALLY_KRAT_INFO_BITS = 21;
     static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
     static final int OPP_KRAT_INFO_BITS = 12;
 
-    static final int SECTOR_TAB_OFFSET = 128;
+    static final int SECTOR_TAB_OFFSET = 168;
     static final int SECTOR_TAB_BITS = 2;
-    static final int SECTOR_INFO_BUFFER_START_IDX = 13; // From 13 - 37 (inclusive)
+    static final int SECTOR_INFO_BUFFER_START_IDX = 17; // From 17 - 41 (inclusive)
     static final int SECTOR_INFO_NUM_SECTORS_PER_TAB = 48;
     static final int SECTOR_INFO_BITS_PER_SECTOR = 5;
     static final int NUM_SECTORS_PER_INT = 2;
@@ -66,7 +80,7 @@ public class SharedArrayComms {
     // dir is 0..7 mapping to Direction.values()[dir] (N,NE,E,SE,S,SW,W,NW).
     // Offset chosen to avoid overlapping sector info, guidance, and symmetry/panic bits.
     // ---------------------------------------------------------------------
-    static final int CAT_ALERT_BIT_OFFSET = 410; // uses bits 410..429 (20 bits for up to 5 krats)
+    static final int CAT_ALERT_BIT_OFFSET = 610; // uses bits 610..629 (20 bits for up to 5 krats)
     static final int CAT_ALERT_BITS_PER_KRAT = 4;
     static final int CAT_ALERT_VALID_BIT = 0b1000;
     static final int CAT_ALERT_DIR_MASK = 0b0111;

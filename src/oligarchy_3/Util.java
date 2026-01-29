@@ -58,13 +58,7 @@ public class Util {
     }
 
     public static void log(String str) {
-        if(rc.getType() == UnitType.RAT_KING) {
-            return;
-        }
-
-        if(rc.getID() == 10083) {
-            System.out.println(str);
-        }
+        //System.out.println(str);
 
         //Util.log(str);
     }
