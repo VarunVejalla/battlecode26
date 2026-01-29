@@ -249,8 +249,8 @@ public class CombatController {
                 MapLocation attackLoc = rc.getLocation().add(rc.getLocation().directionTo(info.getLocation()));
                 if (rc.canAttack(attackLoc)) {
                     rc.attack(attackLoc);
+                    return true;
                 }
-                return true;
             }
         }
         // --- Ratnap micro (MotionPlan + getEnemyAttackPlan now live in RatnapMicro) ---
