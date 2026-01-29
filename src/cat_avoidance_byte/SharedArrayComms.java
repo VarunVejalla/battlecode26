@@ -76,18 +76,11 @@ public class SharedArrayComms {
     // Krats publish "soft" hints; Brats may ignore them.
     // We store sectorIds (0..511) using 9 bits each.
     // Sentinel for "empty": 511 (all 1s in 9 bits).
-    static final int GUIDANCE_BIT_OFFSET = 430;
-    static final int GUIDANCE_SECTOR_ID_BITS = 9;
-    static final int GUIDANCE_EMPTY_SECTOR_ID = (1 << GUIDANCE_SECTOR_ID_BITS) - 1; // 511
-
-    // Layout: [epoch:6 bits] [frontier sectors:6*9 bits] [mine patrol sectors:4*9 bits]
-    static final int GUIDANCE_EPOCH_BITS = 6;
-    static final int GUIDANCE_NUM_FRONTIER = 2;
+    // Layout: [mine patrol sectors:4*9 bits]
+    static final int GUIDANCE_BUFFER_IDX = 43; // 430-469
     static final int GUIDANCE_NUM_MINE_PATROLS = 4;
 
-    static final int GUIDANCE_EPOCH_OFFSET = GUIDANCE_BIT_OFFSET;
-    static final int GUIDANCE_FRONTIER_OFFSET = GUIDANCE_EPOCH_OFFSET + GUIDANCE_EPOCH_BITS;
-    static final int GUIDANCE_MINE_PATROL_OFFSET = GUIDANCE_FRONTIER_OFFSET + GUIDANCE_NUM_FRONTIER * GUIDANCE_SECTOR_ID_BITS;
+
     // HELPERS
 
     static final int[] SECTOR_MASKS = {
@@ -188,6 +181,19 @@ public class SharedArrayComms {
         return false;
     }
 
+    // Ally krat index
+    public boolean getAllyKratAliveBit(int id) {
+        // Bit 12, bit 26, bit 40, bit 54, bit 68
+        switch(id) {
+            case 0: return ((sharedArrayBuffer[1] & 0b0010000000) != 0);
+            case 1: return ((sharedArrayBuffer[2] & 0b0000001000) != 0);
+            case 2: return ((sharedArrayBuffer[4] & 0b1000000000) != 0);
+            case 3: return ((sharedArrayBuffer[5] & 0b0000100000) != 0);
+            case 4: return ((sharedArrayBuffer[6] & 0b0000000010) != 0);
+        }
+        return false;
+    }
+
     public void writeOppKratLoc(MapLocation loc, int id) {
         writeBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS, MapManager.getMapLocationAsInt(loc));
     }
@@ -222,11 +228,15 @@ public class SharedArrayComms {
      * Write guidance epoch and sector lists. Call commitWrite() after.
      * Any slot with sectorId < 0 will be written as GUIDANCE_EMPTY_SECTOR_ID.
      */
-    public void writeGuidance(int epoch, int[] minePatrolSectors) {
+    public void writeGuidance(int[] minePatrolSectors) {
         for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
             int sectorId = (minePatrolSectors != null && i < minePatrolSectors.length) ? minePatrolSectors[i] : -1;
-            if (sectorId < 0) sectorId = GUIDANCE_EMPTY_SECTOR_ID;
-            writeBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS, sectorId);
+            if(sectorId < 0) {
+                sectorId = 0;
+            } else {
+                sectorId = sectorId + 1;
+            }
+            sharedArrayBuffer[GUIDANCE_BUFFER_IDX + i] = sectorId;
         }
     }
 
@@ -273,9 +283,8 @@ public class SharedArrayComms {
     public int[] readGuidanceMinePatrolSectors() {
         int[] out = new int[GUIDANCE_NUM_MINE_PATROLS];
         for (int i = 0; i < GUIDANCE_NUM_MINE_PATROLS; i++) {
-            int v = readBits(GUIDANCE_MINE_PATROL_OFFSET + i * GUIDANCE_SECTOR_ID_BITS, GUIDANCE_SECTOR_ID_BITS);
-            // Map sentinel / invalid values to -1 so callers can safely ignore.
-            if (v == GUIDANCE_EMPTY_SECTOR_ID || v < 0 || v >= robot.numSectors) v = -1;
+            int v = sharedArrayBuffer[GUIDANCE_BUFFER_IDX + i];
+            v -= 1; // -1 is considered invalid.
             out[i] = v;
         }
         return out;
@@ -336,14 +345,14 @@ public class SharedArrayComms {
             bufferVal = sharedArrayBuffer[bufferIdx];
 
             robot.sectorStatusesGloballyUpdated[sectorId] = Unrolled.firstSectorGloballyUpdated(bufferVal);
-            if(robot.sectorStatuses[sectorId] == 0 && robot.sectorStatusesGloballyUpdated[sectorId]) {
+            if(robot.sectorStatusesGloballyUpdated[sectorId] && robot.sectorStatuses[sectorId] == 0) {
                 robot.cheeseMineSectors.add(sectorId);
             }
             robot.sectorStatuses[sectorId] |= Unrolled.firstSectorInfoFromBufferVal(bufferVal);
             sectorId += 1;
 
             robot.sectorStatusesGloballyUpdated[sectorId] = Unrolled.secondSectorGloballyUpdated(bufferVal);
-            if(robot.sectorStatuses[sectorId] == 0 && robot.sectorStatusesGloballyUpdated[sectorId]) {
+            if(robot.sectorStatusesGloballyUpdated[sectorId] && robot.sectorStatuses[sectorId] == 0) {
                 robot.cheeseMineSectors.add(sectorId);
             }
             robot.sectorStatuses[sectorId] |= Unrolled.secondSectorInfoFromBufferVal(bufferVal);

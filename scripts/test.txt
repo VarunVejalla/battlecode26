@@ -1,62 +1,11 @@
-            case 1:
-                return (message >> startBit) & 0b1;
-            case 2:
-                return (message >> startBit) & 0b11;
-            case 3:
-                return (message >> startBit) & 0b111;
-            case 4:
-                return (message >> startBit) & 0b1111;
-            case 5:
-                return (message >> startBit) & 0b11111;
-            case 6:
-                return (message >> startBit) & 0b111111;
-            case 7:
-                return (message >> startBit) & 0b1111111;
-            case 8:
-                return (message >> startBit) & 0b11111111;
-            case 9:
-                return (message >> startBit) & 0b111111111;
-            case 10:
-                return (message >> startBit) & 0b1111111111;
-            case 11:
-                return (message >> startBit) & 0b11111111111;
-            case 12:
-                return (message >> startBit) & 0b111111111111;
-            case 13:
-                return (message >> startBit) & 0b1111111111111;
-            case 14:
-                return (message >> startBit) & 0b11111111111111;
-            case 15:
-                return (message >> startBit) & 0b111111111111111;
-            case 16:
-                return (message >> startBit) & 0b1111111111111111;
-            case 17:
-                return (message >> startBit) & 0b11111111111111111;
-            case 18:
-                return (message >> startBit) & 0b111111111111111111;
-            case 19:
-                return (message >> startBit) & 0b1111111111111111111;
-            case 20:
-                return (message >> startBit) & 0b11111111111111111111;
-            case 21:
-                return (message >> startBit) & 0b111111111111111111111;
-            case 22:
-                return (message >> startBit) & 0b1111111111111111111111;
-            case 23:
-                return (message >> startBit) & 0b11111111111111111111111;
-            case 24:
-                return (message >> startBit) & 0b111111111111111111111111;
-            case 25:
-                return (message >> startBit) & 0b1111111111111111111111111;
-            case 26:
-                return (message >> startBit) & 0b11111111111111111111111111;
-            case 27:
-                return (message >> startBit) & 0b111111111111111111111111111;
-            case 28:
-                return (message >> startBit) & 0b1111111111111111111111111111;
-            case 29:
-                return (message >> startBit) & 0b11111111111111111111111111111;
-            case 30:
-                return (message >> startBit) & 0b111111111111111111111111111111;
-            case 31:
-                return (message >> startBit) & 0b1111111111111111111111111111111;
+switch(movementDir) {
+    case NORTH: return (ringOpen[10] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[12] ? 1 : 0) + (ringOpen[13] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[20] ? 1 : 0) + (ringOpen[23] ? 1 : 0) + (ringOpen[27] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[34] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[38] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[40] ? 1 : 0) + (ringOpen[41] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+    case SOUTH: return (ringOpen[10] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[14] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[21] ? 1 : 0) + (ringOpen[25] ? 1 : 0) + (ringOpen[28] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[35] ? 1 : 0) + (ringOpen[36] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[38] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[7] ? 1 : 0) + (ringOpen[8] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+    case EAST: return (ringOpen[15] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[17] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[22] ? 1 : 0) + (ringOpen[26] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[36] ? 1 : 0) + (ringOpen[40] ? 1 : 0) + (ringOpen[43] ? 1 : 0) + (ringOpen[44] ? 1 : 0) + (ringOpen[45] ? 1 : 0) + (ringOpen[46] ? 1 : 0) + (ringOpen[47] ? 1 : 0);
+    case WEST: return (ringOpen[12] ? 1 : 0) + (ringOpen[15] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[1] ? 1 : 0) + (ringOpen[22] ? 1 : 0) + (ringOpen[26] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[2] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[31] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[3] ? 1 : 0) + (ringOpen[4] ? 1 : 0) + (ringOpen[5] ? 1 : 0) + (ringOpen[8] ? 1 : 0);
+    case NORTHEAST: return (ringOpen[16] ? 1 : 0) + (ringOpen[17] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[20] ? 1 : 0) + (ringOpen[23] ? 1 : 0) + (ringOpen[27] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[34] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[41] ? 1 : 0) + (ringOpen[44] ? 1 : 0) + (ringOpen[45] ? 1 : 0) + (ringOpen[46] ? 1 : 0) + (ringOpen[47] ? 1 : 0) + (ringOpen[48] ? 1 : 0);
+    case NORTHWEST: return (ringOpen[13] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[20] ? 1 : 0) + (ringOpen[23] ? 1 : 0) + (ringOpen[27] ? 1 : 0) + (ringOpen[2] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[31] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[34] ? 1 : 0) + (ringOpen[3] ? 1 : 0) + (ringOpen[4] ? 1 : 0) + (ringOpen[5] ? 1 : 0) + (ringOpen[6] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+    case SOUTHEAST: return (ringOpen[14] ? 1 : 0) + (ringOpen[15] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[17] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[21] ? 1 : 0) + (ringOpen[25] ? 1 : 0) + (ringOpen[28] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[35] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[42] ? 1 : 0) + (ringOpen[43] ? 1 : 0) + (ringOpen[44] ? 1 : 0) + (ringOpen[45] ? 1 : 0) + (ringOpen[46] ? 1 : 0);
+    case SOUTHWEST: return (ringOpen[0] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[14] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[1] ? 1 : 0) + (ringOpen[21] ? 1 : 0) + (ringOpen[25] ? 1 : 0) + (ringOpen[28] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[2] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[31] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[3] ? 1 : 0) + (ringOpen[4] ? 1 : 0) + (ringOpen[7] ? 1 : 0);
+    case CENTER: return (ringOpen[10] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[12] ? 1 : 0) + (ringOpen[15] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[22] ? 1 : 0) + (ringOpen[26] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[36] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[38] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[40] ? 1 : 0) + (ringOpen[8] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+}

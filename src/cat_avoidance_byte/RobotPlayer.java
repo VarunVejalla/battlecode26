@@ -38,7 +38,7 @@ public class RobotPlayer {
                 // if (rc.getRoundNum() != currentTurn && currentTurn != spawnRound) {
                     // System.out.println("BYTECODE EXCEEDED");
                     Util.logError("BYTECODE EXCEEDED!!");
-                    rc.resign();
+                    // rc.resign();
                 }
 
                 if(prevType == UnitType.BABY_RAT && rc.getType() == UnitType.RAT_KING) {

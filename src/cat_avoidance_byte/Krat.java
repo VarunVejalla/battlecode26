@@ -93,6 +93,8 @@ public class Krat extends Robot{
     // public static final int CLOSED_FOR_SPAWN = 8;
     CatInfo[] nearbyCats = new CatInfo[3];
 
+    boolean[] ringOpen = new boolean[49];
+
     public Krat(RobotController rc) throws GameActionException {
         super(rc);
         this.mySpawn = rc.getLocation(); 
@@ -304,8 +306,6 @@ public class Krat extends Robot{
     }
 
     private void publishExplorationGuidance() {
-        int epoch = rc.getRoundNum() & ((1 << SharedArrayComms.GUIDANCE_EPOCH_BITS) - 1);
-
         int[] minePatrols = new int[SharedArrayComms.GUIDANCE_NUM_MINE_PATROLS];
         for (int i = 0; i < minePatrols.length; i++) minePatrols[i] = -1;
 
@@ -316,7 +316,7 @@ public class Krat extends Robot{
             cheeseMineSectors.add(s);
         }
 
-        sharedComms.writeGuidance(epoch, minePatrols);
+        sharedComms.writeGuidance(minePatrols);
     }
 
     public void tryPickupAdjacentCheese() throws GameActionException {
@@ -331,8 +331,11 @@ public class Krat extends Robot{
     public void run() throws GameActionException {
         super.run();
 
+        Util.logBytecode("Krat run start");
         Util.addToIndicatorString("KCM: " + cheeseMineSectors.size());
         tryPickupAdjacentCheese();
+
+        Util.logBytecode("Tried pickup");
 
         if(kratIndex == -1) {
             kratIndex = pickKratIndex();
@@ -341,16 +344,20 @@ public class Krat extends Robot{
         if(kratIndex == -1){
             System.out.println("No available krat index!");
             Util.addToIndicatorString("NAKI");
-        }
+        }        
 
-        
+        Util.logBytecode("Picked index");
 
         MapLocation diggable = boxedIn();
         if(diggable != null && rc.canRemoveDirt(diggable)){
             rc.removeDirt(diggable); //should we keep track of mined dirt?
         }
 
+        Util.logBytecode("Checked boxed");
+
         tryPanic();
+
+        Util.logBytecode("Tried panic");
 
         Message[] incomingSqueaks = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message msg : incomingSqueaks) {
@@ -370,7 +377,12 @@ public class Krat extends Robot{
                     break;
             }
         }
+
+        Util.logBytecode("Read squeaks");
+
         sharedComms.writeSymmetryInfo(possibleSymmetries);
+
+        Util.logBytecode("Updated symmetry");
 
         if(!updatedCheeseMinesWithSymmetry && confirmedSymmetry != null){
             int kcm = cheeseMineSectors.size();
@@ -389,11 +401,15 @@ public class Krat extends Robot{
             updatedCheeseMinesWithSymmetry = true;
         }
 
-        if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
+         Util.logBytecode("Updated mines");
+
+         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
             MapLocation enemyLoc = MapManager.applySymmetry(mySpawn, confirmedSymmetry);
             sharedComms.writeOppKratLoc(enemyLoc, 0);
             wroteEnemyKratFromSymmetry = true;
         }
+
+        Util.logBytecode("Wrote enemy krat");
 
         int currentSectorTab = sharedComms.getSectorTab();
         if(prevRoundSectorInfoTab != -1 && currentSectorTab == prevRoundSectorInfoTab) {
@@ -403,18 +419,22 @@ public class Krat extends Robot{
         sharedComms.writeMySectorInfoTab(currentSectorTab);
         prevRoundSectorInfoTab = currentSectorTab;
 
+        Util.logBytecode("Wrote sector info");
+
+        // 800 bytecode?
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if(i == kratIndex) continue; // skip self
-            AllyKratInfo kratInfo = sharedComms.getAllyKratInfo(i);
-            if(kratInfo == null) {
+            if(!sharedComms.getAllyKratExists(i)) {
                 aliveIndices[i] = 0;
+                kratIndicatorRepetitions[i] = 0;
                 continue;
             }
-            if(kratInfo.aliveBit == aliveIndices[i]) {
+            int aliveBit = sharedComms.getAllyKratAliveBit(i) ? 1 : 0;
+            if(aliveBit == aliveIndices[i]) {
                 kratIndicatorRepetitions[i] += 1;
             } else {
                 kratIndicatorRepetitions[i] = 0;
-                aliveIndices[i] = kratInfo.aliveBit;
+                aliveIndices[i] = aliveBit;
             }
         }
 
@@ -428,8 +448,11 @@ public class Krat extends Robot{
             }
         }
 
+        Util.logBytecode("Marked dead");
 
         publishExplorationGuidance();
+
+        Util.logBytecode("Published guidance");
 
         if (kratIndex != -1) {
             aliveIndices[kratIndex] = 1 - aliveIndices[kratIndex]; // flip to indicate alive
@@ -437,11 +460,20 @@ public class Krat extends Robot{
         }
         sharedComms.commitWrite();
 
+        Util.logBytecode("Committed write");
+
         updateIncomeModel();
+
+        Util.logBytecode("Income model");
 
         boolean inDanger = false;
         inDanger |= runEscapeAndDefensiveSpawningLogic();
+
+        Util.logBytecode("Run defensive logic");
+
         inDanger |= runAttackLogic();
+
+        Util.logBytecode("Run attack logic");
 
         Util.addToIndicatorString("In danger: " + inDanger);
 
@@ -449,16 +481,29 @@ public class Krat extends Robot{
             boolean buildingKrat = KratBuilder.tick();
             if(!buildingKrat) {
                 runSpawningLogic();
+
+                Util.logBytecode("Run spawning");
+
                 runAssignmentLogic();
+
+                Util.logBytecode("Run assignment");
             }
             runMiningLogic();
+
+            Util.logBytecode("Run mining");
+    
             runMovementLogic();
+
+            Util.logBytecode("Run movement");
         }
 
         tryPickupAdjacentCheese();
+
+        Util.logBytecode("Try pickup");
+
         printDebugInfo();
 
-        //bytecode - 600 worst case
+        Util.logBytecode("Printed debug");
     }
 
     public void runMiningLogic() throws GameActionException {
@@ -598,8 +643,67 @@ public class Krat extends Robot{
         return false;
     }
 
+    public void updateRing() throws GameActionException {
+        MapLocation myLoc = rc.getLocation();
+        ringOpen[0] = rc.canSenseLocation(myLoc.translate(-3, -3)) && rc.senseMapInfo(myLoc.translate(-3, -3)).isPassable();
+        ringOpen[1] = rc.canSenseLocation(myLoc.translate(-3, -2)) && rc.senseMapInfo(myLoc.translate(-3, -2)).isPassable();
+        ringOpen[2] = rc.canSenseLocation(myLoc.translate(-3, -1)) && rc.senseMapInfo(myLoc.translate(-3, -1)).isPassable();
+        ringOpen[3] = rc.canSenseLocation(myLoc.translate(-3, 0)) && rc.senseMapInfo(myLoc.translate(-3, 0)).isPassable();
+        ringOpen[4] = rc.canSenseLocation(myLoc.translate(-3, 1)) && rc.senseMapInfo(myLoc.translate(-3, 1)).isPassable();
+        ringOpen[5] = rc.canSenseLocation(myLoc.translate(-3, 2)) && rc.senseMapInfo(myLoc.translate(-3, 2)).isPassable();
+        ringOpen[6] = rc.canSenseLocation(myLoc.translate(-3, 3)) && rc.senseMapInfo(myLoc.translate(-3, 3)).isPassable();
+        ringOpen[7] = rc.canSenseLocation(myLoc.translate(-2, -3)) && rc.senseMapInfo(myLoc.translate(-2, -3)).isPassable();
+        ringOpen[8] = rc.canSenseLocation(myLoc.translate(-2, -2)) && rc.senseMapInfo(myLoc.translate(-2, -2)).isPassable();
+        ringOpen[9] = rc.canSenseLocation(myLoc.translate(-2, -1)) && rc.senseMapInfo(myLoc.translate(-2, -1)).isPassable();
+        ringOpen[10] = rc.canSenseLocation(myLoc.translate(-2, 0)) && rc.senseMapInfo(myLoc.translate(-2, 0)).isPassable();
+        ringOpen[11] = rc.canSenseLocation(myLoc.translate(-2, 1)) && rc.senseMapInfo(myLoc.translate(-2, 1)).isPassable();
+        ringOpen[12] = rc.canSenseLocation(myLoc.translate(-2, 2)) && rc.senseMapInfo(myLoc.translate(-2, 2)).isPassable();
+        ringOpen[13] = rc.canSenseLocation(myLoc.translate(-2, 3)) && rc.senseMapInfo(myLoc.translate(-2, 3)).isPassable();
+        ringOpen[14] = rc.canSenseLocation(myLoc.translate(-1, -3)) && rc.senseMapInfo(myLoc.translate(-1, -3)).isPassable();
+        ringOpen[15] = rc.canSenseLocation(myLoc.translate(-1, -2)) && rc.senseMapInfo(myLoc.translate(-1, -2)).isPassable();
+        ringOpen[16] = rc.canSenseLocation(myLoc.translate(-1, -1)) && rc.senseMapInfo(myLoc.translate(-1, -1)).isPassable();
+        ringOpen[17] = rc.canSenseLocation(myLoc.translate(-1, 0)) && rc.senseMapInfo(myLoc.translate(-1, 0)).isPassable();
+        ringOpen[18] = rc.canSenseLocation(myLoc.translate(-1, 1)) && rc.senseMapInfo(myLoc.translate(-1, 1)).isPassable();
+        ringOpen[19] = rc.canSenseLocation(myLoc.translate(-1, 2)) && rc.senseMapInfo(myLoc.translate(-1, 2)).isPassable();
+        ringOpen[20] = rc.canSenseLocation(myLoc.translate(-1, 3)) && rc.senseMapInfo(myLoc.translate(-1, 3)).isPassable();
+        ringOpen[21] = rc.canSenseLocation(myLoc.translate(0, -3)) && rc.senseMapInfo(myLoc.translate(0, -3)).isPassable();
+        ringOpen[22] = rc.canSenseLocation(myLoc.translate(0, -2)) && rc.senseMapInfo(myLoc.translate(0, -2)).isPassable();
+        ringOpen[23] = rc.canSenseLocation(myLoc.translate(0, -1)) && rc.senseMapInfo(myLoc.translate(0, -1)).isPassable();
+        ringOpen[24] = rc.canSenseLocation(myLoc.translate(0, 0)) && rc.senseMapInfo(myLoc.translate(0, 0)).isPassable();
+        ringOpen[25] = rc.canSenseLocation(myLoc.translate(0, 1)) && rc.senseMapInfo(myLoc.translate(0, 1)).isPassable();
+        ringOpen[26] = rc.canSenseLocation(myLoc.translate(0, 2)) && rc.senseMapInfo(myLoc.translate(0, 2)).isPassable();
+        ringOpen[27] = rc.canSenseLocation(myLoc.translate(0, 3)) && rc.senseMapInfo(myLoc.translate(0, 3)).isPassable();
+        ringOpen[28] = rc.canSenseLocation(myLoc.translate(1, -3)) && rc.senseMapInfo(myLoc.translate(1, -3)).isPassable();
+        ringOpen[29] = rc.canSenseLocation(myLoc.translate(1, -2)) && rc.senseMapInfo(myLoc.translate(1, -2)).isPassable();
+        ringOpen[30] = rc.canSenseLocation(myLoc.translate(1, -1)) && rc.senseMapInfo(myLoc.translate(1, -1)).isPassable();
+        ringOpen[31] = rc.canSenseLocation(myLoc.translate(1, 0)) && rc.senseMapInfo(myLoc.translate(1, 0)).isPassable();
+        ringOpen[32] = rc.canSenseLocation(myLoc.translate(1, 1)) && rc.senseMapInfo(myLoc.translate(1, 1)).isPassable();
+        ringOpen[33] = rc.canSenseLocation(myLoc.translate(1, 2)) && rc.senseMapInfo(myLoc.translate(1, 2)).isPassable();
+        ringOpen[34] = rc.canSenseLocation(myLoc.translate(1, 3)) && rc.senseMapInfo(myLoc.translate(1, 3)).isPassable();
+        ringOpen[35] = rc.canSenseLocation(myLoc.translate(2, -3)) && rc.senseMapInfo(myLoc.translate(2, -3)).isPassable();
+        ringOpen[36] = rc.canSenseLocation(myLoc.translate(2, -2)) && rc.senseMapInfo(myLoc.translate(2, -2)).isPassable();
+        ringOpen[37] = rc.canSenseLocation(myLoc.translate(2, -1)) && rc.senseMapInfo(myLoc.translate(2, -1)).isPassable();
+        ringOpen[38] = rc.canSenseLocation(myLoc.translate(2, 0)) && rc.senseMapInfo(myLoc.translate(2, 0)).isPassable();
+        ringOpen[39] = rc.canSenseLocation(myLoc.translate(2, 1)) && rc.senseMapInfo(myLoc.translate(2, 1)).isPassable();
+        ringOpen[40] = rc.canSenseLocation(myLoc.translate(2, 2)) && rc.senseMapInfo(myLoc.translate(2, 2)).isPassable();
+        ringOpen[41] = rc.canSenseLocation(myLoc.translate(2, 3)) && rc.senseMapInfo(myLoc.translate(2, 3)).isPassable();
+        ringOpen[42] = rc.canSenseLocation(myLoc.translate(3, -3)) && rc.senseMapInfo(myLoc.translate(3, -3)).isPassable();
+        ringOpen[43] = rc.canSenseLocation(myLoc.translate(3, -2)) && rc.senseMapInfo(myLoc.translate(3, -2)).isPassable();
+        ringOpen[44] = rc.canSenseLocation(myLoc.translate(3, -1)) && rc.senseMapInfo(myLoc.translate(3, -1)).isPassable();
+        ringOpen[45] = rc.canSenseLocation(myLoc.translate(3, 0)) && rc.senseMapInfo(myLoc.translate(3, 0)).isPassable();
+        ringOpen[46] = rc.canSenseLocation(myLoc.translate(3, 1)) && rc.senseMapInfo(myLoc.translate(3, 1)).isPassable();
+        ringOpen[47] = rc.canSenseLocation(myLoc.translate(3, 2)) && rc.senseMapInfo(myLoc.translate(3, 2)).isPassable();
+        ringOpen[48] = rc.canSenseLocation(myLoc.translate(3, 3)) && rc.senseMapInfo(myLoc.translate(3, 3)).isPassable();
+    }
+
     public boolean runEscapeAndDefensiveSpawningLogic() throws GameActionException {
         updateSectorDangerFromSqueaks();
+
+        Util.logBytecode("Before updating ring");
+
+        updateRing();
+
+        Util.logBytecode("After updating ring");
 
         RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(-1, rc.getTeam().opponent());
         RobotInfo[] nearbyCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
@@ -653,11 +757,13 @@ public class Krat extends Robot{
         Util.log("there's a threat??" + threatLoc);
 
         // Openness around current footprint. Lower => more corner/cramped.
-        int openHere = ringPassableCount(myLoc);
+        int openHere = ringPassableCount(Direction.CENTER);
 
         Direction toThreat = myLoc.directionTo(threatLoc);
         Direction away = (toThreat == null ? null : toThreat.opposite());
+        Util.logBytecode("Before choosing escape dir");
         Direction moveDir = chooseEscapeDir(away, closestCat, threatIsCat, openHere);
+        Util.logBytecode("After choosing escape dir");
         Util.addToIndicatorString("Move dir: " + moveDir);
 
         // If we can't move, consider digging a single ring tile in our escape corridor.
@@ -848,7 +954,7 @@ public class Krat extends Robot{
             else if (d == away.rotateLeft() || d == away.rotateRight()) score += 25;
 
             // Prefer moving toward more open positions when threatened (prevents corner deaths).
-            int openNext = ringPassableCount(next);
+            int openNext = ringPassableCount(d);
             score += (openNext - openHere) * 30;
             if (openNext <= 5) score -= 400; // very cramped
 
@@ -884,17 +990,28 @@ public class Krat extends Robot{
      * Count passable ring tiles around a hypothetical king center (Chebyshev distance 2).
      * Used as a lightweight "openness" proxy to avoid corner/cramped retreats.
      */
-    private int ringPassableCount(MapLocation center) throws GameActionException {
-        int cnt = 0;
-        for (int i = 0; i < 16; i++) {
-            MapLocation loc = new MapLocation(center.x + RING_DX[i], center.y + RING_DY[i]);
-            if (!rc.onTheMap(loc)) continue;
-            if (!rc.canSenseLocation(loc)) continue;
-            MapInfo mi = rc.senseMapInfo(loc);
-            // Treat dirt/walls as closed. Ignore robots for openness (they move).
-            if (mi.isPassable() && !mi.isDirt()) cnt++;
+    private int ringPassableCount(Direction movementDir) throws GameActionException {
+        // int cnt = 0;
+        // for (int i = 0; i < 16; i++) {
+        //     MapLocation loc = new MapLocation(center.x + RING_DX[i], center.y + RING_DY[i]);
+        //     if (!rc.canSenseLocation(loc)) continue;
+        //     MapInfo mi = rc.senseMapInfo(loc);
+        //     // Treat dirt/walls as closed. Ignore robots for openness (they move).
+        //     if (mi.isPassable()) cnt++;
+        // }
+        // return cnt;
+        switch(movementDir) {
+            case NORTH: return (ringOpen[10] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[12] ? 1 : 0) + (ringOpen[13] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[20] ? 1 : 0) + (ringOpen[23] ? 1 : 0) + (ringOpen[27] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[34] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[38] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[40] ? 1 : 0) + (ringOpen[41] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+            case SOUTH: return (ringOpen[10] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[14] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[21] ? 1 : 0) + (ringOpen[25] ? 1 : 0) + (ringOpen[28] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[35] ? 1 : 0) + (ringOpen[36] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[38] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[7] ? 1 : 0) + (ringOpen[8] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+            case EAST: return (ringOpen[15] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[17] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[22] ? 1 : 0) + (ringOpen[26] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[36] ? 1 : 0) + (ringOpen[40] ? 1 : 0) + (ringOpen[43] ? 1 : 0) + (ringOpen[44] ? 1 : 0) + (ringOpen[45] ? 1 : 0) + (ringOpen[46] ? 1 : 0) + (ringOpen[47] ? 1 : 0);
+            case WEST: return (ringOpen[12] ? 1 : 0) + (ringOpen[15] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[1] ? 1 : 0) + (ringOpen[22] ? 1 : 0) + (ringOpen[26] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[2] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[31] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[3] ? 1 : 0) + (ringOpen[4] ? 1 : 0) + (ringOpen[5] ? 1 : 0) + (ringOpen[8] ? 1 : 0);
+            case NORTHEAST: return (ringOpen[16] ? 1 : 0) + (ringOpen[17] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[20] ? 1 : 0) + (ringOpen[23] ? 1 : 0) + (ringOpen[27] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[34] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[41] ? 1 : 0) + (ringOpen[44] ? 1 : 0) + (ringOpen[45] ? 1 : 0) + (ringOpen[46] ? 1 : 0) + (ringOpen[47] ? 1 : 0) + (ringOpen[48] ? 1 : 0);
+            case NORTHWEST: return (ringOpen[13] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[20] ? 1 : 0) + (ringOpen[23] ? 1 : 0) + (ringOpen[27] ? 1 : 0) + (ringOpen[2] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[31] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[34] ? 1 : 0) + (ringOpen[3] ? 1 : 0) + (ringOpen[4] ? 1 : 0) + (ringOpen[5] ? 1 : 0) + (ringOpen[6] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
+            case SOUTHEAST: return (ringOpen[14] ? 1 : 0) + (ringOpen[15] ? 1 : 0) + (ringOpen[16] ? 1 : 0) + (ringOpen[17] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[21] ? 1 : 0) + (ringOpen[25] ? 1 : 0) + (ringOpen[28] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[35] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[42] ? 1 : 0) + (ringOpen[43] ? 1 : 0) + (ringOpen[44] ? 1 : 0) + (ringOpen[45] ? 1 : 0) + (ringOpen[46] ? 1 : 0);
+            case SOUTHWEST: return (ringOpen[0] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[14] ? 1 : 0) + (ringOpen[18] ? 1 : 0) + (ringOpen[1] ? 1 : 0) + (ringOpen[21] ? 1 : 0) + (ringOpen[25] ? 1 : 0) + (ringOpen[28] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[2] ? 1 : 0) + (ringOpen[30] ? 1 : 0) + (ringOpen[31] ? 1 : 0) + (ringOpen[32] ? 1 : 0) + (ringOpen[3] ? 1 : 0) + (ringOpen[4] ? 1 : 0) + (ringOpen[7] ? 1 : 0);
+            case CENTER: return (ringOpen[10] ? 1 : 0) + (ringOpen[11] ? 1 : 0) + (ringOpen[12] ? 1 : 0) + (ringOpen[15] ? 1 : 0) + (ringOpen[19] ? 1 : 0) + (ringOpen[22] ? 1 : 0) + (ringOpen[26] ? 1 : 0) + (ringOpen[29] ? 1 : 0) + (ringOpen[33] ? 1 : 0) + (ringOpen[36] ? 1 : 0) + (ringOpen[37] ? 1 : 0) + (ringOpen[38] ? 1 : 0) + (ringOpen[39] ? 1 : 0) + (ringOpen[40] ? 1 : 0) + (ringOpen[8] ? 1 : 0) + (ringOpen[9] ? 1 : 0);
         }
-        return cnt;
+        return 0;
     }
 
 
