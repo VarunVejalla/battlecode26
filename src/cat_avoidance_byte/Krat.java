@@ -62,6 +62,8 @@ public class Krat extends Robot{
     int cheeseMineAssignmentIterator = 0;
 
     MapLocation closestCheeseMine = null;
+    MapLocation[] spawnLoc = new MapLocation[relativeBuildLocs.length];
+    int[] heuristics = new int[relativeBuildLocs.length];
 
     KratNavigation kratNav;
 
@@ -107,15 +109,12 @@ public class Krat extends Robot{
             myCheeseLoc = rc.getLocation();
         }
 
-        numSectorsX = (mapWidth + Constants.SECTOR_WIDTH - 1) / Constants.SECTOR_WIDTH;
-        int numSectorsY = (mapHeight + Constants.SECTOR_HEIGHT - 1) / Constants.SECTOR_HEIGHT;
-        int nS = numSectorsX * numSectorsY;
-        sectorDanger = new int[nS];
-        sectorDangerRound = new int[nS];
-        for (int i = 0; i < nS; i++) sectorDangerRound[i] = -999999;
-        catTraffic = new int[nS];
-        catTrafficRound = new int[nS];
-        for (int i = 0; i < nS; i++) catTrafficRound[i] = -999999;
+        sectorDanger = new int[numSectors];
+        sectorDangerRound = new int[numSectors];
+        // for (int i = 0; i < nS; i++) sectorDangerRound[i] = -999999;
+        catTraffic = new int[numSectors];
+        catTrafficRound = new int[numSectors];
+        // for (int i = 0; i < nS; i++) catTrafficRound[i] = -999999;
     }
 
     public int pickKratIndex() throws GameActionException {
@@ -296,8 +295,10 @@ public class Krat extends Robot{
         for(int i = 0; i < cheeseMineSectors.size(); i++) {
             int mineSector = cheeseMineSectors.pop_front();
             cheeseMineSectors.add(mineSector);
+            Util.logBytecode("A");
             MapLocation mineLoc = MapManager.getSectorCheeseMineLoc(mineSector);
             MapLocation kratLoc = Util.findNearestKrat(mineLoc);
+            Util.logBytecode("B");
             if(mineLoc.distanceSquaredTo(kratLoc) > 8){
                 return mineSector;
             }
@@ -403,14 +404,6 @@ public class Krat extends Robot{
 
          Util.logBytecode("Updated mines");
 
-         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
-            MapLocation enemyLoc = MapManager.applySymmetry(mySpawn, confirmedSymmetry);
-            sharedComms.writeOppKratLoc(enemyLoc, 0);
-            wroteEnemyKratFromSymmetry = true;
-        }
-
-        Util.logBytecode("Wrote enemy krat");
-
         int currentSectorTab = sharedComms.getSectorTab();
         if(prevRoundSectorInfoTab != -1 && currentSectorTab == prevRoundSectorInfoTab) {
             currentSectorTab = (currentSectorTab + 1) % sharedComms.numSectorTabs();
@@ -478,6 +471,8 @@ public class Krat extends Robot{
         Util.addToIndicatorString("In danger: " + inDanger);
 
         if(!inDanger) {
+            Util.logBytecode("Run building");
+
             boolean buildingKrat = KratBuilder.tick();
             if(!buildingKrat) {
                 runSpawningLogic();
@@ -501,7 +496,7 @@ public class Krat extends Robot{
 
         Util.logBytecode("Try pickup");
 
-        printDebugInfo();
+        // printDebugInfo();
 
         Util.logBytecode("Printed debug");
     }
@@ -531,35 +526,33 @@ public class Krat extends Robot{
         }
     }
 
-    public void printDebugInfo() {
-        int kcm = cheeseMineSectors.size();
-        String logString = "Known cheese mines: " + kcm;
-        for(int i = 0; i < kcm; i++){
-            int sectorId = cheeseMineSectors.pop_front();
-            MapLocation cheeseMineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
-            logString += ", CMS: " + i + "->" + cheeseMineLoc;
-            cheeseMineSectors.add(sectorId);
-        }
-        System.out.println(logString);
+    // public void printDebugInfo() {
+    //     int kcm = cheeseMineSectors.size();
+    //     String logString = "Known cheese mines: " + kcm;
+    //     for(int i = 0; i < kcm; i++){
+    //         int sectorId = cheeseMineSectors.pop_front();
+    //         MapLocation cheeseMineLoc = MapManager.getSectorCheeseMineLoc(sectorId);
+    //         logString += ", CMS: " + i + "->" + cheeseMineLoc;
+    //         cheeseMineSectors.add(sectorId);
+    //     }
+    //     System.out.println(logString);
 
-        // Check if we have already hit the krat limit.
-        logString = "Krats: ";
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            MapLocation kratLoc = sharedComms.getOppKratLoc(i);
-            if(kratLoc != null) {
-                logString += i + " -> " + kratLoc + "; ";
-            }
-        }
-        System.out.println(logString);
-    }
+    //     // Check if we have already hit the krat limit.
+    //     logString = "Krats: ";
+    //     for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+    //         MapLocation kratLoc = sharedComms.getOppKratLoc(i);
+    //         if(kratLoc != null) {
+    //             logString += i + " -> " + kratLoc + "; ";
+    //         }
+    //     }
+    //     System.out.println(logString);
+    // }
 
     public void runSpawningLogic() throws GameActionException {
         if(!shouldSpawnOneRat()) {
             return;
         }
 
-        MapLocation[] spawnLoc = new MapLocation[relativeBuildLocs.length];
-        int[] heuristics = new int[relativeBuildLocs.length];
         int totalHeuristic = 0;
         int numPossibleSpawnLocs = 0;
         MapLocation ratBuiltLocation = null;
@@ -794,10 +787,10 @@ public class Krat extends Robot{
         // (If threatened by cat, we still prefer to spawn on that side to distract.)
         if (shouldSpawn) {
             Direction spawnToward = (toThreat == null ? Direction.NORTH : toThreat);
-            MapLocation spawnLoc = myLoc.add(spawnToward).add(spawnToward);
-            if (rc.canBuildRat(spawnLoc)) {
-                rc.buildRat(spawnLoc);
-                RobotInfo r = rc.senseRobotAtLocation(spawnLoc);
+            MapLocation chosenSpawnLoc = myLoc.add(spawnToward).add(spawnToward);
+            if (rc.canBuildRat(chosenSpawnLoc)) {
+                rc.buildRat(chosenSpawnLoc);
+                RobotInfo r = rc.senseRobotAtLocation(chosenSpawnLoc);
                 if (r != null) bratsWaitingForAssignment.add(r.getID());
             } else {
                 // Fallback: try any build loc that is closer to the threat than our center.

@@ -63,15 +63,15 @@ public class Util {
         // }
 
         // if(rc.getID() != -1) {
-        if(rc.getID() != 4) {
+        if(rc.getID() != 2) {
             return;
         }
 
-        // System.out.println(str);
+        System.out.println(str);
     }
 
     public static void logBytecode(String prefix) {
-        // Util.log(prefix + ": " + Clock.getBytecodesLeft());
+        Util.log(prefix + ": " + Clock.getBytecodesLeft());
     }
 
     public static void logError(String str) {

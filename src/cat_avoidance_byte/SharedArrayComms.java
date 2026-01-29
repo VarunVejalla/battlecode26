@@ -194,13 +194,6 @@ public class SharedArrayComms {
         return false;
     }
 
-    public void writeOppKratLoc(MapLocation loc, int id) {
-        writeBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS, MapManager.getMapLocationAsInt(loc));
-    }
-
-    public MapLocation getOppKratLoc(int id) {
-        return MapManager.getIntAsMapLocation(readBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS));
-    }
 
     public void writeSymmetryInfo(SymmetryType[] possibleSymmetries) {
         if(possibleSymmetries[0] != null) {
