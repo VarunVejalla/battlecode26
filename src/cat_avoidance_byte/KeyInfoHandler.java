@@ -85,6 +85,7 @@ public class KeyInfoHandler {
 
     public void checkForNewInfo() throws GameActionException {
         Message[] incomingSqueaks = brat.rc.readSqueaks(brat.rc.getRoundNum() - 1);
+        Util.logBytecode("Num squeaks: " + incomingSqueaks.length);
         // Util.addToIndicatorString("Number of incoming squeaks: " + incomingSqueaks.length);
         for (Message msg : incomingSqueaks) {
             int message = msg.getBytes();
@@ -93,6 +94,7 @@ public class KeyInfoHandler {
                 case SqueakingComms.RETURNING_WITH_CHEESE_MINE_INFO_MESSAGE_TYPE:
                     int minDistToKrat;
                     Info messageInfo;
+                    Util.logBytecode("Loop start");
                     if(brat.squeakingComms.getSqueakType(message) == SqueakingComms.RETURNING_WITH_SYMMETRY_INFO_MESSAGE_TYPE) {
                         int symmetryIdx = brat.squeakingComms.extractMessage(message, SqueakingComms.MESSAGE_TYPE_NUM_BITS, 2);
                         brat.possibleSymmetries[symmetryIdx] = null; // Mark symmetry as invalid immediately
@@ -106,10 +108,13 @@ public class KeyInfoHandler {
                         MapManager.markSectorCheeseMine(sectorId, locIdx);
                     }
 
+                    Util.logBytecode("Loop mid 1");
                     if(checkInfoGloballyUpdated(messageInfo)) {
+                        Util.logBytecode("Loop mid 2");
                         // Util.addToIndicatorString("Stale info: " + messageInfo.sectorId + ", " + messageInfo.invalidSymmetryIdx + ", " + minDistToKrat);
                         break;
                     }
+                    Util.logBytecode("Loop mid 2");
 
                     // Yo we got some new info, add that shit.
                     Info currentCorrespondingInfo = getCurrentCorrespondingInfo(messageInfo);
@@ -120,6 +125,7 @@ public class KeyInfoHandler {
                         // continue;
                     }
 
+                    Util.logBytecode("Loop mid 3");
                     // Other guy is closer, ignore this message for the next X number of rounds to avoid returning too often.
                     // int currDistToKrat = Util.minMovesToReach(brat.rc.getLocation(), Util.findNearestKrat(null));
                     int currDistToKrat = closestToKratWhileReturning;
@@ -131,6 +137,7 @@ public class KeyInfoHandler {
                         // // Util.addToIndicatorString("Not ignoring " + currentCorrespondingInfo.sectorId + ", " + currentCorrespondingInfo.invalidSymmetryIdx + ", " + minDistToKrat + " vs " + closestToKratWhileReturning + ", " + currDistToKrat);
                         closestToKratWhileReturning = Math.min(closestToKratWhileReturning, currDistToKrat);
                     }
+                    Util.logBytecode("Loop mid 4");
                     break;
             }
         }

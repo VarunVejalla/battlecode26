@@ -5,24 +5,27 @@ import battlecode.common.*;
 class AllyKratInfo {
     public MapLocation location;
     int aliveBit;
+    boolean exists;
 
     public AllyKratInfo(MapLocation location, int aliveBit) {
         this.location = location;
         this.aliveBit = aliveBit;
+        this.exists = true;
     }
 
     public int toInt() {
-        int locInt = SharedArrayComms.loc2int(location);
-        return (locInt << 1) | (aliveBit & 1);
+        int locInt = MapManager.getMapLocationAsInt(location);
+        return (locInt << 2) | (aliveBit << 1) | 1;
     }
 
     public static AllyKratInfo fromInt(int val) {
         if(val == 0) {
             return null;
         }
+        val = val >> 1;
         int aliveBit = val & 1;
         int locInt = val >> 1;
-        MapLocation location = SharedArrayComms.int2loc(locInt);
+        MapLocation location = MapManager.getIntAsMapLocation(locInt);
         return new AllyKratInfo(location, aliveBit);
     }
 }
@@ -37,7 +40,7 @@ public class SharedArrayComms {
     static final int BITS_PER_ENTRY = 10;
 
     static final int ALLY_KRAT_INFO_OFFSET = 0;
-    static final int ALLY_KRAT_INFO_BITS = 13;
+    static final int ALLY_KRAT_INFO_BITS = 14;
     static final int OPP_KRAT_INFO_OFFSET = ALLY_KRAT_INFO_OFFSET + ALLY_KRAT_INFO_BITS * Constants.MAX_POSSIBLE_KRATS;
     static final int OPP_KRAT_INFO_BITS = 12;
 
@@ -100,7 +103,7 @@ public class SharedArrayComms {
        Symmetry bits: 637-639, HORIZONTAL VERTICAL ROTATIONAL. 0 if possible, 1 if not (defaults to 0 for all 3).
        Panic bit: 636
     */
-    private int[] sharedArrayBuffer;
+    public int[] sharedArrayBuffer;
     private int[] sharedArrayBufferPrev;
 
     public SharedArrayComms(RobotController rc, Robot robot) {
@@ -134,16 +137,6 @@ public class SharedArrayComms {
         return readBits(PANIC_INFO_BIT_START, 1);
     }
 
-    public int numberKrats(){
-        int num = 0;
-        for(int i=0;i<5;i++){
-            if(getAllyKratLoc(i) != null){
-                ++num;
-            }
-        }
-        return num;
-    }
-
     public void writeAllyKratLoc(AllyKratInfo info, int id) { //id from 0-4 depending on which rat king
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, info.toInt());
     }
@@ -152,16 +145,55 @@ public class SharedArrayComms {
         writeBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS, 0);
     }
     
-    public AllyKratInfo getAllyKratLoc(int id) {
+    public AllyKratInfo getAllyKratInfo(int id) {
         return AllyKratInfo.fromInt(readBits(getKratInfoOffset(true, id), ALLY_KRAT_INFO_BITS));
     }
 
+    public MapLocation getAllyKratLoc(int id) {
+        if(!getAllyKratExists(id)) {
+            return null;
+        }
+        switch(id) {
+            case 0:
+                return MapManager.getIntAsMapLocation((sharedArrayBuffer[0] << 2) | (sharedArrayBuffer[1] >> 8)); // bits 0 - 11 (10 bits of first + 2 bits of second)
+            case 1:
+                return MapManager.getIntAsMapLocation(((sharedArrayBuffer[1] & 0b111111) << 6) | (sharedArrayBuffer[2] >> 4)); // bits 14 - 25 (6 bits of first + 6 bits of second)
+            case 2:
+                return MapManager.getIntAsMapLocation(((sharedArrayBuffer[2] & 0b11) << 10) | sharedArrayBuffer[3]); // bits 28 - 39 (2 bits of first + 10 bits of second)
+            case 3:
+                return MapManager.getIntAsMapLocation(((sharedArrayBuffer[4] & 0b11111111) << 4) | (sharedArrayBuffer[5] >> 6)); // bits 42 - 53 (8 bits of first + 4 bits of second)
+            case 4:
+                return MapManager.getIntAsMapLocation(((sharedArrayBuffer[5] & 0b1111) << 8) | (sharedArrayBuffer[6] >> 2)); // bits 56 - 67 (4 bits of first + 8 bits of second)
+
+        }
+        return null;
+    }
+
+    // Ally krat index
+    public int getNumAllyKrats() {
+        // Bit 13, bit 27, bit 41, bit 55, bit 69
+        return (getAllyKratExists(0) ? 1 : 0) + (getAllyKratExists(1) ? 1 : 0) + (getAllyKratExists(2) ? 1 : 0) + (getAllyKratExists(3) ? 1 : 0) + (getAllyKratExists(4) ? 1 : 0);
+    }
+
+    // Ally krat index
+    public boolean getAllyKratExists(int id) {
+        // Bit 13, bit 27, bit 41, bit 55, bit 69
+        switch(id) {
+            case 0: return ((sharedArrayBuffer[1] & 0b0001000000) != 0);
+            case 1: return ((sharedArrayBuffer[2] & 0b0000000100) != 0);
+            case 2: return ((sharedArrayBuffer[4] & 0b0100000000) != 0);
+            case 3: return ((sharedArrayBuffer[5] & 0b0000010000) != 0);
+            case 4: return ((sharedArrayBuffer[6] & 0b0000000001) != 0);
+        }
+        return false;
+    }
+
     public void writeOppKratLoc(MapLocation loc, int id) {
-        writeBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS, loc2int(loc));
+        writeBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS, MapManager.getMapLocationAsInt(loc));
     }
 
     public MapLocation getOppKratLoc(int id) {
-        return int2loc(readBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS));
+        return MapManager.getIntAsMapLocation(readBits(getKratInfoOffset(false, id), OPP_KRAT_INFO_BITS));
     }
 
     public void writeSymmetryInfo(SymmetryType[] possibleSymmetries) {
@@ -892,21 +924,6 @@ public class SharedArrayComms {
         if(sharedArrayBuffer[63] != sharedArrayBufferPrev[63]){
             rc.writeSharedArray(63, sharedArrayBuffer[63]);
         }
-    }
-
-    //helpers for shared array
-    //stolen from gone fishing so probably works
-    static MapLocation int2loc(int val) {
-        if (val == 0) { //lowk intelligence
-            return null;
-        }
-        return new MapLocation(val / 64 - 1, val % 64 - 1);
-    }
-
-    static int loc2int(MapLocation loc) {
-        if (loc == null)
-            return 0;
-        return ((loc.x + 1) * 64) + (loc.y + 1);
     }
 
     public int readBits(int startingBitIdx, int length) { 

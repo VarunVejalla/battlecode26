@@ -176,9 +176,9 @@ public class KratBuilder {
             // Compute heuristic. We prefer cheese mines that are farther away from the closest king.
             int heuristic = Integer.MAX_VALUE;
             for(int j = 0; j < Constants.MAX_POSSIBLE_KRATS; j++) {
-                AllyKratInfo kratInfo = krat.sharedComms.getAllyKratLoc(j);
-                if(kratInfo != null) {
-                    heuristic = Math.min(heuristic, kratInfo.location.distanceSquaredTo(MapManager.getSectorCheeseMineLoc(info.sectorId)));
+                MapLocation kratLoc = krat.sharedComms.getAllyKratLoc(j);
+                if(kratLoc != null) {
+                    heuristic = Math.min(heuristic, kratLoc.distanceSquaredTo(MapManager.getSectorCheeseMineLoc(info.sectorId)));
                 }
             }
 

@@ -57,7 +57,73 @@ public class SqueakingComms {
     }
 
     public int extractMessage(int message, int startBit, int length) {
-        return (message >> startBit) & ((1 << length) - 1);
+        switch(length) {
+            case 1:
+                return (message >> startBit) & 0b1;
+            case 2:
+                return (message >> startBit) & 0b11;
+            case 3:
+                return (message >> startBit) & 0b111;
+            case 4:
+                return (message >> startBit) & 0b1111;
+            case 5:
+                return (message >> startBit) & 0b11111;
+            case 6:
+                return (message >> startBit) & 0b111111;
+            case 7:
+                return (message >> startBit) & 0b1111111;
+            case 8:
+                return (message >> startBit) & 0b11111111;
+            case 9:
+                return (message >> startBit) & 0b111111111;
+            case 10:
+                return (message >> startBit) & 0b1111111111;
+            case 11:
+                return (message >> startBit) & 0b11111111111;
+            case 12:
+                return (message >> startBit) & 0b111111111111;
+            case 13:
+                return (message >> startBit) & 0b1111111111111;
+            case 14:
+                return (message >> startBit) & 0b11111111111111;
+            case 15:
+                return (message >> startBit) & 0b111111111111111;
+            case 16:
+                return (message >> startBit) & 0b1111111111111111;
+            case 17:
+                return (message >> startBit) & 0b11111111111111111;
+            case 18:
+                return (message >> startBit) & 0b111111111111111111;
+            case 19:
+                return (message >> startBit) & 0b1111111111111111111;
+            case 20:
+                return (message >> startBit) & 0b11111111111111111111;
+            case 21:
+                return (message >> startBit) & 0b111111111111111111111;
+            case 22:
+                return (message >> startBit) & 0b1111111111111111111111;
+            case 23:
+                return (message >> startBit) & 0b11111111111111111111111;
+            case 24:
+                return (message >> startBit) & 0b111111111111111111111111;
+            case 25:
+                return (message >> startBit) & 0b1111111111111111111111111;
+            case 26:
+                return (message >> startBit) & 0b11111111111111111111111111;
+            case 27:
+                return (message >> startBit) & 0b111111111111111111111111111;
+            case 28:
+                return (message >> startBit) & 0b1111111111111111111111111111;
+            case 29:
+                return (message >> startBit) & 0b11111111111111111111111111111;
+            case 30:
+                return (message >> startBit) & 0b111111111111111111111111111111;
+            case 31:
+                return (message >> startBit) & 0b1111111111111111111111111111111;
+            default:
+                Util.logError("Squeaking decode error");
+                return -1;
+        }
     }
 
     public int getSqueakType(int message) {
@@ -136,7 +202,7 @@ public class SqueakingComms {
             // If symmetry is confirmed, also update the corresponding sector via symmetry.
             if(robot.confirmedSymmetry != null) {
                 MapLocation originalLoc = MapManager.getSectorCheeseMineLoc(sectorId);
-                MapLocation symLoc = SymmetryHandler.applySymmetry(originalLoc, robot.confirmedSymmetry);
+                MapLocation symLoc = MapManager.applySymmetry(originalLoc, robot.confirmedSymmetry);
                 int symSectorId = MapManager.getSectorIdFromLocation(symLoc);
                 int symSectorLocIdx = MapManager.getSectorCellIndexFromLocation(symLoc);
 

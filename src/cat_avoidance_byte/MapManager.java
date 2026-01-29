@@ -76,9 +76,26 @@ public class MapManager {
         return loc.y * robot.mapWidth + loc.x;
     }
 
+    public static MapLocation getIntAsMapLocation(int val) {
+        return new MapLocation(val % robot.mapWidth, val / robot.mapWidth);
+    }
+
     public static MapLocation getRandomMapLocation() {
         return new MapLocation(robot.rng.nextInt(robot.mapWidth), robot.rng.nextInt(robot.mapHeight));
     }
 
+    public static MapLocation applySymmetry(MapLocation loc, SymmetryType type) {
+        int width = robot.mapWidth;
+        int height = robot.mapHeight;
+        switch (type) {
+            case HORIZONTAL:
+                return new MapLocation(width - loc.x - 1, loc.y);
+            case VERTICAL:
+                return new MapLocation(loc.x, height - loc.y - 1);
+            case ROTATIONAL:
+                return new MapLocation(width - loc.x - 1, height - loc.y - 1);
+        }
+        return null;
+    }
 
 }

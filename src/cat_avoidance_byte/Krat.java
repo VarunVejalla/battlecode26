@@ -118,7 +118,7 @@ public class Krat extends Robot{
 
     public int pickKratIndex() throws GameActionException {
         for (int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if (sharedComms.getAllyKratLoc(i) == null) {
+            if (!sharedComms.getAllyKratExists(i)) {
                 System.out.println("Krat index " + i + " is available: " + sharedComms.readBits(sharedComms.getKratInfoOffset(true, i), SharedArrayComms.ALLY_KRAT_INFO_BITS));
                 return i;
             }
@@ -204,7 +204,7 @@ public class Krat extends Robot{
     }
     
     private void tryPanic(){
-        int num = sharedComms.numberKrats();
+        int num = numRatKings;
         int curHealth = rc.getHealth();
         int dhealth = prevHealth - curHealth;
         if(num == 1){
@@ -378,7 +378,7 @@ public class Krat extends Robot{
                 int sectorId = cheeseMineSectors.pop_front();
                 cheeseMineSectors.add(sectorId);
                 MapLocation originalLoc = MapManager.getSectorCheeseMineLoc(sectorId);
-                MapLocation symLoc = SymmetryHandler.applySymmetry(originalLoc, confirmedSymmetry);
+                MapLocation symLoc = MapManager.applySymmetry(originalLoc, confirmedSymmetry);
                 int symSectorId = MapManager.getSectorIdFromLocation(symLoc);
                 int symSectorLocIdx = MapManager.getSectorCellIndexFromLocation(symLoc);
                 if(MapManager.sectorIsMarkedUnexplored(symSectorId)) {
@@ -390,7 +390,7 @@ public class Krat extends Robot{
         }
 
         if (!wroteEnemyKratFromSymmetry && confirmedSymmetry != null && roundSpawned == 1) {
-            MapLocation enemyLoc = SymmetryHandler.applySymmetry(mySpawn, confirmedSymmetry);
+            MapLocation enemyLoc = MapManager.applySymmetry(mySpawn, confirmedSymmetry);
             sharedComms.writeOppKratLoc(enemyLoc, 0);
             wroteEnemyKratFromSymmetry = true;
         }
@@ -405,7 +405,7 @@ public class Krat extends Robot{
 
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
             if(i == kratIndex) continue; // skip self
-            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
+            AllyKratInfo kratInfo = sharedComms.getAllyKratInfo(i);
             if(kratInfo == null) {
                 aliveIndices[i] = 0;
                 continue;
@@ -500,9 +500,9 @@ public class Krat extends Robot{
         // Check if we have already hit the krat limit.
         logString = "Krats: ";
         for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            AllyKratInfo kratInfo = sharedComms.getAllyKratLoc(i);
-            if(kratInfo != null) {
-                logString += i + " -> " + kratInfo.location + "; ";
+            MapLocation kratLoc = sharedComms.getOppKratLoc(i);
+            if(kratLoc != null) {
+                logString += i + " -> " + kratLoc + "; ";
             }
         }
         System.out.println(logString);

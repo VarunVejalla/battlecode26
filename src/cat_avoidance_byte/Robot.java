@@ -26,7 +26,6 @@ public class Robot {
     // 3 4 5
     // 6 7 8
     int numSectors;
-    int[] seenStatuses;
     int[] sectorStatuses;
     boolean[] sectorStatusesGloballyUpdated;
     int total_squares;
@@ -44,7 +43,6 @@ public class Robot {
         this.rc = rc;
         Util.rc = rc;
         Util.robot = this;
-        SymmetryHandler.robot = this;
         ExplorationManager.robot = this;
         MapManager.robot = this;
         myTeam = rc.getTeam();
@@ -62,26 +60,17 @@ public class Robot {
         int numSectorsY = (int)Math.ceil((double)mapHeight / Constants.SECTOR_HEIGHT);
         numSectors = numSectorsX * numSectorsY;
         totalNumUnexplored = numSectors;
-        seenStatuses = new int[numSectors];
         sectorStatuses = new int[numSectors + 1]; // +1 to avoid out of bounds
         sectorStatusesGloballyUpdated = new boolean[numSectors + 1]; // +1 to avoid out of bounds
         cheeseMineSectors = new IntLinkedList();
         // Util.addToIndicatorString("Num sectors: " + numSectors);
 
-        // Count squares outside the map as "seen".
-        int offMapXMask = Constants.SECTOR_OFF_MAP_X_MASKS[mapWidth % Constants.SECTOR_WIDTH];
-        int offMapYMask = Constants.SECTOR_OFF_MAP_Y_MASKS[mapHeight % Constants.SECTOR_HEIGHT];
-
-        for(int sectorId = numSectorsX - 1; sectorId < numSectors; sectorId += numSectorsX) {
-            seenStatuses[sectorId] |= offMapXMask;
-        }
-        
-        for(int sectorId = numSectors - numSectorsX; sectorId < numSectors; sectorId++) {
-            seenStatuses[sectorId] |= offMapYMask;
-        }
+        Util.logBytecode("Robot init end");
     }
 
     public void run() throws GameActionException {
+        Util.logBytecode("Robot run start");
+
         squeakedThisTurn = false;
         myLoc = rc.getLocation();
         if(rc.getType() == UnitType.RAT_KING) {
@@ -98,20 +87,25 @@ public class Robot {
                     : (possibleSymmetries[1] != null ? possibleSymmetries[1] : possibleSymmetries[2]);
         }
 
+        Util.logBytecode("Checkpoint A");
+
         if(rc.getType() == UnitType.RAT_KING) {
-            sharedComms.readSectorInfoKrat(); // >1.6k bytecode
+            sharedComms.readSectorInfoKrat(); // >500k bytecode
         } else {
-            sharedComms.readSectorInfo(); // 1.6k bytecode
+            sharedComms.readSectorInfo(); // 500 bytecode!
         }
 
-        numRatKings = 0;
-        for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
-            if(sharedComms.getAllyKratLoc(i) != null) {
-                numRatKings += 1;
-            }
-        }
+        Util.logBytecode("Checkpoint B");
+
+        numRatKings = sharedComms.getNumAllyKrats();
+        // for(int i = 0; i < Constants.MAX_POSSIBLE_KRATS; i++) {
+        //     if(sharedComms.getAllyKratInfo(i) != null) {
+        //         numRatKings += 1;
+        //     }
+        // }
 
         Util.addToIndicatorString("SYM: " + getPossibleSymmetriesString());
+        Util.logBytecode("Robot run end");
     }
 
     public String getPossibleSymmetriesString() {
