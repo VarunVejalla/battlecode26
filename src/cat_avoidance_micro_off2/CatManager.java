@@ -525,7 +525,7 @@ public class CatManager {
 public boolean shouldChaseCat(RobotInfo cat) throws GameActionException {
     // Balanced objective gating: chasing cats is valuable early/cooperation,
     // but should not override depositing, mining, or enemy combat priorities.
-    if(rc.getBackstabbingTeam() != null && rc.getRoundNum() >= 500) return true; 
+    
     if (cat == null) return false;
     if (shouldIgnoreCat(cat.getID())) return false;
 
@@ -535,6 +535,8 @@ public boolean shouldChaseCat(RobotInfo cat) throws GameActionException {
     // High-cheese carriers should avoid cat chasing; prioritize deposit/econ.
     int raw = rc.getRawCheese();
     if (raw >= Constants.CAT_CHASE_RAW_CHEESE_MAX) return false;
+
+    if(rc.getBackstabbingTeam() != null && rc.getRoundNum() >= 500) return true; 
 
     // Do not abandon depositing / returning info for cat chasing.
     if (brat.mode == Mode.RETURNING) return false;
